@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 The guide round: nine real maps by Muĉjo and two outside networks as
 one fixture set (maplang/testdata/maps), judged together at pocket
 size. docs/DESIGN.md, "The guide round", has the reasons.
