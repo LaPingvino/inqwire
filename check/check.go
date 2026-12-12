@@ -69,6 +69,7 @@ const (
 	CodeEdgeTouchesLabel = "edge_touches_label"
 	CodeExpandGrown      = "expand_grown"
 	CodeLabelAmbiguous   = "label_ambiguous"
+	CodeLowContrast      = "line_low_contrast"
 	CodeLegendOverlap    = "legend_overlap"
 	CodeLegendOverLine   = "legend_over_line"
 )
@@ -94,6 +95,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLegendOverLine, Warning, "a line or edge runs under the legend"},
 	{CodeEdgeTouchesLabel, Info, "a line's centre misses a label's letters, but its stroke touches them"},
 	{CodeLabelAmbiguous, Warning, "a station's name lies as near another station as its own, so it reads as the other's"},
+	{CodeLowContrast, Info, "a line's colour is hard to see on white (contrast under scene.LowContrast) and it has no casing"},
 	{CodeExpandGrown, Info, "the map's enlarged centre was enlarged further, because that leaves fewer problems"},
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
@@ -153,6 +155,7 @@ func Run(s *scene.Scene, opt Options) []Problem {
 		c.lineShapes()
 		c.water()
 		c.detours()
+		c.contrast()
 	} else {
 		c.add(Error, CodeNotLaidOut, "", "nodes have no positions; run a layout first")
 	}
@@ -299,6 +302,25 @@ func (c *checker) geometry() {
 			if paths[i].LengthIn(core(n)) > 1 {
 				c.add(Warning, CodeEdgeThroughNode, e.ID, "runs through node %s", n.ID)
 			}
+		}
+	}
+}
+
+// contrast notes lines too light to see on a white page that have no
+// casing.
+func (c *checker) contrast() {
+	s := c.s
+	for _, l := range s.Lines {
+		es := s.LineEdges(l.ID)
+		if len(es) == 0 {
+			continue
+		}
+		st := s.EdgeStyle(es[0])
+		if s.CasingOf(st) != "" {
+			continue
+		}
+		if r, ok := scene.Contrast(st.Stroke, "white"); ok && r < scene.LowContrast-1e-9 {
+			c.add(Info, CodeLowContrast, l.ID, "%s is hard to see on white (contrast %.1f:1); casing = \"auto\" in [map], or casing on the line, outlines it", st.Stroke, r)
 		}
 	}
 }

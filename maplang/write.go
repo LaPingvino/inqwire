@@ -180,6 +180,9 @@ func (w *writer) mapTable() {
 	if lo.Grid != 0 {
 		w.p("grid = %s\n", num(lo.Grid))
 	}
+	if s.Casing != "" {
+		w.p("casing = %s\n", quote(s.Casing))
+	}
 	if lo.Simplify != 0 {
 		w.p("simplify = %s\n", num(lo.Simplify))
 	}
@@ -274,6 +277,9 @@ func (w *writer) style(st scene.Style) {
 	}
 	if st.FontColor != "" {
 		w.p("text_colour = %s\n", quote(st.FontColor))
+	}
+	if st.Casing != "" {
+		w.p("casing = %s\n", quote(st.Casing))
 	}
 	if st.FontSize != 0 {
 		w.p("text_size = %s\n", num(st.FontSize))

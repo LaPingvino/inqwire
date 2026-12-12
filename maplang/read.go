@@ -511,6 +511,14 @@ func (r *reader) readMap(v any) ([]string, error) {
 	} else if ok {
 		r.m.Layout.Simplify = g
 	}
+	casing, err := t.str("casing")
+	if err != nil {
+		return nil, err
+	}
+	if casing == "auto" {
+		casing = AutoCasing
+	}
+	r.m.Scene.Casing = casing
 	proj, err := t.str("projection")
 	if err != nil {
 		return nil, err
@@ -669,6 +677,9 @@ func styleOf(t *table) (scene.Style, error) {
 		}
 	}
 	if st.FontColor, err = t.str("text_colour", "text_color"); err != nil {
+		return st, err
+	}
+	if st.Casing, err = t.str("casing"); err != nil {
 		return st, err
 	}
 	if f, ok, err := t.num("text_size"); err != nil {
@@ -833,6 +844,10 @@ func (r *reader) readStation(id string, v any) error {
 
 // StationSize is a station's diameter in points.
 const StationSize = 7.0
+
+// AutoCasing is the colour of casing = "auto" in [map]: a dark grey
+// outline on every line too light to see on white.
+const AutoCasing = "#4d4d4d"
 
 // Assertion kinds whose first argument may be left out inside a line,
 // station or hub table, which then supplies it.

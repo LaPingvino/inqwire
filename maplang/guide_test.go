@@ -163,3 +163,25 @@ func TestDenseCoreGrows(t *testing.T) {
 		t.Errorf("%s", p)
 	}
 }
+
+// MTS line 2's official yellow is hard to see on white: the check notes
+// it, and casing = "auto" outlines it (and line 3's lime), not line 1.
+func TestLightLineCasing(t *testing.T) {
+	src := guideMap(t, "mts")
+	d := drawGuide(t, src)
+	low := map[string]bool{}
+	for _, p := range problemsOf(d, check.CodeLowContrast) {
+		low[p.Subject] = true
+	}
+	if !low["mts2"] || !low["mts3"] || low["mts1"] {
+		t.Errorf("line_low_contrast for %v", low)
+	}
+	d = drawGuide(t, replaced(t, src, "[map]\n", "[map]\ncasing = \"auto\"\n"))
+	if n := len(problemsOf(d, check.CodeLowContrast)); n != 0 {
+		t.Errorf("%d notes with casing", n)
+	}
+	out := string(svg.Bytes(d.Scene, svg.Options{}))
+	if !strings.Contains(out, `stroke="#4d4d4d"`) {
+		t.Error("no casing drawn")
+	}
+}

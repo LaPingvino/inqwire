@@ -12,6 +12,8 @@ lisbon-suburban.toml
   info water_over_label Cacilhas
   info water_over_label Santa Apolónia
 mts.toml
+  info line_low_contrast mts2
+  info line_low_contrast mts3
 porto.toml
   info edge_touches_label Verdes
 prague-metro.toml
@@ -23,6 +25,7 @@ prague-metro.toml
   warning label_gap Hloubětín
   error label_unplaced Muzeum
   error label_unplaced Českomoravská
+  info line_low_contrast b
 toronto-streetcar.toml
   warning edge_through_label Dundas & Broadview
   warning edge_through_label Gerrard & Broadview

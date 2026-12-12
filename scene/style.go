@@ -23,6 +23,9 @@ type Style struct {
 	ArrowTail   string // edge tail: "" none, or as Arrow
 	// Legend is the text shown for this style in the legend.
 	Legend string
+	// Casing outlines a line in this colour (CasingWidth each side), so
+	// a light line shows on white; "none" for none.
+	Casing string
 }
 
 // Merge returns s with every field set in over replacing it.
@@ -55,6 +58,9 @@ func (s Style) Merge(over Style) Style {
 	}
 	if over.ArrowTail != "" {
 		s.ArrowTail = over.ArrowTail
+	}
+	if over.Casing != "" {
+		s.Casing = over.Casing
 	}
 	if over.Legend != "" {
 		s.Legend = over.Legend

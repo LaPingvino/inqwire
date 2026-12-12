@@ -311,6 +311,11 @@ func (r *renderer) edge(e *scene.Edge) {
 			}
 		}
 	}
+	if c := r.s.CasingOf(st); c != "" {
+		r.printf(`<path d="%s"`, d.String())
+		r.paint(scene.Style{Stroke: c, StrokeWidth: or1(st.StrokeWidth) + 2*scene.CasingWidth}, "black", "none", 1)
+		r.printf("/>\n")
+	}
 	r.printf(`<path id="%s" d="%s"`, id("edge-", e.ID), d.String())
 	r.paint(scene.Style{Stroke: st.Stroke, StrokeWidth: st.StrokeWidth, Dash: st.Dash}, "black", "none", 1)
 	r.printf("/>\n")
@@ -541,6 +546,11 @@ func (r *renderer) legend() {
 		x := b.Min.X + label.LegendPad
 		mid := y + row/2
 		if e.Kind == "line" {
+			if c := r.s.CasingOf(e.Style); c != "" {
+				r.printf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(x), num(mid), num(x+label.LegendSwatch), num(mid))
+				r.paint(scene.Style{Stroke: c, StrokeWidth: or1(e.Style.StrokeWidth) + 2*scene.CasingWidth}, "black", "none", 1)
+				r.printf("/>\n")
+			}
 			r.printf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(x), num(mid), num(x+label.LegendSwatch), num(mid))
 			// The width the map draws the line with (1 when unset, as
 			// paint has it), so legend and map match.
@@ -557,4 +567,12 @@ func (r *renderer) legend() {
 		y += row
 	}
 	r.printf("</g>\n")
+}
+
+// or1 is w, or 1 when unset (the width an unstyled line is drawn with).
+func or1(w float64) float64 {
+	if w <= 0 {
+		return 1
+	}
+	return w
 }

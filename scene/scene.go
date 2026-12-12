@@ -42,6 +42,9 @@ type Scene struct {
 	Styles map[string]Style
 	// Default applies under every class and inline style.
 	Default Style
+	// Casing, when set, outlines every line hard to see on white
+	// (contrast under LowContrast) in this colour; see CasingOf.
+	Casing string
 
 	Legend     Legend
 	Assertions []Assertion
