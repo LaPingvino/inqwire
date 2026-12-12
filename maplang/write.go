@@ -124,10 +124,75 @@ func (w *writer) write() {
 		}
 	}
 	for _, a := range w.s.Areas {
-		if a.Part == "" || w.s.Area(a.Part) == nil {
+		if a.Kind != "note" && (a.Part == "" || w.s.Area(a.Part) == nil) {
 			w.area(a)
 		}
 	}
+	for _, a := range w.s.Areas {
+		if a.Kind == "note" {
+			w.note(a)
+		}
+	}
+	for _, b := range w.m.Boxes {
+		if g := w.s.Group(b.ID); g != nil {
+			w.box(g, b)
+		}
+	}
+}
+
+func (w *writer) note(a *scene.Area) {
+	w.p("\n[note.%s]\n", key(a.ID))
+	w.p("text = %s\n", quote(a.Label.Text))
+	if h := a.Label.Hint; len(h.Prefer) > 0 {
+		ps := make([]string, len(h.Prefer))
+		for i, d := range h.Prefer {
+			ps[i] = string(d)
+		}
+		w.p("label = { prefer = %s }\n", strList(ps))
+	}
+	if a.GeoAnchor != nil {
+		w.p("at = %s\n", geoPair(*a.GeoAnchor))
+	} else if a.Anchor != nil {
+		w.p("pos = [%s, %s]\n", num(a.Anchor.X), num(a.Anchor.Y))
+	}
+	if a.Class != "" {
+		w.p("class = %s\n", quote(a.Class))
+	}
+	w.style(a.Style)
+}
+
+func (w *writer) box(g *scene.Group, b *Box) {
+	w.p("\n[box.%s]\n", key(g.ID))
+	if g.Label != nil && g.Label.Text != "" {
+		w.p("title = %s\n", quote(g.Label.Text))
+	}
+	if t := g.Extra["map:text"]; t != "" {
+		w.p("text = %s\n", quote(t))
+	}
+	if len(g.Items) > 0 {
+		w.list("items", quoteAll(g.Items), 4)
+	}
+	if b.Pos != nil {
+		w.p("pos = [%s, %s]\n", num(b.Pos.X), num(b.Pos.Y))
+	}
+	if b.Size.X > 0 {
+		w.p("size = [%s, %s]\n", num(b.Size.X), num(b.Size.Y))
+	}
+	if b.Row > 0 {
+		w.p("row = %d\n", b.Row)
+	}
+	if c := userClass(g.Class, "box"); c != "" {
+		w.p("class = %s\n", quote(c))
+	}
+	w.style(g.Style)
+}
+
+func quoteAll(xs []string) []string {
+	out := make([]string, len(xs))
+	for i, x := range xs {
+		out[i] = quote(x)
+	}
+	return out
 }
 
 // sortAsserts decides where each assertion is written.
@@ -167,6 +232,12 @@ func (w *writer) mapTable() {
 	}
 	if s.Extra["map:show_title"] == "false" {
 		w.p("show_title = false\n")
+	}
+	if len(s.Legend.Notes) > 0 {
+		w.p("notes = %s\n", strList(s.Legend.Notes))
+	}
+	if w.m.Columns != 0 {
+		w.p("columns = %d\n", w.m.Columns)
 	}
 	if s.Canvas.W() != DefaultWidth || s.Canvas.H() != DefaultHeight {
 		w.p("width = %s\nheight = %s\n", num(s.Canvas.W()), num(s.Canvas.H()))

@@ -1,0 +1,67 @@
+# The AML coverage diagram (maps/aml.toml, Muĉjo's) written with boxes:
+# a heading and the municipalities as text in each box, no station dots,
+# the footnote he could not carry, and the fact that matters asserted
+# (in:Barreiro:Área 4). Contents from his spec; the box layout and the
+# footnote's wording are InqWire's example, not his.
+[map]
+title = "AML coverage areas"
+subtitle = "Carris Metropolitana operating areas"
+width = 620
+height = 640
+margin = 40
+font = { family = "Jost, sans-serif", size = 10 }
+legend = false
+notes = ["18 municipalities · one navegante pass for every operator"]
+assert = ["in:Barreiro:Área 4", "in:Cascais:Área 1", "in:Lisboa:Lisboa"]
+
+[style.area1]
+fill = "#D6E6F2"
+colour = "#D6E6F2"
+
+[style.area2]
+fill = "#F6D5D5"
+colour = "#F6D5D5"
+
+[style.lisboa]
+fill = "#C9D6E8"
+colour = "#C9D6E8"
+
+[style.area3]
+fill = "#CFEAD8"
+colour = "#CFEAD8"
+
+[style.area4]
+fill = "#FBEBC8"
+colour = "#FBEBC8"
+
+[box.area1]
+title = "Área 1"
+items = ["Amadora", "Oeiras", "Sintra", "Cascais"]
+text = "MobiCascais: Cascais city network"
+class = "area1"
+
+[box.area2]
+title = "Área 2"
+items = ["Loures", "Mafra", "Odivelas", "Vila Franca de Xira"]
+class = "area2"
+
+[box.lisboa]
+title = "Lisboa"
+text = "Carris + Metro · CP · Fertagus · ferries"
+items = ["Lisboa"]
+class = "lisboa"
+row = 2
+
+[box.area3]
+title = "Área 3"
+items = ["Almada", "Seixal", "Sesimbra"]
+class = "area3"
+row = 3
+
+[box.area4]
+title = "Área 4"
+text = "TCB: Barreiro city network"
+items = ["Barreiro", "Moita", "Montijo", "Alcochete", "Palmela", "Setúbal"]
+class = "area4"
+row = 3
+assert = ["in:Setúbal"]

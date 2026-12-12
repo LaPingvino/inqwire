@@ -133,6 +133,33 @@ func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font) 
 // groupTitlePad is the space between a group's top edge and its title.
 const groupTitlePad = 4
 
+// BoxPad is the space inside a box around its body text, in points.
+const BoxPad = 8
+
+// bodyGap is the space between a box's title and its body: more than
+// the least gap between labels (GapEm), so the two do not read as one.
+func bodyGap(body *scene.Label) float64 {
+	return max(groupTitlePad, 0.55*body.LineHeight)
+}
+
+// BoxSize is the least size of a box that holds its title and body,
+// the labels being measured.
+func BoxSize(g *scene.Group) geom.Point {
+	w, h := 0.0, 2.0*groupTitlePad
+	if t := g.Label; t != nil && t.Text != "" {
+		w = t.Size.X
+		h += t.Size.Y
+		if b := g.Body; b != nil && b.Text != "" {
+			h += bodyGap(b)
+		}
+	}
+	if b := g.Body; b != nil && b.Text != "" {
+		w = max(w, b.Size.X)
+		h += b.Size.Y + BoxPad - groupTitlePad
+	}
+	return geom.Pt(w+2*BoxPad, h)
+}
+
 // PlaceFixed places the labels the solver does not move: inside labels
 // centred in their node, group titles at the top centre of their box.
 // It also gives area names a first place, at the centre of their area
@@ -146,6 +173,16 @@ func PlaceFixed(s *scene.Scene) {
 			if r.Node.Positioned {
 				l.Box = geom.Centered(r.Node.Pos, l.Size.X, l.Size.Y)
 				l.Dir, l.Placed = scene.C, true
+			}
+		case scene.GroupBody:
+			b := r.Group.Bounds
+			if !b.Empty() {
+				y := b.Min.Y + groupTitlePad
+				if t := r.Group.Label; t != nil && t.Text != "" {
+					y += t.Size.Y + bodyGap(l)
+				}
+				l.Box = geom.R(b.Min.X+BoxPad, y, l.Size.X, l.Size.Y)
+				l.Dir, l.Placed = scene.E, true
 			}
 		case scene.GroupTitle:
 			b := r.Group.Bounds
@@ -186,6 +223,17 @@ func LegendFont(s *scene.Scene) text.Font {
 	f.Size *= 0.85
 	return f
 }
+
+// NoteFont is the font of footnotes at the foot of the legend box.
+func NoteFont(s *scene.Scene) text.Font {
+	f := FontOf(s.Default)
+	f.Size *= 0.8
+	f.Bold = false
+	return f
+}
+
+// NoteGap is the space above the footnotes, in their font sizes.
+const NoteGap = 0.6
 
 // HeadingFont is the font of the map's title in the legend box: the
 // default font, larger and bold.
@@ -259,18 +307,28 @@ func legendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
 	if !s.Legend.Show {
 		entries = nil
 	}
-	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" {
+	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" && len(s.Legend.Notes) == 0 {
 		return 0, 0, false
 	}
 	if m == nil {
 		m = text.Default
 	}
 	f := LegendFont(s)
+	if len(s.Legend.Notes) > 0 {
+		nf := NoteFont(s)
+		if len(entries) > 0 || s.Legend.Heading != "" || s.Legend.Subheading != "" {
+			h += NoteGap * nf.Size
+		}
+		for _, n := range s.Legend.Notes {
+			w = max(w, m.Measure(n, nf).Width)
+			h += nf.Size * text.LineGap
+		}
+	}
 	row := f.Size * text.LineGap * 1.15
 	for _, e := range entries {
 		w = max(w, m.Measure(e.Text, f).Width+LegendSwatch+LegendGap)
 	}
-	h = float64(len(entries)) * row
+	h += float64(len(entries)) * row
 	if s.Legend.Heading != "" {
 		w = max(w, m.Measure(s.Legend.Heading, HeadingFont(s)).Width)
 	}

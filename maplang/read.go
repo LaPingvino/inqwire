@@ -30,6 +30,21 @@ type Map struct {
 	// table of their own (a typo, or a station placed between its
 	// neighbours on purpose); Draw reports each as a warning.
 	Implicit []Implicit
+	// Boxes are where the [box] tables put their boxes, by group ID.
+	Boxes []*Box
+	// Columns is how many boxes without pos go side by side (map key
+	// columns; default 2).
+	Columns int
+}
+
+// Box is how a [box] table places its box: at Pos (top-left, points)
+// with Size, or, without Pos, in Row (1 up; 0: the next free place) of
+// the boxes flowed over the canvas.
+type Box struct {
+	ID   string
+	Pos  *geom.Point
+	Size geom.Point
+	Row  int
 }
 
 // Implicit is a station made up from a name in a line.
@@ -335,7 +350,7 @@ func equalPrefix(k toml.Key, p []string) bool {
 }
 
 // Sections, in the order they are read.
-var sections = []string{"map", "style", "station", "line", "ferry", "hub", "water", "area"}
+var sections = []string{"map", "style", "station", "line", "ferry", "hub", "water", "area", "note", "box"}
 
 func (r *reader) read(raw map[string]any) error {
 	for k := range raw {
@@ -446,6 +461,27 @@ func (r *reader) read(raw map[string]any) error {
 			}
 		}
 	}
+	for _, section := range []string{"note", "box"} {
+		v, ok := raw[section]
+		if !ok {
+			continue
+		}
+		ids, err := r.order(section, v)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			var err error
+			if section == "note" {
+				err = r.readNote(id, v.(map[string]any)[id])
+			} else {
+				err = r.readBox(id, v.(map[string]any)[id])
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
 	for _, a := range mapAsserts {
 		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
 	}
@@ -465,6 +501,17 @@ func (r *reader) readMap(v any) ([]string, error) {
 	}
 	if s.Legend.Subheading, err = t.str("subtitle"); err != nil {
 		return nil, err
+	}
+	if s.Legend.Notes, err = t.strs("notes", "note"); err != nil {
+		return nil, err
+	}
+	if c, ok, err := t.num("columns"); err != nil {
+		return nil, err
+	} else if ok {
+		if c < 1 || c != float64(int(c)) {
+			return nil, &Error{"map.columns", "wants a whole number, 1 or more"}
+		}
+		r.m.Columns = int(c)
 	}
 	s.Legend.Heading = s.Name
 	if b, ok, err := t.boolean("show_title"); err != nil {
@@ -1274,6 +1321,14 @@ func (r *reader) markInterchanges() {
 		st.FontSize = s.Default.FontSize * 1.1
 		s.Styles["hub"] = st
 	}
+	if st := s.Styles["box"]; st.FontSize == 0 {
+		st.FontSize = s.Default.FontSize * 1.3
+		s.Styles["box"] = st
+	}
+	if st := s.Styles["note"]; st.FontSize == 0 {
+		st.FontSize = s.Default.FontSize * 0.9
+		s.Styles["note"] = st
+	}
 }
 
 // TerminusSize is a terminus's diameter in points.
@@ -1310,6 +1365,8 @@ var Builtin = map[string]scene.Style{
 	"interchange": {Bold: true, StrokeWidth: 1.6},
 	"terminus":    {Bold: true, StrokeWidth: 2},
 	"hub":         {Fill: "white", Stroke: "#222", StrokeWidth: 2, Bold: true},
+	"box":         {Fill: "#eef3f8", Stroke: "#b9c9d6", StrokeWidth: 1, Bold: true},
+	"note":        {FontColor: "#555555"},
 	"rail":        {StrokeWidth: 4},
 	"metro":       {StrokeWidth: 4},
 	"tram":        {StrokeWidth: 3},
@@ -1318,4 +1375,158 @@ var Builtin = map[string]scene.Style{
 	"water":       {Fill: "#dceef7", FontColor: "#2b6a94", Italic: true},
 	"land":        {FontColor: "#6b5a3a", Italic: true},
 	"park":        {Fill: "#d8ecd0", FontColor: "#3c6e2f", Italic: true},
+}
+
+// readNote reads [note.ID]: free text on the map, placed by the solver
+// near at ([lon, lat]) or pos ([x, y] on the page), like an area's name.
+func (r *reader) readNote(id string, v any) error {
+	where := "note." + id
+	t, err := newTable(where, v)
+	if err != nil {
+		return err
+	}
+	if r.m.Scene.Area(id) != nil {
+		return &Error{where, "an area or note with this ID exists already"}
+	}
+	a := &scene.Area{ID: id, Kind: "note", Extra: scene.Props{}}
+	text, err := t.str("text")
+	if err != nil {
+		return err
+	}
+	if text == "" {
+		return &Error{where + ".text", "a note needs text"}
+	}
+	a.Label = &scene.Label{Text: text}
+	if lv, k, ok := t.get("label"); ok {
+		lt, ok := lv.(map[string]any)
+		if !ok {
+			return &Error{t.at(k), "wants { prefer = [...] }"}
+		}
+		l, err := labelOfText(where+".label", text, lt, true, false)
+		if err != nil {
+			return err
+		}
+		if l != nil {
+			a.Label.Hint = l.Hint
+		}
+	}
+	if v, _, ok := t.get("at"); ok {
+		if a.GeoAnchor, err = geoOf(where+".at", v); err != nil {
+			return err
+		}
+	}
+	if v, _, ok := t.get("pos"); ok {
+		p, err := pair(where+".pos", v)
+		if err != nil {
+			return err
+		}
+		pt := geom.Pt(p[0], p[1])
+		a.Anchor = &pt
+		a.Extra["map:pos"] = "true"
+	}
+	if a.GeoAnchor == nil && a.Anchor == nil {
+		return &Error{where, "a note needs at ([longitude, latitude]) or pos ([x, y])"}
+	}
+	if a.Class, err = t.str("class"); err != nil {
+		return err
+	}
+	if a.Style, err = styleOf(t); err != nil {
+		return err
+	}
+	if err := t.done(); err != nil {
+		return err
+	}
+	r.m.Scene.Areas = append(r.m.Scene.Areas, a)
+	return nil
+}
+
+// readBox reads [box.ID]: a heading and body text in a box, for
+// diagrams (coverage areas, zones). items are body lines naming what
+// the box contains (in:ITEM:BOX holds for them); text is free body
+// text above them.
+func (r *reader) readBox(id string, v any) error {
+	where := "box." + id
+	t, err := newTable(where, v)
+	if err != nil {
+		return err
+	}
+	s := r.m.Scene
+	if s.Group(id) != nil {
+		return &Error{where, "a hub or box with this ID exists already"}
+	}
+	g := &scene.Group{ID: id, Kind: "box", Class: "box", Extra: scene.Props{}}
+	title, err := t.str("title", "name")
+	if err != nil {
+		return err
+	}
+	g.Label = &scene.Label{Text: title}
+	body, err := t.str("text")
+	if err != nil {
+		return err
+	}
+	if g.Items, err = t.strs("items"); err != nil {
+		return err
+	}
+	lines := []string{}
+	if body != "" {
+		lines = append(lines, body)
+	}
+	lines = append(lines, g.Items...)
+	g.Body = &scene.Label{Text: strings.Join(lines, "\n")}
+	if body != "" {
+		g.Extra["map:text"] = body
+	}
+	b := &Box{ID: id}
+	if v, _, ok := t.get("pos"); ok {
+		p, err := pair(where+".pos", v)
+		if err != nil {
+			return err
+		}
+		pt := geom.Pt(p[0], p[1])
+		b.Pos = &pt
+	}
+	if v, _, ok := t.get("size"); ok {
+		p, err := pair(where+".size", v)
+		if err != nil {
+			return err
+		}
+		if p[0] <= 0 || p[1] <= 0 {
+			return &Error{where + ".size", "wants a positive width and height"}
+		}
+		b.Size = geom.Pt(p[0], p[1])
+	}
+	if row, ok, err := t.num("row"); err != nil {
+		return err
+	} else if ok {
+		if row < 1 || row != float64(int(row)) {
+			return &Error{where + ".row", "wants a whole number, 1 or more"}
+		}
+		b.Row = int(row)
+	}
+	if c, err := t.str("class"); err != nil {
+		return err
+	} else if c != "" {
+		g.Class = "box " + c
+	}
+	if g.Style, err = styleOf(t); err != nil {
+		return err
+	}
+	asserts, err := t.strs("assert")
+	if err != nil {
+		return err
+	}
+	for _, text := range asserts {
+		// in:ITEM inside [box.ID] is in:ITEM:ID.
+		a := scene.ParseAssertion(text)
+		if a.Kind == "in" && len(a.Args) == 1 {
+			a = scene.ParseAssertion("in:" + a.Args[0] + ":" + id)
+		}
+		s.Assertions = append(s.Assertions, a)
+	}
+	if err := t.done(); err != nil {
+		return err
+	}
+	s.Groups = append(s.Groups, g)
+	r.m.Boxes = append(r.m.Boxes, b)
+	return nil
 }

@@ -87,11 +87,12 @@ const (
 	GroupTitle                    // inside the top of its group box; fixed
 	AreaName                      // inside its area, or near its anchor; placed by the solver
 	GroupOutside                  // beside a hub capsule; placed by the solver
+	GroupBody                     // a box's body text, under its title; fixed
 )
 
 // Movable reports whether the solver places labels of this kind.
 func (k LabelKind) Movable() bool {
-	return k != NodeInside && k != GroupTitle
+	return k != NodeInside && k != GroupTitle && k != GroupBody
 }
 
 // Beside reports whether the label sits beside a box (a node or a hub
@@ -171,7 +172,11 @@ func (s *Scene) Labels() []LabelRef {
 			if g.Kind == "hub" {
 				k = GroupOutside
 			}
-			add(LabelRef{Label: g.Label, Kind: k, Group: g, Style: s.Resolve(g.Class, g.Style), Layer: g.Layer})
+			st := s.Resolve(g.Class, g.Style)
+			add(LabelRef{Label: g.Label, Kind: k, Group: g, Style: st, Layer: g.Layer})
+			body := st
+			body.Bold, body.FontSize = false, s.Default.FontSize
+			add(LabelRef{Label: g.Body, Kind: GroupBody, Group: g, Style: body, Layer: g.Layer})
 		}
 	}
 	for _, a := range s.Areas {

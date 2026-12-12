@@ -18,6 +18,7 @@ var AssertionKinds = []string{
 	"only:NODE:A,B,… — every line stopping at the node, and every mode the node declares, is one of A, B, … (a line matches by its ID, its mode or a class)",
 	"water:NAME — a water area or feature of that name is drawn on the canvas and its name is placed, on the water",
 	"area:NAME — an area or feature of that name (any kind) is drawn on the canvas and its name is placed (a land feature's off the water)",
+	"in:THING:PLACE — the thing (a station, a hub, a note or an item of a box) lies inside the place (a box, by ID or title, or an area, by ID or name): an item listed in the box, or, once laid out, a station's position inside the box or the area's rings",
 	"legend — the legend is shown, inside the canvas, and lists every line that is drawn; legend:LINE — it lists that line",
 }
 
@@ -213,6 +214,8 @@ func (c *checker) assertions() {
 			c.named(a, laid, bad, fail)
 		case "legend":
 			c.legend(a, laid, bad, fail)
+		case "in":
+			c.in(a, laid, bad, fail)
 		default:
 			c.add(Error, CodeAssertUnknown, subject, "unknown assertion kind %q", a.Kind)
 		}
@@ -277,4 +280,85 @@ func (c *checker) reaches(edges []*scene.Edge, n *scene.Node) bool {
 		}
 	}
 	return false
+}
+
+// in checks in:THING:PLACE.
+func (c *checker) in(a scene.Assertion, laid bool, bad, fail report) {
+	if len(a.Args) != 2 {
+		bad("wants in:THING:PLACE")
+		return
+	}
+	thing, place := a.Args[0], a.Args[1]
+	s := c.s
+	var box *scene.Group
+	var area *scene.Area
+	for _, g := range s.Groups {
+		if g.Kind == "box" && (g.ID == place || (g.Label != nil && strings.TrimSpace(g.Label.Text) == place)) {
+			box = g
+			break
+		}
+	}
+	if box == nil {
+		for _, ar := range s.Areas {
+			if ar.ID == place || ar.Name == place {
+				area = ar
+				break
+			}
+		}
+	}
+	if box == nil && area == nil {
+		bad("no box or area %q", place)
+		return
+	}
+	// An item of a box: listed in it (and so drawn inside it).
+	itemOf := func(g *scene.Group) bool {
+		for _, it := range g.Items {
+			if strings.TrimSpace(it) == thing {
+				return true
+			}
+		}
+		return false
+	}
+	if box != nil && itemOf(box) {
+		if laid && box.Body != nil && box.Body.Placed && !box.Bounds.ContainsRect(box.Body.Box.Inset(0.5)) {
+			fail("%s is listed in %s, but its text runs out of the box", thing, place)
+		}
+		return
+	}
+	nodes := c.findNodes(thing)
+	var pts []geom.Point
+	for _, n := range nodes {
+		if n.Positioned {
+			pts = append(pts, n.Pos)
+		}
+	}
+	if len(nodes) == 0 {
+		if ar := s.Area(thing); ar != nil && ar.Anchor != nil {
+			pts = append(pts, *ar.Anchor)
+			nodes = append(nodes, nil)
+		}
+	}
+	if len(nodes) == 0 {
+		for _, g := range s.Groups {
+			if g.Kind == "box" && itemOf(g) {
+				fail("%s is listed in %s, not in %s", thing, g.ID, place)
+				return
+			}
+		}
+		bad("no station, note or item %q", thing)
+		return
+	}
+	if !laid {
+		return
+	}
+	for _, p := range pts {
+		switch {
+		case box != nil && !box.Bounds.Contains(p):
+			fail("%s lies outside the box %s", thing, place)
+			return
+		case area != nil && len(area.Rings) > 0 && !area.Contains(p):
+			fail("%s lies outside %s", thing, place)
+			return
+		}
+	}
 }

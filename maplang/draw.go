@@ -110,6 +110,10 @@ func drawOnce(m *Map, opt Options) (*Drawing, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(m.Boxes) > 0 {
+		label.Measure(m.Scene, opt.Measurer)
+		placeBoxes(m)
+	}
 	d.Layout = res
 	d.Solve = label.Solve(m.Scene, opt.Measurer, opt.Solve)
 	co := opt.Check

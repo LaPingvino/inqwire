@@ -171,7 +171,12 @@ type Group struct {
 	Orient string
 	// Bounds is the drawn box, once laid out.
 	Bounds geom.Rect
-	Extra  Props
+	// Body is a box's text under its title (Kind "box"); Items are the
+	// lines of it that name things the box contains, for the in:
+	// assertion.
+	Body  *Label
+	Items []string
+	Extra Props
 }
 
 // Visible reports whether the group is drawn.
@@ -241,6 +246,8 @@ type Legend struct {
 	// is off).
 	Heading, Subheading string
 	Corner              Compass // NE, NW, SE or SW; default SE
+	// Notes are footnotes, drawn small at the foot of the legend box.
+	Notes []string
 	// Box is where the legend is drawn, set by label.Solve.
 	Box geom.Rect
 }

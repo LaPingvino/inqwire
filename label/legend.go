@@ -136,7 +136,7 @@ func legendCost(s *scene.Scene, b geom.Rect, paths []geom.Polyline, fs float64) 
 		}
 	}
 	for _, g := range s.Groups {
-		if g.Kind == "hub" && g.Bounds.Overlap(clear) > 0 {
+		if (g.Kind == "hub" || g.Kind == "box") && g.Bounds.Overlap(clear) > 0 {
 			cost += legendNodeCost
 		}
 	}

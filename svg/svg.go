@@ -166,9 +166,9 @@ func (r *renderer) render(opt Options) {
 		}
 		for _, l := range labels {
 			if l.Layer == layer.Name && l.Label.Placed {
-				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle
+				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.GroupBody
 				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName
-				r.text(l.Label, l.Style, fixed || l.Kind == scene.AreaName)
+				r.text(l.Label, l.Style, (fixed && l.Kind != scene.GroupBody) || l.Kind == scene.AreaName)
 				r.halo = false
 			}
 		}
@@ -280,8 +280,11 @@ func (r *renderer) group(g *scene.Group) {
 	st := r.s.Resolve(g.Class, g.Style)
 	b := g.Bounds
 	rx := ""
-	if g.Kind == "hub" {
+	switch g.Kind {
+	case "hub":
 		rx = fmt.Sprintf(` rx="%s"`, num(math.Min(b.W(), b.H())/2))
+	case "box":
+		rx = ` rx="6"`
 	}
 	r.printf(`<rect id="%s" x="%s" y="%s" width="%s" height="%s"%s`, id("group-", g.ID),
 		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()), rx)
@@ -565,6 +568,16 @@ func (r *renderer) legend() {
 			num(x+label.LegendSwatch+label.LegendGap), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
 			esc(or(e.Style.FontColor, "black")), esc(e.Text))
 		y += row
+	}
+	if len(s.Legend.Notes) > 0 {
+		nf := label.NoteFont(s)
+		if len(entries) > 0 || s.Legend.Heading != "" || s.Legend.Subheading != "" {
+			y += label.NoteGap * nf.Size
+		}
+		for _, n := range s.Legend.Notes {
+			r.textLine(b.Min.X+label.LegendPad, y+0.85*nf.Size, n, nf, "start", subColour)
+			y += nf.Size * text.LineGap
+		}
 	}
 	r.printf("</g>\n")
 }
