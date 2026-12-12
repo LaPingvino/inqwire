@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/maplang"
 )
 
@@ -99,5 +100,18 @@ func TestMTSJunction(t *testing.T) {
 	}
 	if len(codes(raw, check.CodeLineLoopsBack, check.CodeJunctionOffTrunk)) == 0 {
 		t.Errorf("drawn as given, the loop at Pragal should be caught; problems: %v", raw.Problems)
+	}
+}
+
+// The Tagus is drawn along its real shore: Cacilhas and every other
+// station stays on land, the river's name sits on the river.
+func TestMTSWater(t *testing.T) {
+	d := drawMTS(t)
+	for _, p := range codes(d, check.CodeWaterOverStation, check.CodeAssertFailed) {
+		t.Errorf("%s", p)
+	}
+	tejo := d.Scene.Area("tejo")
+	if len(tejo.Rings) == 0 || !tejo.Contains(d.Scene.Node("cais-do-sodre").Pos.Add(geom.Pt(0, 40))) {
+		t.Error("the river should run between Cais do Sodré and Cacilhas")
 	}
 }

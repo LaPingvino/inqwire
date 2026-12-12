@@ -165,14 +165,29 @@ capsule = "horizontal"
 stations = ["corroios-mts", "corroios-fertagus"]
 assert = ["connects"]
 
-# Tagus south shore around Almada/Cacilhas, hand-simplified:
-# broad estuary north, Almada shore, Caparica west.
+# The Tagus estuary along its real shore, traced clockwise: the north
+# bank from the Cascais coast past Belém and Cais do Sodré, up the river,
+# down the east bank (Alcochete, Montijo), round the Barreiro peninsula
+# and the Baía do Seixal, along the Almada shore to Cacilhas, then the
+# Caparica coast. From Muĉjo's coordinates for the suburban map; it
+# replaces the 13-point ring of the first trial, which closed with a
+# diagonal across Almada. The name's place moved with it: [-9.190,
+# 38.705] is on the north bank by the real shore.
 [water.tejo]
 name = "Rio Tejo"
-at = [-9.190, 38.705]
+at = [-9.180, 38.689]
 ring = [
-  [-9.260, 38.720], [-9.180, 38.715], [-9.120, 38.712], [-9.090, 38.720],
-  [-9.090, 38.760], [-9.260, 38.760],
-  [-9.260, 38.690], [-9.220, 38.676], [-9.190, 38.682], [-9.165, 38.686],
-  [-9.150, 38.699], [-9.132, 38.702], [-9.118, 38.708],
+  [-9.470, 38.676], [-9.405, 38.674], [-9.360, 38.672], [-9.320, 38.672],
+  [-9.280, 38.686], [-9.240, 38.690], [-9.205, 38.688], [-9.175, 38.694],
+  [-9.150, 38.699], [-9.132, 38.702], [-9.118, 38.708], [-9.104, 38.722],
+  [-9.094, 38.748], [-9.088, 38.778], [-9.040, 38.820], [-9.005, 38.880],
+  [-8.975, 38.950], [-8.935, 39.020], [-8.900, 39.095], [-8.845, 39.095],
+  [-8.885, 39.010], [-8.910, 38.930], [-8.930, 38.855], [-8.955, 38.780],
+  [-8.965, 38.725], [-8.975, 38.685], [-9.000, 38.658], [-9.008, 38.662],
+  [-9.016, 38.640], [-9.026, 38.614], [-9.046, 38.626], [-9.054, 38.650],
+  [-9.066, 38.669], [-9.080, 38.658], [-9.088, 38.640], [-9.096, 38.622],
+  [-9.112, 38.640], [-9.118, 38.664], [-9.132, 38.679], [-9.146, 38.689],
+  [-9.165, 38.686], [-9.190, 38.682], [-9.205, 38.679], [-9.220, 38.676],
+  [-9.235, 38.672], [-9.255, 38.660], [-9.275, 38.640], [-9.300, 38.620],
+  [-9.340, 38.610], [-9.470, 38.610],
 ]

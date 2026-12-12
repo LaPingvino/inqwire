@@ -62,6 +62,8 @@ const (
 	CodeLineLoopsBack    = "line_loops_back"
 	CodeJunctionOffTrunk = "junction_off_trunk"
 	CodeUntangled        = "position_untangled"
+	CodeWaterOverStation = "water_over_station"
+	CodeWaterOverLabel   = "water_over_label"
 )
 
 // CodeInfo is a problem code: its usual severity and what it means.
@@ -91,6 +93,8 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLineLoopsBack, Warning, "a drawn line turns back on itself at a stop (135° or more)"},
 	{CodeJunctionOffTrunk, Warning, "the lines reach a junction only by turning back from the trunk that leads to it"},
 	{CodeUntangled, Info, "a line doubled back in the given positions; the schematic layout moved a stop on along the line (check the coordinates or the stop order)"},
+	{CodeWaterOverStation, Warning, "a station is drawn in the water although its position is on land"},
+	{CodeWaterOverLabel, Info, "a station on land has its name mostly on the water"},
 	{CodeStationUndefined, Warning, "a map line names a station that has no table of its own (a typo?); it was placed between its neighbours"},
 })
 
@@ -131,6 +135,7 @@ func Run(s *scene.Scene, opt Options) []Problem {
 	if s.Laidout() {
 		c.geometry()
 		c.lineShapes()
+		c.water()
 	} else {
 		c.add(Error, CodeNotLaidOut, "", "nodes have no positions; run a layout first")
 	}

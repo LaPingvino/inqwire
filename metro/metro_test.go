@@ -151,8 +151,17 @@ func TestCoastSides(t *testing.T) {
 			t.Errorf("feature %s (%s) is on the wrong side of the shore", a.Name, a.Kind)
 		}
 	}
-	if len(sw.Rings[0]) >= len(gw.Rings[0])*2 {
-		t.Errorf("the coast was not simplified: %d points from %d", len(sw.Rings[0]), len(gw.Rings[0]))
+	// Corners, a rounded one counted once: pieces longer than a few
+	// points, the rest is the rounding between them.
+	pieces := 0
+	ring := sw.Rings[0]
+	for i := range ring {
+		if ring[i].Dist(ring[(i+1)%len(ring)]) > 8 {
+			pieces++
+		}
+	}
+	if pieces >= len(gw.Rings[0])*2 {
+		t.Errorf("the coast was not simplified: %d pieces from %d points", pieces, len(gw.Rings[0]))
 	}
 }
 

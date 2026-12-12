@@ -149,3 +149,29 @@ func TestLabelGap(t *testing.T) {
 		}
 	}
 }
+
+func TestWaterOverStation(t *testing.T) {
+	s := mapScene()
+	bay := s.Area("bay")
+	// The bay's real shore: y 150..300 is water; geographically lat 0..1
+	// (north up) is water, so a station at lat 2 stands on land.
+	bay.GeoRings = [][]scene.GeoPos{{{Lat: 0, Lon: 0}, {Lat: 0, Lon: 3}, {Lat: 1, Lon: 3}, {Lat: 1, Lon: 0}}}
+	n := s.Node("a")
+	n.Geo = &scene.GeoPos{Lat: 2, Lon: 1}
+	n.Pos = geom.Pt(50, 200) // drawn in the bay
+	found := false
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeWaterOverStation && p.Subject == "A" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("a station on land drawn in the water was not reported")
+	}
+	n.Geo = &scene.GeoPos{Lat: 0.5, Lon: 1} // a pier: in the water by its position
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeWaterOverStation {
+			t.Errorf("a pier: %s", p)
+		}
+	}
+}

@@ -688,14 +688,15 @@ const GapEm = 0.5
 func MinGap(fs float64) float64 { return GapEm * fs }
 
 // gapCost is the clearance cost of two boxes: weight when they touch,
-// falling to nothing at the minimum gap.
+// falling to half of it just short of the minimum gap, nothing beyond
+// it (a near miss still reads as one name).
 func gapCost(a, b geom.Rect, fs, weight float64) float64 {
 	least := MinGap(fs)
 	g := a.Gap(b)
 	if g >= least {
 		return 0
 	}
-	return weight * (1 - g/least)
+	return weight * (0.5 + 0.5*(1-g/least))
 }
 
 // sideCost is the consistency cost between neighbours on sides da, db.
