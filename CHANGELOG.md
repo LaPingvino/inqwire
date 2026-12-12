@@ -6,6 +6,30 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- `label.Result.Displaced`: labels placed away from their own best
+  place, with what is in the way there. A failed `area:` or `water:`
+  assertion, `label_far` and `water_over_label` end with what took the
+  name's place; `label_offset_moved` names it instead of "lines or areas
+  there cost more".
+- The note `area_label_off`: a feature's name mostly off its feature,
+  when no assertion asks about it.
+- `label.Cover`, `label.OffArea`, `label.AreaReachEm`.
+- Muĉjo's Lisbon suburban map with the Seixal and Montijo ferries
+  (`lisbon-suburban-ferries`) in the set; stability tests over the set.
+
+### Changed
+
+- An area or water feature's name stays on its own feature: an
+  anchored name is also offered places wholly on it within four font
+  sizes of its point, and a name more than a fifth off its feature is a
+  conflict the pair search resolves (a station's name that took its
+  place steps aside).
+- The geographic projection's reference latitude is the middle of the
+  stations' latitudes, not their mean, so a station added inside the map
+  moves nothing else.
+
 ## [0.2.0] - 2026-12-12
 
 The guide round: nine real maps by Muĉjo and two outside networks as

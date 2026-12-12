@@ -1201,9 +1201,9 @@ func (sv *solver) displaced(i int) (Displaced, bool) {
 const tieEps = 1e-6
 
 // inTheWay names what is in the way of item i at its candidate ci,
-// given where the others are: what does not move (nodes, hubs, fixed
-// labels, lines, the canvas edge), the legend, and the movable labels
-// it would overlap or come too near.
+// given where the others are: the labels it would overlap or come too
+// near, the lines through it, then the stations, hubs, the legend and
+// the canvas edge.
 func (sv *solver) inTheWay(i, ci int) []string {
 	it := sv.items[i]
 	c := it.cands[ci]
@@ -1226,6 +1226,15 @@ func (sv *solver) inTheWay(i, ci int) []string {
 			add("label " + b.ref.Name())
 		}
 	}
+	rank := func(s string) int {
+		for i, p := range []string{"label ", "edge ", "node ", "hub ", "the legend"} {
+			if strings.HasPrefix(s, p) {
+				return i
+			}
+		}
+		return 5
+	}
+	sort.SliceStable(out, func(a, b int) bool { return rank(out[a]) < rank(out[b]) })
 	return out
 }
 

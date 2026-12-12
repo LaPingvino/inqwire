@@ -258,19 +258,6 @@ func (c *checker) home(a *scene.Area) *scene.Area {
 	return nil
 }
 
-// cover is the fraction of r inside the area, sampled on a 6×6 grid.
-func cover(a *scene.Area, r geom.Rect) float64 {
-	in := 0
-	for i := 0; i < 6; i++ {
-		for j := 0; j < 6; j++ {
-			if a.Contains(geom.Pt(r.Min.X+r.W()*(float64(i)+0.5)/6, r.Min.Y+r.H()*(float64(j)+0.5)/6)) {
-				in++
-			}
-		}
-	}
-	return float64(in) / 36
-}
-
 func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
 	if len(a.Args) != 1 {
 		bad("wants %s:NAME", a.Kind)
@@ -325,13 +312,43 @@ func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
 	if c.s.CanvasFixed && !c.s.Canvas.ContainsRect(l.Box) {
 		fail("the name of %s runs past the canvas edge", a.Args[0])
 	}
-	f := cover(home, l.Box)
-	switch {
-	case ar.Kind == home.Kind && f < 0.5:
-		fail("the name of %s lies mostly off it (%d%% on it)", a.Args[0], int(f*100+0.5))
-	case ar.Kind != home.Kind && f > 0.5:
-		fail("the name of %s lies mostly on the %s around it", a.Args[0], home.Kind)
+	if off, ok := label.OffArea(c.s, ar); ok && off > 0.5 {
+		fail("the name of %s %s%s", a.Args[0], offWords(ar, home, off), c.why(areaRef(ar)))
 	}
+}
+
+// offWords says where an area's name lies that is off fraction off its
+// own area.
+func offWords(a, home *scene.Area, off float64) string {
+	if a.Kind != home.Kind {
+		return fmt.Sprintf("lies mostly on the %s around it (%d%%)", home.Kind, int(off*100+0.5))
+	}
+	return fmt.Sprintf("lies mostly off it (%d%% on it)", int((1-off)*100+0.5))
+}
+
+// areaLabels reports the area names mostly off their own area that no
+// area: or water: assertion asks about (one that does reports it).
+func (c *checker) areaLabels() {
+	asked := map[*scene.Area]bool{}
+	for _, a := range c.s.Assertions {
+		if (a.Kind == "area" || a.Kind == "water") && len(a.Args) == 1 {
+			if ar := c.s.Area(a.Args[0]); ar != nil {
+				asked[ar] = true
+			}
+		}
+	}
+	for _, ar := range c.s.Areas {
+		off, ok := label.OffArea(c.s, ar)
+		if !ok || off <= 0.5 || asked[ar] {
+			continue
+		}
+		r := areaRef(ar)
+		c.add(Info, CodeAreaLabelOff, r.Name(), "its name %s%s", offWords(ar, c.home(ar), off), c.why(r))
+	}
+}
+
+func areaRef(a *scene.Area) scene.LabelRef {
+	return scene.LabelRef{Label: a.Label, Kind: scene.AreaName, Area: a}
 }
 
 func (c *checker) legend(a scene.Assertion, laid bool, bad, fail report) {

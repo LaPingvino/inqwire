@@ -2,6 +2,7 @@ package check
 
 import (
 	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -45,8 +46,9 @@ func (c *checker) water() {
 			if a.Contains(n.Pos) {
 				c.add(Warning, CodeWaterOverStation, c.nodeName(n.ID), "is drawn in %s but stands on land", areaName(a))
 			}
-			if l := n.XLabel; l != nil && l.Placed && cover(a, l.Box) > 0.5 {
-				c.add(Info, CodeWaterOverLabel, c.nodeName(n.ID), "its name lies mostly on %s (%d%%)", areaName(a), int(cover(a, l.Box)*100+0.5))
+			if l := n.XLabel; l != nil && l.Placed && label.Cover(a, l.Box) > 0.5 {
+				c.add(Info, CodeWaterOverLabel, c.nodeName(n.ID), "its name lies mostly on %s (%d%%)%s", areaName(a), int(label.Cover(a, l.Box)*100+0.5),
+					c.why(scene.LabelRef{Label: l, Kind: scene.NodeOutside, Node: n}))
 			}
 		}
 	}

@@ -40,7 +40,7 @@ func shoreScene() (*scene.Scene, *scene.Area) {
 // that collide, not at a name pushed off its feature.)
 func TestFeatureNameKeepsItsLand(t *testing.T) {
 	s, pen := shoreScene()
-	label.Solve(s, nil, label.Options{})
+	res := label.Solve(s, nil, label.Options{})
 	sea := s.Area("sea")
 	b := pen.Label.Box
 	wet := 0
@@ -58,5 +58,16 @@ func TestFeatureNameKeepsItsLand(t *testing.T) {
 	}
 	if st.Box.Overlap(b) > 0 {
 		t.Errorf("the names overlap")
+	}
+	// The station's name was moved off its preferred side, and the
+	// solver says by what.
+	var by []string
+	for _, d := range res.Displaced {
+		if d.Name == "Seixal" {
+			by = d.By
+		}
+	}
+	if len(by) != 1 || by[0] != "label Barreiro peninsula" {
+		t.Errorf("the station's name should be displaced by the peninsula's name alone, got %q (%+v)", by, res.Displaced)
 	}
 }

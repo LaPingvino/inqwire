@@ -180,7 +180,13 @@ it, without its members' own circles.
 A named feature is `[water.ID.feature.FID]` (or under an area): `name`,
 `at`, optionally `kind` (`land` for a peninsula on the shore) and a ring
 of its own. A water feature's name goes on the water, a land feature's
-off it.
+off it. A name with `at` is tried round that point first; when lines,
+stations or other names take those places, it moves along its own
+feature, up to four font sizes from the point (`label.AreaReachEm`),
+before it would go off it, and a station's name that took its place is
+asked to step aside if it has room elsewhere. A feature drawn narrower
+than its name is high (a thin river) holds no straight name; there it
+lies half on it at best.
 
 Coastlines are moved with the stations near them, clipped to the
 canvas and a margin (a whole estuary behind a town map is fine), then
@@ -260,8 +266,20 @@ a junction the lines reach only by turning back from their trunk
 way between its stops (`line_detour`), a station on land drawn in the
 water (`water_over_station`), a stop the layout moved because a line
 doubled back there in the given positions (`position_untangled`: the
-positions or the stop order may be wrong), and, as a note, a land
-station's name mostly on the water (`water_over_label`). `inqwire codes` lists every code.
+positions or the stop order may be wrong), and, as notes, a land
+station's name mostly on the water (`water_over_label`) and a feature's
+name mostly off its feature that no `area:` or `water:` assertion asks
+about (`area_label_off`). `inqwire codes` lists every code.
+
+**Why a name is where it is.** When a name is not where it would be
+alone on the map (its preferred side, on its own feature, by its
+point), the problems about its place say what is in the way there: a
+failed `area:` or `water:` assertion, `label_far`, `water_over_label` and
+`area_label_off` end with "its preferred place is taken by label Seixal,
+edge ferry-seixal.1" (labels first, then lines, stations, hubs, the
+legend, the canvas edge; four at most, and how many more), and
+`label_offset_moved` names them too. Move or shorten what is named, or
+give the name a `prefer` or an `at` where it has room.
 
 **A line through a name** (`edge_through_label`) means its centre line
 crosses the letters: the name's box less the space above the capitals

@@ -119,6 +119,7 @@ func drawOnce(m *Map, opt Options) (*Drawing, error) {
 	co := opt.Check
 	co.Unplaced = d.Solve.Unplaced
 	co.Moved = d.Solve.Moved
+	co.Displaced = d.Solve.Displaced
 	for _, im := range m.Implicit {
 		co.Extra = append(co.Extra, check.Problem{Severity: check.Warning, Code: check.CodeStationUndefined,
 			Subject: im.Name, Message: "line " + im.Line + " names it, but it has no [station] table; it was placed between its neighbours"})

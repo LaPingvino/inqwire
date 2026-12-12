@@ -6,6 +6,7 @@ import (
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -233,5 +234,43 @@ func TestLabelAmbiguous(t *testing.T) {
 		if p.Code == check.CodeLabelAmbiguous && p.Subject == "A" {
 			t.Errorf("A beside a: %s", p)
 		}
+	}
+}
+
+// A feature's name off its feature says what took its place: in the
+// failed assertion, and, with no assertion asking, as area_label_off.
+func TestAreaLabelOffSaysWhy(t *testing.T) {
+	s := mapScene()
+	placeAll(s)
+	place(s.Area("cape").Label, 200, 200) // at sea
+	opt := check.Options{Displaced: []label.Displaced{{Name: "Cape", Owner: "area cape", By: []string{"label Seixal", "edge ferry.1"}}}}
+	s.Assertions = scene.ParseAssertions("area:Cape")
+	found := false
+	for _, p := range check.Run(s, opt) {
+		if p.Code == check.CodeAssertFailed {
+			found = true
+			if !strings.Contains(p.Message, "on the water") || !strings.Contains(p.Message, "taken by label Seixal, edge ferry.1") {
+				t.Errorf("the failure does not say why: %s", p)
+			}
+		}
+		if p.Code == check.CodeAreaLabelOff {
+			t.Errorf("asked about, yet reported again: %s", p)
+		}
+	}
+	if !found {
+		t.Error("area:Cape holds with the name at sea")
+	}
+	s.Assertions = nil
+	found = false
+	for _, p := range check.Run(s, opt) {
+		if p.Code == check.CodeAreaLabelOff && p.Subject == "Cape" {
+			found = true
+			if p.Severity != check.Info || !strings.Contains(p.Message, "taken by label Seixal") {
+				t.Errorf("want a note naming what took its place: %s", p)
+			}
+		}
+	}
+	if !found {
+		t.Error("a feature's name at sea is not reported without an assertion")
 	}
 }

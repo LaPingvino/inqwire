@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
@@ -201,8 +202,10 @@ func probeGeographic(t *testing.T, src []byte) {
 				continue
 			}
 			for _, m := range base.Scene.Nodes {
-				if o := d.Scene.Node(m.ID); o != nil && m.Positioned && o.Pos.Dist(m.Pos) > probeMoveMax {
-					t.Errorf("station %s moved %.1f pt when a station was added (%s)", m.ID, o.Pos.Dist(m.Pos), at)
+				// Not by a hair: a hundredth of a point is enough to move
+				// a name elsewhere (a sampled cover flips).
+				if o := d.Scene.Node(m.ID); o != nil && m.Positioned && o.Pos.Dist(m.Pos) > 1e-6 {
+					t.Errorf("station %s moved %.3g pt when a station was added (%s)", m.ID, o.Pos.Dist(m.Pos), at)
 				}
 			}
 			before := labelPlaces(base.Scene)
@@ -389,4 +392,65 @@ func labelPlaces(s *scene.Scene) map[string]geom.Rect {
 		}
 	}
 	return out
+}
+
+// Every feature named by a point lies wholly on its feature, on every
+// map of the set: off the water for land, on it for water. Except where
+// the feature is drawn narrower than its name is high: a river two
+// points wide holds no straight name (names along a curve would); there
+// the name must still not lie mostly off it.
+func TestFeatureNamesOnTheirFeatures(t *testing.T) {
+	narrow := map[string]bool{"prague-metro.toml Vltava": true}
+	for _, f := range setMaps(t) {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := maplang.Draw(src, maplang.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range d.Scene.Areas {
+			if a.Anchor == nil {
+				continue
+			}
+			max := 0.0
+			if narrow[filepath.Base(f)+" "+a.Name] {
+				max = 0.5
+			}
+			if off, ok := label.OffArea(d.Scene, a); ok && off > max {
+				t.Errorf("%s: the name of %s lies %.0f%% off it", filepath.Base(f), a.Name, off*100)
+			}
+		}
+	}
+}
+
+// Muĉjo's report (testdata/maps/lisbon-suburban-ferries.toml): adding
+// the Seixal and Montijo ferries pushed the Barreiro peninsula's name
+// onto the water until he moved the feature's point south. With the
+// point where it was, every feature's name stays wholly on its feature
+// and every assertion holds.
+func TestFerriesKeepThePeninsula(t *testing.T) {
+	src, err := os.ReadFile("testdata/maps/lisbon-suburban-ferries.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved, was := "at = [-9.060, 38.632]", "at = [-9.068, 38.648]"
+	if !strings.Contains(string(src), moved) {
+		t.Fatalf("the fixture lacks %q", moved)
+	}
+	d, err := maplang.Draw([]byte(strings.Replace(string(src), moved, was, 1)), maplang.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range d.Problems {
+		if p.Severity == check.Error {
+			t.Errorf("%s", p)
+		}
+	}
+	for _, a := range d.Scene.Areas {
+		if off, ok := label.OffArea(d.Scene, a); ok && off > 0 {
+			t.Errorf("the name of %s lies %.0f%% off it", a.Name, off*100)
+		}
+	}
 }

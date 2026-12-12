@@ -429,6 +429,84 @@ map that wants it, but no rule bends a straight line for looks. His
 hand maps use 21 pt type on a 760 pt page; his specs 9 to 10 pt, so at
 pocket size the dense cores are still small type, readable but busy.
 
+## Stable under additions
+
+Muĉjo added the Seixal and Montijo ferries to his Lisbon suburban map
+(handover 101) and `area:Barreiro peninsula` failed: the name lay
+mostly on the water until he moved the feature's point south. The
+failure said nothing about why. His spec is now in the set as
+`lisbon-suburban-ferries.toml`.
+
+### The cause
+
+It reproduces at v0.1.0, the version he drew with; at v0.2.0 the
+peninsula held by luck and Baía do Seixal was pushed a third off its
+water instead. The addition was not far: the Seixal pier lies a
+kilometre from both features' points. Its name took the one spot by the
+peninsula's point that was all land (the station's name gained 1.75 by
+sitting there; the peninsula's name lost 21 by moving). Two weaknesses
+let that stand:
+
+- **An anchored name had only the ring round its point**, within 2.4
+  font sizes; for a feature on the shore most of the ring is water.
+- **The pair search never came back to it.** It looks only at labels
+  in conflict, a collision or an overlap; a name pushed half off its
+  feature was neither, so no one asked the station's name, which had
+  thirty other places, to step aside. Which name won depended on which
+  the greedy pass placed first.
+
+And one global channel: the projection's `lat0` was the mean latitude
+of the stations, so any station added anywhere moved every position by
+a hundredth of a point, enough to flip a sampled cover or a near tie.
+
+### The fix
+
+- An area name more than a fifth off its own area (`offConflict`, well
+  before the assertions' "mostly") is a conflict for the pair search.
+- An anchored name is also offered places wholly on its own area within
+  four font sizes of its point (`AreaReachEm`, inside `label_far` for
+  area names), the nearest first, at a cost per font size of distance.
+- `lat0` is the middle of the stations' latitudes: a station added
+  inside the map leaves the projection as it was.
+- One measure of "on the area" for the solver and the checks
+  (`label.Cover`, 6×6 samples; `label.OffArea`).
+- **Why:** the solver keeps each candidate's own cost (side, distance,
+  offset, wrapping, ground, canvas) apart from what is in the way.
+  A label placed away from its candidate of least own cost is reported
+  (`Result.Displaced`) with what is in the way there, and the checks
+  about its place say so; `area_label_off` notes a feature's name off
+  its feature when no assertion asks.
+
+On the set: no problem added or removed; every anchored feature name
+now lies wholly on its feature (Lisbon suburban's Baía do Seixal was
+22% off, the peninsula 14%), except the Vltava, drawn thinner than its
+name is high.
+
+### Tests
+
+`TestFeatureNameKeepsItsLand` (label): a station's name on a
+peninsula name's only dry spot; fails without the pair-search change.
+`TestLabelsStableUnderAddition` (maplang): every map of the set gets a
+station with a name in six roomy places in turn, relabelled each time;
+no label six font sizes or more from it may move more than half a
+point. `TestGeographicStableUnderAddition`: on the geographic maps the
+station is added by its `at`, far from everything and inside the map;
+no station may move by a hair and no label by half a point (with the
+old `lat0` it fails on every geographic map; on `aml` a station added
+in an empty corner that way moved the names Área 1 and Área 2 by 30 pt). `TestFeatureNamesOnTheirFeatures` and
+`TestFerriesKeepThePeninsula` (his spec with the point where it was).
+
+### Not done
+
+The schematic layout is a search over the whole map: a station added
+anywhere can change its outcome. On `cp` a station added in an empty
+inland spot moves nine stations by a grid step; on the Lisbon metro the
+water's anchor moves 7 pt, because the coast is warped by every
+station's displacement, weighted by distance but never zero. The
+schematic maps are therefore probed for the label solver alone. Making
+the climb's neighbourhoods and the warp local is a layout change for
+another round.
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's spec of the MTS map is a fixture now; his Lisbon suburban

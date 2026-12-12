@@ -22,6 +22,13 @@ He adopted `cp`, `interurban`, `lisbon-metro`, `mts` and `porto`, and
 kept hand-drawn maps for `lisbon-suburban`, `cp-porto`, `aml` and
 `amp`; docs/DESIGN.md ("The guide round") says why and what changed.
 
+`lisbon-suburban-ferries` is his `lisbon-suburban` again, as he
+completed it in his redesign of the CP Lisboa map (2026-12-12), shared
+by Muĉjo for InqWire's tests: the Seixal and Montijo ferries added, and
+the Barreiro peninsula's point moved south, because with the ferries
+its name had gone onto the water (docs/DESIGN.md, "Stable under
+additions").
+
 ## Other networks
 
 Added so the rules are not tuned to one country's maps; written on a

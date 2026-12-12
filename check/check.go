@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
@@ -72,6 +73,7 @@ const (
 	CodeLowContrast      = "line_low_contrast"
 	CodeLegendOverlap    = "legend_overlap"
 	CodeLegendOverLine   = "legend_over_line"
+	CodeAreaLabelOff     = "area_label_off"
 )
 
 // CodeInfo is a problem code: its usual severity and what it means.
@@ -98,6 +100,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLowContrast, Info, "a line's colour is hard to see on white (contrast under scene.LowContrast) and it has no casing"},
 	{CodeExpandGrown, Info, "the map's enlarged centre was enlarged further, because that leaves fewer problems"},
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
+	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
 	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
 	{CodeNodeOverlap, Warning, "two nodes overlap"},
 	{CodeNodeClipped, Error, "a node lies past the edge of a fixed canvas"},
@@ -125,6 +128,11 @@ type Options struct {
 	Unplaced []label.Unplaced
 	// Moved is the solver's list of names placed away from their offset.
 	Moved []label.Unplaced
+	// Displaced is the solver's list of labels placed away from their
+	// own best place, with what is in the way there; the problems about
+	// a label's place (label_far, water_over_label, area_label_off, a
+	// failed area: or water: assertion) say it.
+	Displaced []label.Displaced
 	// FarFactor: a movable label more than FarFactor font sizes from its
 	// anchor is "far"; default 2.5.
 	FarFactor float64
@@ -146,7 +154,10 @@ func Failed(ps []Problem) bool {
 // Run checks a laid-out scene whose labels are placed and returns the
 // problems in a stable order: by code, then subject, then message.
 func Run(s *scene.Scene, opt Options) []Problem {
-	c := &checker{s: s, opt: opt}
+	c := &checker{s: s, opt: opt, displaced: map[string][]string{}}
+	for _, d := range opt.Displaced {
+		c.displaced[d.Owner+"\x00"+d.Name] = d.By
+	}
 	if c.opt.FarFactor <= 0 {
 		c.opt.FarFactor = 2.5
 	}
@@ -154,6 +165,7 @@ func Run(s *scene.Scene, opt Options) []Problem {
 		c.geometry()
 		c.lineShapes()
 		c.water()
+		c.areaLabels()
 		c.detours()
 		c.contrast()
 	} else {
@@ -181,10 +193,31 @@ func Run(s *scene.Scene, opt Options) []Problem {
 }
 
 type checker struct {
-	s   *scene.Scene
-	opt Options
-	out []Problem
+	s         *scene.Scene
+	opt       Options
+	out       []Problem
+	displaced map[string][]string // owner and name -> what is in its way
 }
+
+// why says what pushed a label from its own best place, for the end of
+// a problem's message: "; its preferred place is taken by label Seixal,
+// edge ferry-seixal.1" (the first whyMax, and how many more), or ""
+// when the label is where it would be alone.
+func (c *checker) why(r scene.LabelRef) string {
+	by, ok := c.displaced[r.Owner()+"\x00"+r.Name()]
+	switch {
+	case !ok:
+		return ""
+	case len(by) == 0:
+		return "; it gave way to keep its neighbours' names on one side"
+	case len(by) > whyMax:
+		return fmt.Sprintf("; its preferred place is taken by %s and %d more", strings.Join(by[:whyMax], ", "), len(by)-whyMax)
+	}
+	return "; its preferred place is taken by " + strings.Join(by, ", ")
+}
+
+// whyMax is how many things in a label's way a problem names.
+const whyMax = 4
 
 func (c *checker) add(sev, code, subject, format string, a ...any) {
 	c.out = append(c.out, Problem{Severity: sev, Code: code, Subject: subject, Message: fmt.Sprintf(format, a...)})
@@ -266,7 +299,7 @@ func (c *checker) geometry() {
 				far *= 2 // an area's anchor is a rough place; its name must find room on the area
 			}
 			if d := c.anchorDist(l); d > far {
-				c.add(Warning, CodeLabelFar, l.Name(), "is %s pt from %s", f1(d), l.Owner())
+				c.add(Warning, CodeLabelFar, l.Name(), "is %s pt from %s%s", f1(d), l.Owner(), c.why(l))
 			}
 		}
 	}
