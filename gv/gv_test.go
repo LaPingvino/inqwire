@@ -1,12 +1,13 @@
 package gv_test
 
 import (
-	"bytes"
 	"context"
 	"flag"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/LaPingvino/inqwire/internal/fixture"
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
@@ -89,7 +90,7 @@ func TestDrawGolden(t *testing.T) {
 		if err := os.WriteFile(path, out, 0o644); err != nil {
 			t.Fatal(err)
 		}
-	} else if want, err := os.ReadFile(path); err != nil || !bytes.Equal(want, out) {
+	} else if want, err := os.ReadFile(path); err != nil || !fixture.SameSVG(want, out) {
 		t.Errorf("flow.svg differs from the golden file (go test ./gv -update, then review)")
 	}
 	// Laid-out DOT goes back in and keeps its structure.

@@ -93,7 +93,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeAssertInvalid, Error, "an assertion names something that does not exist or has the wrong arguments"},
 	{CodeLineLoopsBack, Warning, "a drawn line turns back on itself at a stop (135° or more)"},
 	{CodeJunctionOffTrunk, Warning, "the lines reach a junction only by turning back from the trunk that leads to it"},
-	{CodeUntangled, Info, "a line doubled back in the given positions; the schematic layout moved a stop on along the line (check the coordinates or the stop order)"},
+	{CodeUntangled, Warning, "a line doubled back in the given positions; the schematic layout moved a stop on along the line (check the coordinates or the stop order)"},
 	{CodeLineDetour, Warning, "a link between two stops is drawn far longer (1.5 times or more) than the straight way between them"},
 	{CodeWaterOverStation, Warning, "a station is drawn in the water although its position is on land"},
 	{CodeWaterOverLabel, Info, "a station on land has its name mostly on the water"},

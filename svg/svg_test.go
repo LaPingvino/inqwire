@@ -28,7 +28,7 @@ func golden(t *testing.T, name string, got []byte) {
 	if err != nil {
 		t.Fatalf("%v (run go test ./svg -update)", err)
 	}
-	if !bytes.Equal(got, want) {
+	if !fixture.SameSVG(got, want) {
 		t.Errorf("%s differs from the golden file (run go test ./svg -update and review the diff)", name)
 	}
 }

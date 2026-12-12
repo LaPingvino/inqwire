@@ -269,7 +269,8 @@ fixture).
 - **Sliding candidates:** above or below a station, a third of the width either way; beside it,
   half the height up or down. Measured (`TestSearchMeasure`, which fails if this stops paying):
   crowded fixture 166 → 134 with three unplaced → two; Lisbon fixture 102 → 88.
-- **Clearance:** labels within a quarter font size of each other cost a little (they read as one).
+- **Clearance:** labels nearer than half a font size (`label.GapEm`) cost, the more the nearer
+  (they read as one); the check `label_gap` uses the same measure.
 - **Area names:** near the anchor when there is one, else at interior points where the whole name
   fits, the roomiest first; a water name costs per fraction off its water, a land feature's per
   fraction on the water around it.
@@ -321,7 +322,8 @@ well below his hand-tuned map at pocket size. What it found, and what changed:
    short link's direction is noise, so before the schematic layout the stop at the end of a short
    link (under two grid steps) where a line turns back 130° or more is moved on along the line;
    topology and every long link stay, pinned stations are never moved, and each move is reported
-   (`position_untangled`, info) since the positions may be wrong. The climb may not add a hairpin.
+   (`position_untangled`, a warning: the tool overrules its input, and the positions or the stop
+   lists may be wrong). The climb may not add a hairpin.
    Checks `line_loops_back` and `junction_off_trunk` catch the drawn shapes.
 3. **The Tagus was a slab.** His ring was 13 hand-made points closing across Almada. The fixture
    now has the real estuary ring; rings are clipped to the canvas before simplifying, the
@@ -339,8 +341,15 @@ well below his hand-tuned map at pocket size. What it found, and what changed:
    termini and hubs stand out; map names get a white halo.
 7. go.mod asks for Go 1.23 (go-graphviz's floor), CI runs on Linux, macOS and Windows.
 
-Limits that remain: his intermediate stop positions are approximated, and the untangling only
-repairs what a short link can explain; the hub capsule's member order does not yet follow the
+Open question for the map itself: Portuguese Wikipedia describes the real network as a Y with a
+central triangle, each line using two of the three arms. The spec sends all three lines through
+Cova da Piedade → Pragal (Ramalha before Cova da Piedade), and Pragal, which he marks as exact,
+lies behind Cova da Piedade: either the stop lists or the intermediate positions do not match the
+real network. InqWire draws the spec as a Y and says so (`position_untangled`); it does not
+rewrite his lines. mts-trial.toml is his spec exactly, hand-made water ring included: that ring
+still draws as given, since no check can tell a wrong ring from a right one.
+
+Limits that remain: the untangling only repairs what a short link can explain; the hub capsule's member order does not yet follow the
 lines' sides (Fertagus leaves Pragal's right-hand member and crosses to the bundle's left);
 measuring for fallbacks costs room when the named font is present.
 

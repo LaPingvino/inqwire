@@ -1,7 +1,9 @@
 # The MTS light metro (Almada, south bank of the Tagus): a real map by
-# Muĉjo, shared for InqWire's tests (2026-12-12), kept as he wrote it
-# except for these comments. It was the first real trial of InqWire;
-# docs/DESIGN.md ("The MTS trial") says what it found.
+# Muĉjo, shared for InqWire's tests (2026-12-12). It was the first real
+# trial of InqWire; docs/DESIGN.md ("The MTS trial") says what it found.
+# Kept as he wrote it except for the comments, the water ring (the real
+# estuary instead of his hand-made one) and the river name's place;
+# mts-trial.toml is his spec exactly.
 # Coordinates WGS84 [lon, lat]. Cacilhas, Pragal and Corroios are exact;
 # the stops between are approximated from the geography.
 [map]

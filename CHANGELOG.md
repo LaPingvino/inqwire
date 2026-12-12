@@ -19,8 +19,12 @@ docs/DESIGN.md, "The MTS trial", has the whole story.
   `label_gap` check.
 - Sublabels as their own line (`Label.Sub`): smaller, grey, set apart.
 - Checks `line_loops_back`, `junction_off_trunk`, `line_detour`,
-  `water_over_station`, `water_over_label` (info) and
-  `position_untangled` (info).
+  `water_over_station`, `position_untangled` and `water_over_label`
+  (info).
+- maplang/testdata/mts-trial.toml, the MTS spec exactly as tried.
+- Golden files compare equal when every number is within 0.05
+  (`fixture.SameSVG`), so another processor's rounding does not fail
+  them.
 - Context lines (`context = "corridor" | "badge" | false` on a line;
   `Line.Context`): drawn beside the corridor they share, or as badges on
   their stations' names (`Label.Badges`). A two-stop line whose stops

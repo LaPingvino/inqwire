@@ -51,7 +51,7 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 			Subject: im.Name, Message: "line " + im.Line + " names it, but it has no [station] table; it was placed between its neighbours"})
 	}
 	for _, u := range res.Untangled {
-		co.Extra = append(co.Extra, check.Problem{Severity: check.Info, Code: check.CodeUntangled, Subject: u.Line,
+		co.Extra = append(co.Extra, check.Problem{Severity: check.Warning, Code: check.CodeUntangled, Subject: u.Line,
 			Message: fmt.Sprintf("turns back %.0f° at %s (%s → %s → %s) in the given positions; the schematic moved %s %.0f pt on along the line (check its position or the stop order)",
 				u.Turn, u.Stops[1], u.Stops[0], u.Stops[1], u.Stops[2], u.Stops[1], u.Distance)})
 	}

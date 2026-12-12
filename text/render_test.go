@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image/png"
 	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +15,18 @@ import (
 func TestMeasureCoversRendered(t *testing.T) {
 	if _, err := exec.LookPath("rsvg-convert"); err != nil {
 		t.Skip("rsvg-convert not installed")
+	}
+	// Only where the fallback is a font Metrics knows: elsewhere a wider
+	// default would fail this test without saying anything about InqWire.
+	out, err := exec.Command("fc-match", "-f", "%{family}", "sans-serif").Output()
+	if err != nil {
+		t.Skip("fc-match not available")
+	}
+	fam := strings.ToLower(strings.SplitN(string(out), ",", 2)[0])
+	if _, ok := faces[fam]; !ok {
+		if _, ok := aliases[fam]; !ok {
+			t.Skipf("the default sans-serif here is %q, which Metrics has no widths for", fam)
+		}
 	}
 	names := []string{"Boa Esperança", "Cacilhas", "Fertagus · MTS · CMet", "Monte de Caparica", "WWW mmm"}
 	for _, fam := range []string{"Jost, sans-serif", "sans-serif", "DejaVu Sans", "Arial, Helvetica, sans-serif"} {

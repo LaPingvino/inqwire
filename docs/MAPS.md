@@ -176,16 +176,17 @@ map's shape: a line turning back on itself at a stop (`line_loops_back`),
 a junction the lines reach only by turning back from their trunk
 (`junction_off_trunk`), a link drawn 1.5 times as long as the straight
 way between its stops (`line_detour`), a station on land drawn in the
-water (`water_over_station`), and, as notes, a land station's name
-mostly on the water (`water_over_label`) and a stop the layout moved
-because a line doubled back there in the given positions
-(`position_untangled`). `inqwire codes` lists every code.
+water (`water_over_station`), a stop the layout moved because a line
+doubled back there in the given positions (`position_untangled`: the
+positions or the stop order may be wrong), and, as a note, a land
+station's name mostly on the water (`water_over_label`). `inqwire codes` lists every code.
 
 ## A complete example
 
 ```toml
 [map]
 title = "Harbour"
+subtitle = "Lines and ferries"
 width = 480
 height = 360
 margin = 20
@@ -259,6 +260,7 @@ stations = ["tram-central", "Halfway", "market"]
 
 [line.owl]
 legend = false
+context = "corridor"
 class = "night"
 stations = ["hill", "market"]
 

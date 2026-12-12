@@ -1,11 +1,12 @@
 package maplang_test
 
 import (
-	"bytes"
 	"math"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/inqwire/internal/fixture"
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/geom"
@@ -232,7 +233,28 @@ func TestMTSGolden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v (run go test ./maplang -update)", err)
 	}
-	if !bytes.Equal(got, want) {
+	if !fixture.SameSVG(got, want) {
 		t.Error("mts.svg differs from the golden file (go test ./maplang -update, then look at it)")
+	}
+}
+
+// Muĉjo's spec exactly as tried draws without errors. His hand-made
+// water ring still draws as he gave it: no check can tell a ring that
+// is wrong from one that is right, only the real shore (mts.toml) fixes
+// that.
+func TestMTSTrialAsGiven(t *testing.T) {
+	src, err := os.ReadFile("testdata/mts-trial.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := maplang.Draw(src, maplang.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if check.Failed(d.Problems) {
+		t.Errorf("problems: %v", d.Problems)
+	}
+	for _, p := range codes(d, check.CodeLabelGap, check.CodeLabelOverlap, check.CodeLineLoopsBack, check.CodeJunctionOffTrunk, check.CodeLineDetour) {
+		t.Errorf("%s", p)
 	}
 }

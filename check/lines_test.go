@@ -61,3 +61,25 @@ func TestDetour(t *testing.T) {
 		t.Errorf("a straight link: %v", c)
 	}
 }
+
+// The render the MTS trial complained of, positions as drawn there: the
+// trunk runs down from Ramalha to Cova da Piedade, then back up to the
+// Pragal capsule, from which lines 1 and 3 part.
+func TestTrialJunctionCaught(t *testing.T) {
+	s := scene.New("trial")
+	s.Canvas = geom.R(0, 0, 520, 640)
+	for _, n := range []struct {
+		id   string
+		x, y float64
+	}{{"ramalha", 323.5, 344.8}, {"cova", 323.5, 384.4}, {"pragal", 280.4, 325},
+		{"parque", 343.74, 385.46}, {"monte", 186.4, 404.2}} {
+		s.Nodes = append(s.Nodes, &scene.Node{ID: n.id, Pos: geom.Pt(n.x, n.y), Size: geom.Pt(7, 7), Positioned: true})
+	}
+	s.Lines = append(s.Lines,
+		&scene.Line{ID: "mts1", Mode: "tram", Stops: []string{"ramalha", "cova", "pragal", "parque"}},
+		&scene.Line{ID: "mts3", Mode: "tram", Stops: []string{"ramalha", "cova", "pragal", "monte"}})
+	c := shapeCodes(s)
+	if c[check.CodeLineLoopsBack] == 0 || c[check.CodeJunctionOffTrunk] != 1 {
+		t.Errorf("the trial's Pragal should be caught twice over: %v", c)
+	}
+}

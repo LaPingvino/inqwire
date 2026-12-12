@@ -1,11 +1,12 @@
 package maplang_test
 
 import (
-	"bytes"
 	"flag"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/LaPingvino/inqwire/internal/fixture"
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/maplang"
@@ -29,7 +30,7 @@ func TestLisbonGolden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v (run go test ./maplang -update)", err)
 	}
-	if !bytes.Equal(got, want) {
+	if !fixture.SameSVG(got, want) {
 		t.Error("lisbon.svg differs from the golden file (go test ./maplang -update, then look at it)")
 	}
 }
@@ -45,7 +46,9 @@ func TestLisbonClean(t *testing.T) {
 		switch {
 		case p.Severity == check.Error:
 			t.Errorf("%s", p)
-		case p.Code == check.CodeLabelFar || p.Code == check.CodeEdgeThroughNode || p.Code == check.CodeLabelOverNode:
+		case p.Code == check.CodeLabelFar || p.Code == check.CodeEdgeThroughNode || p.Code == check.CodeLabelOverNode,
+			p.Code == check.CodeLabelGap, p.Code == check.CodeLineLoopsBack, p.Code == check.CodeJunctionOffTrunk,
+			p.Code == check.CodeLineDetour, p.Code == check.CodeWaterOverStation, p.Code == check.CodeUntangled:
 			t.Errorf("%s", p)
 		}
 	}
