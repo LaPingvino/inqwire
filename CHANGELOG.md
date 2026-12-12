@@ -6,6 +6,39 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+The guide round: nine real maps by Muĉjo and two outside networks as
+one fixture set (maplang/testdata/maps), judged together at pocket
+size. docs/DESIGN.md, "The guide round", has the reasons.
+
+### Added
+
+- The set: his nine specs, the Prague metro and the Toronto streetcar
+  (OpenStreetMap, ODbL), TestSet with problems.txt, and
+  internal/sheet for a contact sheet.
+- `[note.ID]`: free text on the map. `[map] notes`: footnotes in the
+  legend box, also with `legend = false`.
+- `[box.ID]`: heading and body text in a box (`text`, `items`, `pos`,
+  `size`, `row`; `[map] columns`), and the `in:THING:PLACE` assertion.
+  maplang/testdata/aml-boxes.toml.
+- `casing` on styles and lines, `[map] casing = "auto"`; the note
+  `line_low_contrast`.
+- `expand.grow` (the crowded centre grows; `grow = false` keeps it) and
+  `expand.outer` (shorter outskirts); the note `expand_grown`.
+- Checks `legend_overlap`, `legend_over_line`, `label_ambiguous`, and the
+  notes `edge_touches_label`, `label_offset_moved`.
+
+### Changed
+
+- The legend is placed in free space along the canvas edge, not always
+  in its corner.
+- A style's `legend` entry counts lines with `legend = false`.
+- `edge_through_label` and the solver measure the letters (ink box)
+  against the line's centre.
+- Labels stay within 2.4 font sizes of their station.
+- A context corridor is drawn only when at most 1.3 times the straight
+  way.
+- A hub draws one capsule, without its members' rings.
+
 ## [0.1.0] - 2026-12-12
 
 The first real map, Muĉjo's MTS light metro (now

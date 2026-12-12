@@ -23,7 +23,8 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | Key | Default | |
 |---|---|---|
 | `title` | none | the map's title: the SVG's title, and drawn at the top of the legend box |
-| `subtitle` | none | a second line under the drawn title |
+| `subtitle` | none | a second line under the drawn title (drawn with `legend = false` too, in a title block of its own) |
+| `notes` | none | footnotes: a list of lines drawn small at the foot of the legend box (or of the title block) |
 | `show_title` | true | `false` keeps title and subtitle off the drawing (the SVG's title stays) |
 | `width`, `height` | 800, 600 | the canvas; labels and stations past it are errors |
 | `margin` | 24 | kept free around the stations |
@@ -31,7 +32,9 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `projection` | `"equirect"` | the only one: x = longitude × cos(mean latitude) |
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
 | `simplify` | grid / 3 | coastline tolerance in points |
-| `expand` | none | an enlarged centre: `{ centre = STATION, factor = 2, radius = 3 }` or `{ at = [lon, lat], … }`; radius in **kilometres** |
+| `expand` | none | an enlarged centre: `{ centre = STATION, factor = 2, radius = 3 }` or `{ at = [lon, lat], … }`; radius in **kilometres**; `outer = 0.6` draws everything beyond the radius at 60 % (shorter arms); `grow = false` keeps the factor exactly (see below) |
+| `casing` | none | `"auto"`: every line too light to see on white (contrast under 1.8:1, such as an official yellow) gets a dark grey outline; or a colour for that outline |
+| `columns` | 2 | how many boxes without `pos` go side by side (see `[box.ID]`) |
 | `font` | size 9 | `{ family = "…", size = 9 }` for every label; see "Fonts" below |
 | `legend` | shown | `false`, a title string, or `{ title, corner = "se"\|"sw"\|"ne"\|"nw", show }` |
 | `assert` | none | assertions about the whole map (see below) |
@@ -46,8 +49,26 @@ or any usual sans-serif, which leaves room on a machine without Jost;
 A family InqWire has no widths for counts as a generic one.
 
 Within `radius` of the centre distances grow by `factor`; beyond it
-everything moves out by the same amount, so directions from the centre
-and the order of stations are kept (as on the London Underground map).
+everything moves out by the same amount (times `outer`), so directions
+from the centre and the order of stations are kept (as on the London
+Underground map).
+
+**The centre grows when it is too crowded.** A map that enlarges its
+centre and draws with problems is also drawn with the factor 1.25, 1.5
+and 1.8 times as large; the drawing with the fewest problems is kept
+(an error counts as ten warnings, notes not at all), the smaller factor
+on a tie, so a map that draws cleanly is drawn as written. The note
+`expand_grown` gives the factor used; `grow = false` keeps the written
+one.
+
+**The legend** goes inside the canvas along its edge, where it covers no
+station, hub, box or line: in `corner` when that is free, else at the
+free place along the edge nearest to it (the few best places are tried
+with every name placed, and the one leaving the fewest names unplaced
+wins). Named places of areas and the room stations' names need count
+against a place too. Every check, asserted or not, reports a legend that
+covers a station, hub or name (`legend_overlap`, an error) or a line
+(`legend_over_line`).
 
 ### `[style.NAME]`
 
@@ -61,8 +82,14 @@ and a bold name), `hub`, `rail`, `metro`, `tram`, `bus`, `ferry`
 
 Drawing keys, also allowed on stations, lines, hubs and areas:
 `colour` (or `color`, `stroke`), `fill`, `width`, `dash` (`[12, 8]` or
-`"12 8"`), `text_colour`, `text_size`, `bold`, `italic`. A style may add
-`legend = "text"`: it is listed in the legend when something uses it.
+`"12 8"`), `text_colour`, `text_size`, `bold`, `italic`, `casing` (a
+colour outlining a line, `"none"` for none). A style may add
+`legend = "text"`: it is listed in the legend when something uses it. A
+line uses the style named after its mode and its classes even when the
+line itself has `legend = false`, so twelve lines of one colour can share
+one entry: `[style.rail]` with `legend = "CP lines"` and `legend = false`
+on every line. The entry is drawn like the first such line when the
+style sets no colour of its own.
 
 ### `[station.ID]`
 
@@ -79,7 +106,20 @@ Drawing keys, also allowed on stations, lines, hubs and areas:
 
 `prefer` is the order of sides to try (`n`, `ne`, `e`, … or `north-east`).
 `sublabel` is a second line, smaller and grey, set a little apart from
-the name. `offset` is a hint, never a pin.
+the name.
+
+**Offsets.** `offset = [dx, dy]` puts the centre of the name that far
+from the station's centre, in points, y down. It is honoured unless the
+name would collide there: overlap another name, a station, a hub, the
+legend or the canvas edge, or lie nearer another station than its own.
+A line through it, water under it or a name close by do not move it (you
+asked for that spot). When it is moved, the name is placed as if there
+were no offset, and the note `label_offset_moved` says what blocked it
+(`Alameda: placed away from its offset: there it would collide with
+nearer to node arroios`).
+
+A name goes at most 2.4 font sizes from its station, whatever its
+height (a sublabel no longer sends it further out).
 
 ### `[line.ID]` and `[ferry.ID]`
 
@@ -104,8 +144,11 @@ lies, passing beside the stations it does not call at; it takes no part
 in the schematic optimisation either. `context = "badge"` draws no line
 but a badge in its colour on its stations' names (a hub member's on the
 hub's). Unset, a line with two stops that other lines already join is
-drawn as a corridor; `context = false` draws it as an ordinary line. Lines sharing stretches are
-drawn side by side; stations widen to cover them.
+drawn as a corridor, when the way the other lines take between them is
+at most 1.3 times the straight way (a triangle Lisboa–Évora–Faro of
+three lines draws each side straight); `context = false` draws it as an
+ordinary line. Lines sharing stretches are drawn side by side; stations
+widen to cover them.
 
 ### `[hub.ID]`
 
@@ -119,6 +162,9 @@ named alike), drawn as a capsule joining them, with one name.
 | `label` | `false` or `{ prefer, offset }` |
 | `capsule` | `"horizontal"`, `"vertical"` or `"auto"` (across the lines) |
 | `class`, drawing keys, `assert` | `connects` alone means this hub |
+
+A hub is drawn as one station: the capsule, over the lines that meet in
+it, without its members' own circles.
 
 ### `[water.ID]` and `[area.ID]`
 
@@ -143,6 +189,37 @@ of 45° with rounded corners in a schematic map. Bays and peninsulas
 wider than the tolerance survive, and no simplification moves the shore
 across a station or a feature's place.
 
+### `[note.ID]`
+
+Free text on the map, such as a fare-zone boundary: placed by the
+solver near its place, like a feature's name.
+
+| Key | |
+|---|---|
+| `text` | the text; `\n` breaks lines |
+| `at` or `pos` | `[lon, lat]`, or `[x, y]` on the page |
+| `label` | `{ prefer = [...] }` |
+| `class`, drawing keys | the built-in style `note` is grey and a little smaller |
+
+### `[box.ID]`
+
+A heading and body text in a box, for diagrams such as coverage areas
+or fare zones: no station dots.
+
+| Key | |
+|---|---|
+| `title` | the heading |
+| `text` | free body text, above the items |
+| `items` | body lines naming what the box holds (`in:` finds them) |
+| `pos`, `size` | `[x, y]` (top-left) and `[w, h]` on the page; without `size` the box fits its text |
+| `row` | without `pos`: the row it goes in (1 up); boxes without a row fill the rows in file order, `columns` per row |
+| `class`, drawing keys | the built-in style `box` is a pale fill; `text_size` is the heading's |
+| `assert` | `in:ITEM` here means `in:ITEM:ID` |
+
+Boxes without `pos` are flowed: each row centred, the rows centred on the
+canvas, every box as wide as the widest text needs. A map may hold only
+boxes (maplang/testdata/aml-boxes.toml).
+
 ## Assertions
 
 Written in `assert` lists, run on every check. Nodes are found by ID,
@@ -161,6 +238,7 @@ where a line does.
 | `connects:GROUP` | a hub's capsule holds its stations and no other |
 | `water:NAME` | a water area or feature of that name is drawn on the canvas, its place still on the water, its name placed on the water |
 | `area:NAME` | the same for any kind; a land feature's name off the water |
+| `in:THING:PLACE` | THING (an item of a box, a station, a hub or a note) lies in PLACE (a box, by ID or title, or an area, by ID or name): listed in the box, or drawn inside it or inside the area's rings |
 | `legend` | the legend is shown, inside the canvas, covers no station, and lists every drawn line except those with `legend = false` |
 | `legend:LINE` | it lists that line |
 
@@ -171,7 +249,11 @@ invalid with their mode suggested: `did you mean only:cacilhas:tram,ferry?`.
 Besides assertions, every check reports labels that overlap, are
 clipped, float away from their station, cover a station or have a line
 through them, labels nearer each other than half a font size
-(`label_gap`), and labels the solver could not place, by name; and the
+(`label_gap`), names nearer another station than their own
+(`label_ambiguous`), and labels the solver could not place, by name; a
+legend over a station, name or line (`legend_overlap`,
+`legend_over_line`); light lines without casing (`line_low_contrast`,
+a note); and the
 map's shape: a line turning back on itself at a stop (`line_loops_back`),
 a junction the lines reach only by turning back from their trunk
 (`junction_off_trunk`), a link drawn 1.5 times as long as the straight
@@ -180,6 +262,16 @@ water (`water_over_station`), a stop the layout moved because a line
 doubled back there in the given positions (`position_untangled`: the
 positions or the stop order may be wrong), and, as a note, a land
 station's name mostly on the water (`water_over_label`). `inqwire codes` lists every code.
+
+**A line through a name** (`edge_through_label`) means its centre line
+crosses the letters: the name's box less the space above the capitals
+and, for one line of text without descenders, the space under the
+baseline. A line that only passes through that empty space is fine; one
+whose centre misses the letters but whose stroke touches them is the
+note `edge_touches_label`. The solver weighs the same measure, so what
+it accepts is what the check reports. The box is measured for the
+widest font the family may resolve to: in a narrower font the letters
+have room to spare, and a line can look clear of a name it crosses.
 
 ## A complete example
 

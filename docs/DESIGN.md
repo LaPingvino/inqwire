@@ -353,6 +353,74 @@ Limits that remain: the untangling only repairs what a short link can explain; t
 lines' sides (Fertagus leaves Pragal's right-hand member and crosses to the bundle's left);
 measuring for fallbacks costs room when the named font is present.
 
+## The guide round
+
+Muĉjo redrew all nine maps of a transit guide in InqWire, adopted five
+and kept four drawn by hand. The round's rule: no change for one map.
+
+### The set
+
+maplang/testdata/maps holds his nine specs as he wrote them, and two
+outside networks of other shapes from OpenStreetMap (ODbL): the Prague
+metro (radial, three lines crossing in a triangle) and the Toronto
+streetcar (a grid of ten lines). TestSet draws them all and keeps the
+problems in problems.txt; `go run ./internal/sheet -o DIR` draws a
+contact sheet at pocket size (cells 300 px wide). Every change below was
+judged on the sheet before and after. At the start the set had 8 errors
+and 24 warnings; now 5 errors and 11 warnings, all in the two outside
+networks, which nobody tuned (Muzeum and Českomoravská in Prague, the
+Broadview/Kingston Road knot in Toronto, are dense at 300 px).
+
+### What changed, and why it is general
+
+- **One measure for "a line through a name".** The check and the solver
+  both use the ink box (the label box less the room above capitals and,
+  without descenders, below the baseline) and the line's centre: a
+  centre through the letters is a warning and costs the solver as a
+  crossing; a stroke grazing them is a note and costs a little. Before,
+  the solver judged boxes and the check judged ink, and a parallel line
+  offset by its stroke tripped the check where the solver saw nothing
+  (Ermesinde).
+- **Nearer rings, no far fallback.** Candidates sit at 0.6, 1.4 and 2.2
+  font sizes from the station, never past 2.4, whatever the label's
+  height; `label_ambiguous` warns when a name is nearer another
+  station. Far placements were what made the dense cores unreadable.
+- **The centre grows when crowded.** An expanded centre is tried at
+  1.25, 1.5 and 1.8 times its factor; the fewest problems win, ties to
+  the smaller. This is a budget the map spends only when it must: the
+  clean maps draw as written. Measured on the set, a fixed larger factor
+  helps Lisbon suburban and hurts the Lisbon metro.
+- **Offsets are honoured unless they collide**, and a moved one says why.
+- **The legend is placed** like a label against stations, lines, hubs,
+  boxes and names, the best few places tried with a full solve; its
+  overlap is checked on every map.
+- **Style legend entries** count lines by mode and class even when the
+  lines themselves are left out of the legend.
+- **Corridors only when straight-ish** (at most 1.3 times the straight
+  way), so a triangle draws three straight sides.
+- **Casing for light lines** (`casing = "auto"`), with a note on lines
+  under 1.8:1 contrast on white.
+- **Hubs draw one capsule**, not the capsule and the members' rings.
+- **Notes, footnotes and boxes** let coverage diagrams say what they
+  mean, with `in:` to assert it.
+
+### Floating point
+
+New comparisons that pick between candidates (legend places, growth
+factors) compare with an epsilon and break ties by a fixed rule (place
+order, the smaller factor), so a fused multiply-add on arm64 cannot pick
+differently.
+
+### Not done
+
+The MTS north-west water is his ring: thirteen points, and the shore
+west of Cacilhas really is near level in them; a finer ring draws a
+finer shore. The Universidade arm is long and flat because the line is
+(2.3 km west, 300 m from level); `expand.outer` shortens outskirts for a
+map that wants it, but no rule bends a straight line for looks. His
+hand maps use 21 pt type on a 760 pt page; his specs 9 to 10 pt, so at
+pocket size the dense cores are still small type, readable but busy.
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's spec of the MTS map is a fixture now; his Lisbon suburban
