@@ -22,6 +22,9 @@ type Result struct {
 	// Displacement and MaxDisplacement are the mean and the largest
 	// distance a station moved from its projected position, in grid units.
 	Displacement, MaxDisplacement float64
+	// Untangled lists the stops moved before the schematic layout
+	// because a line doubled back there in the given positions.
+	Untangled []Untangled
 }
 
 // Earth radius in kilometres (equirectangular projection).
@@ -55,6 +58,9 @@ func Layout(s *scene.Scene, opt Options) (Result, error) {
 	l.grid = l.chooseGrid()
 	res.Grid = l.grid
 	if opt.Schematic {
+		if !opt.NoUntangle {
+			l.untangle(&res)
+		}
 		l.schematic(&res)
 	} else {
 		for i, v := range l.verts {

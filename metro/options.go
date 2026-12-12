@@ -23,6 +23,9 @@ type Options struct {
 	// Simplify is the coastline tolerance in points; 0 for a third of the
 	// grid.
 	Simplify float64
+	// NoUntangle keeps the given positions even where a line doubles
+	// back on a short link (for comparison; see Result.Untangled).
+	NoUntangle bool
 }
 
 // Expand is a TfL-style enlarged centre: within Radius of the centre

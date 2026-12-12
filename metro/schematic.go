@@ -25,12 +25,13 @@ import (
 // Cost weights of the schematic optimisation.
 const (
 	wOctilinear = 3.0  // per link, sin²(4θ): 0 at multiples of 45°, 1 halfway
-	wDirection  = 2  // per link, (deviation from the geographic direction / 45°)²
+	wDirection  = 2    // per link, (deviation from the geographic direction / 45°)²
 	wLength     = 1.5  // per link, ln(length / geographic length)²
 	wTurn       = 0.6  // per stop, (turn of the line / 45°)²
-	wDisplace   = 0.6 // per station, (distance from its projected position / grid)²
+	wDisplace   = 0.6  // per station, (distance from its projected position / grid)²
 	wSmooth     = 0.1  // per pair of near stations, (difference of displacements / grid)²
 	wOnLink     = 20.0 // a station on a link it is not an end of
+	wHairpin    = 10.0 // a line turning back at a stop (beyond hairpinTurn), plus as much per 45° more
 	maxTurnDir  = 60 * math.Pi / 180
 	searchR     = 3  // grid steps a station looks around itself
 	maxRounds   = 40 // optimisation rounds at most
@@ -305,7 +306,35 @@ func sq(x float64) float64 { return x * x }
 func (sc *schem) turnCost(t [3]int) float64 {
 	a, v, b := sc.pos[t[0]], sc.pos[t[1]], sc.pos[t[2]]
 	turn := math.Pi - angleBetween(a.Sub(v), b.Sub(v))
-	return wTurn * sq(turn/(math.Pi/4))
+	c := wTurn * sq(turn/(math.Pi/4))
+	if turn > hairpinTurn && !sc.pinnedTrip(t) {
+		c += wHairpin * (1 + (turn-hairpinTurn)/(math.Pi/4))
+	}
+	return c
+}
+
+// pinnedTrip reports whether a stop triple has a pinned station: a
+// sharp turn there is the author's drawing.
+func (sc *schem) pinnedTrip(t [3]int) bool {
+	return sc.l.verts[t[0]].pinned || sc.l.verts[t[1]].pinned || sc.l.verts[t[2]].pinned
+}
+
+// hairpinsAt counts the line stops in v's triples where a line turns
+// back (more than hairpinTurn).
+func (sc *schem) hairpinsAt(set []int) int {
+	n := 0
+	seen := map[[3]int]bool{}
+	for _, v := range set {
+		for _, t := range sc.trip[v] {
+			if !seen[t] && !sc.pinnedTrip(t) {
+				seen[t] = true
+				if turnAt(sc.pos[t[0]], sc.pos[t[1]], sc.pos[t[2]]) > hairpinTurn {
+					n++
+				}
+			}
+		}
+	}
+	return n
 }
 
 // vertCost is everything in the cost that depends on v's position;
@@ -455,6 +484,7 @@ func (sc *schem) climb() (int, int) {
 				curCost = math.Inf(1)
 			}
 			cross := sc.crossings(v)
+			pins := sc.hairpinsAt([]int{v})
 			ci, cj := sc.cell(cur)
 			best, bestCost := cur, curCost
 			for di := -searchR; di <= searchR; di++ {
@@ -467,7 +497,7 @@ func (sc *schem) climb() (int, int) {
 					if !ok || c >= bestCost-1e-6 {
 						continue
 					}
-					if !sc.legal(v, cross) {
+					if !sc.legal(v, cross) || sc.hairpinsAt([]int{v}) > pins {
 						continue
 					}
 					best, bestCost = sc.pos[v], c
@@ -565,6 +595,7 @@ func (sc *schem) chainMoves() int {
 			cur = math.Inf(1)
 		}
 		cross0 := cross()
+		pins0 := sc.hairpinsAt(ch)
 		best, bestCost := geom.Point{}, cur
 		for di := -2; di <= 2; di++ {
 			for dj := -2; dj <= 2; dj++ {
@@ -576,7 +607,7 @@ func (sc *schem) chainMoves() int {
 					sc.pos[v] = orig[i].Add(d)
 				}
 				c, ok := cost()
-				if !ok || c >= bestCost-1e-6 || cross() > cross0 || !sc.chainLegal(ch) {
+				if !ok || c >= bestCost-1e-6 || cross() > cross0 || !sc.chainLegal(ch) || sc.hairpinsAt(ch) > pins0 {
 					continue
 				}
 				best, bestCost = d, c
