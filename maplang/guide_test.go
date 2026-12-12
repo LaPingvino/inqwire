@@ -185,3 +185,19 @@ func TestLightLineCasing(t *testing.T) {
 		t.Error("no casing drawn")
 	}
 }
+
+// The Universidade arm is long because it is: 2.3 km west of Pragal and
+// 300 m from level, so it is drawn long and flat. expand.outer draws the
+// outskirts shorter when a map wants that.
+func TestOuterShortensArms(t *testing.T) {
+	src := guideMap(t, "mts")
+	arm := func(d *maplang.Drawing) float64 {
+		return d.Scene.Node("universidade").Pos.Dist(d.Scene.Node("pragal-mts").Pos)
+	}
+	exp := `expand = { centre = "bento-goncalves", factor = 1.3, radius = 1.2, grow = false%s }`
+	plain := drawGuide(t, replaced(t, src, "[map]\n", "[map]\n"+strings.Replace(exp, "%s", "", 1)+"\n"))
+	short := drawGuide(t, replaced(t, src, "[map]\n", "[map]\n"+strings.Replace(exp, "%s", ", outer = 0.6", 1)+"\n"))
+	if a, b := arm(plain), arm(short); b > 0.85*a {
+		t.Errorf("outer = 0.6: arm %.0f pt, was %.0f", b, a)
+	}
+}

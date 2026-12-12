@@ -609,6 +609,14 @@ func (r *reader) readMap(v any) ([]string, error) {
 		} else if ok {
 			e.Radius = f
 		}
+		if f, ok, err := et.num("outer"); err != nil {
+			return nil, err
+		} else if ok {
+			if f <= 0 || f > 1 {
+				return nil, &Error{"map.expand.outer", "wants a number above 0, at most 1"}
+			}
+			e.Outer = f
+		}
 		if g, ok, err := et.boolean("grow"); err != nil {
 			return nil, err
 		} else if ok {

@@ -36,6 +36,9 @@ type Expand struct {
 	At     *scene.GeoPos // or a position
 	Factor float64       // > 1 enlarges
 	Radius float64       // kilometres
+	// Outer scales distances beyond Radius (0 or 1: as they are; 0.6
+	// draws the outskirts at 60 %, shortening long arms).
+	Outer float64
 	// Fixed keeps Factor as given; otherwise maplang.Draw may grow it
 	// (GrowFactors) when that leaves fewer problems.
 	Fixed bool

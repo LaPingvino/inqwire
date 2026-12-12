@@ -266,6 +266,9 @@ func (w *writer) mapTable() {
 			parts = append(parts, "at = "+geoPair(*e.At))
 		}
 		parts = append(parts, "factor = "+num(e.Factor), "radius = "+num(e.Radius))
+		if e.Outer != 0 {
+			parts = append(parts, "outer = "+num(e.Outer))
+		}
 		if e.Fixed {
 			parts = append(parts, "grow = false")
 		}

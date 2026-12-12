@@ -246,7 +246,11 @@ func (l *layout) warpKm(p geom.Point) geom.Point {
 	if r <= e.Radius {
 		r2 = r * e.Factor
 	} else {
-		r2 = e.Radius*e.Factor + (r - e.Radius)
+		outer := e.Outer
+		if outer <= 0 {
+			outer = 1
+		}
+		r2 = e.Radius*e.Factor + (r-e.Radius)*outer
 	}
 	return c.Add(d.Scale(r2 / r))
 }
