@@ -1,0 +1,20 @@
+// A small flow with a cluster, a decision and a map-like line.
+digraph flow {
+	assert="exists:parse; on:main:check; not-via:main:report; connects:cluster_front";
+	legend="Legend";
+	node [shape=box, fontsize=12];
+	subgraph cluster_front {
+		label="Front end";
+		read [label="Read the\nsource"];
+		parse [label="Parse", style=rounded];
+		read -> parse [line=main];
+	}
+	check [label="Valid?", shape=diamond];
+	write [label="Write SVG", style=filled, fillcolor="#eef"];
+	report [shape=ellipse, label="Report"];
+	parse -> check [label="tokens", line=main];
+	check -> write [label="yes", line=main, color="#2a4"];
+	check -> report [label="no", style=dashed, xlabel="?"];
+	write -> done;
+	done [shape=point, xlabel="done", labeldir=e];
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="171.5" height="426.84" viewBox="-4 -4 171.5 426.84">
+<title>flow</title>
+<rect x="-4" y="-4" width="171.5" height="426.84" fill="white"/>
+<rect id="group-cluster_front" x="42.07" y="8" width="80" height="149.8" fill="none" stroke="black"/>
+<path id="edge-read-_3e_parse" d="M82.07,76.99 C82.07,84.57 82.07,93.7 82.07,102.26" fill="none" stroke="black"/>
+<polygon points="82.07,113.77 78.04,102.26 86.1,102.26" fill="black" stroke="black"/>
+<path id="edge-parse-_3e_check" d="M82.07,149.95 C82.07,161.64 82.07,177.41 82.07,190.98" fill="none" stroke="black"/>
+<polygon points="82.07,202.19 78.15,190.98 86,190.98" fill="black" stroke="black"/>
+<path id="edge-check-_3e_write" d="M74.68,235.55 C68.16,247.85 58.47,266.13 50.43,281.31" fill="none" stroke="#2a4"/>
+<polygon points="45.19,291.2 46.97,279.47 53.89,283.14" fill="#2a4" stroke="#2a4"/>
+<path id="edge-check-_3e_report" d="M89.3,235.55 C95.72,247.93 105.28,266.37 113.18,281.6" fill="none" stroke="black" stroke-dasharray="5 2"/>
+<polygon points="118.32,291.51 109.71,283.39 116.65,279.8" fill="black" stroke="black"/>
+<path id="edge-write-_3e_done" d="M36.07,327.74 C36.07,335.82 36.07,345.26 36.07,352.65" fill="none" stroke="black"/>
+<polygon points="36.07,364 32.1,352.65 40.05,352.65" fill="black" stroke="black"/>
+<rect id="node-read" x="50.14" y="40.8" width="63.86" height="36" fill="none" stroke="black"/>
+<rect id="node-parse" x="55.07" y="113.8" width="54" height="36" rx="6" fill="none" stroke="black"/>
+<polygon id="node-check" points="82.07,202.6 123.62,220.6 82.07,238.6 40.53,220.6" fill="none" stroke="black"/>
+<rect id="node-write" x="0" y="291.4" width="72.14" height="36" fill="#eef" stroke="black"/>
+<ellipse id="node-report" cx="127.07" cy="309.4" rx="36.43" ry="18" fill="none" stroke="black"/>
+<circle id="node-done" cx="36.07" cy="366.2" r="1.8" fill="black" stroke="black"/>
+<text x="82.07" y="54.84" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="black"><tspan x="82.07" y="54.84">Read the</tspan><tspan x="82.07" y="69.24">source</tspan></text>
+<text x="82.07" y="135.04" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="black">Parse</text>
+<text x="82.07" y="223.84" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="black">Valid?</text>
+<text x="36.07" y="312.64" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="black">Write SVG</text>
+<text x="127.07" y="312.64" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="black">Report</text>
+<text x="40" y="359.51" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="black">done</text>
+<text x="85.07" y="174.24" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="black">tokens</text>
+<text x="65.61" y="269.84" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="black">yes</text>
+<text x="115.6" y="268.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">no</text>
+<text x="82.07" y="22.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Front end</text>
+<g id="legend">
+<rect x="95.92" y="374" width="67.59" height="44.84" fill="white" stroke="#888"/>
+<text x="101.92" y="391.42" font-family="Helvetica, Arial, sans-serif" font-size="11.9" font-weight="bold">Legend</text>
+<line x1="101.92" y1="404.63" x2="125.92" y2="404.63" fill="none" stroke="black" stroke-width="2"/>
+<text x="131.92" y="407.85" font-family="Helvetica, Arial, sans-serif" font-size="11.9" fill="black">main</text>
+</g>
+</svg>
