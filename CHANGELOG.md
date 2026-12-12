@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
 ### Added
 
 - `label.Result.Displaced`: labels placed away from their own best
