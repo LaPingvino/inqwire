@@ -1,6 +1,7 @@
 package maplang_test
 
 import (
+	"bytes"
 	"math"
 	"os"
 	"strings"
@@ -216,5 +217,22 @@ func TestMTSStyle(t *testing.T) {
 	}
 	if !strings.Contains(out, `paint-order="stroke"`) {
 		t.Error("station names should have a halo")
+	}
+}
+
+func TestMTSGolden(t *testing.T) {
+	d := drawMTS(t)
+	got := svg.Bytes(d.Scene, svg.Options{Background: "white"})
+	if *update {
+		if err := os.WriteFile("testdata/mts.svg", got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile("testdata/mts.svg")
+	if err != nil {
+		t.Fatalf("%v (run go test ./maplang -update)", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Error("mts.svg differs from the golden file (go test ./maplang -update, then look at it)")
 	}
 }

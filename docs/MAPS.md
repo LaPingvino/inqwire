@@ -22,7 +22,9 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 
 | Key | Default | |
 |---|---|---|
-| `title` | none | the SVG's title |
+| `title` | none | the map's title: the SVG's title, and drawn at the top of the legend box |
+| `subtitle` | none | a second line under the drawn title |
+| `show_title` | true | `false` keeps title and subtitle off the drawing (the SVG's title stays) |
 | `width`, `height` | 800, 600 | the canvas; labels and stations past it are errors |
 | `margin` | 24 | kept free around the stations |
 | `layout` | `"schematic"` | `"schematic"` (lines at multiples of 45°) or `"geographic"` (projected, straight from stop to stop); `rules = "tfl"` is the same as schematic |
@@ -30,9 +32,18 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
 | `simplify` | grid / 3 | coastline tolerance in points |
 | `expand` | none | an enlarged centre: `{ centre = STATION, factor = 2, radius = 3 }` or `{ at = [lon, lat], … }`; radius in **kilometres** |
-| `font` | size 9 | `{ family = "…", size = 9 }` for every label |
+| `font` | size 9 | `{ family = "…", size = 9 }` for every label; see "Fonts" below |
 | `legend` | shown | `false`, a title string, or `{ title, corner = "se"\|"sw"\|"ne"\|"nw", show }` |
 | `assert` | none | assertions about the whole map (see below) |
+
+Fonts: labels are measured with the real widths of Jost, Arial /
+Helvetica (Liberation Sans), DejaVu Sans and Noto Sans. A renderer
+draws a label in the first family of the list it has, and SVG cannot
+force one (librsvg ignores `@font-face`), so a family list measures as
+the widest font it may resolve to: `"Jost, sans-serif"` as wide as Jost
+or any usual sans-serif, which leaves room on a machine without Jost;
+`"Jost"` alone measures Jost exactly and trusts the renderer to have it.
+A family InqWire has no widths for counts as a generic one.
 
 Within `radius` of the centre distances grow by `factor`; beyond it
 everything moves out by the same amount, so directions from the centre
@@ -44,7 +55,8 @@ Named styles. A line takes the style named after its mode, then its
 `class`; an area the style named after its kind, then its `class`.
 Built in (a table of the same name replaces one): `station`,
 `interchange` (bold names; stations on two lines or more and hub
-members get it), `hub`, `rail`, `metro`, `tram`, `bus`, `ferry`
+members get it), `terminus` (the ends of lines: a larger, bolder circle
+and a bold name), `hub`, `rail`, `metro`, `tram`, `bus`, `ferry`
 (dashed), `water`, `land`, `park`.
 
 Drawing keys, also allowed on stations, lines, hubs and areas:
@@ -66,7 +78,8 @@ Drawing keys, also allowed on stations, lines, hubs and areas:
 | `assert` | assertions where this station is the first argument may leave it out: `only:mts,ferry` |
 
 `prefer` is the order of sides to try (`n`, `ne`, `e`, … or `north-east`).
-`sublabel` is a second line. `offset` is a hint, never a pin.
+`sublabel` is a second line, smaller and grey, set a little apart from
+the name. `offset` is a hint, never a pin.
 
 ### `[line.ID]` and `[ferry.ID]`
 
@@ -74,13 +87,24 @@ Drawing keys, also allowed on stations, lines, hubs and areas:
 |---|---|
 | `stations` (or `route`, `stops`) | the stops in order: station IDs, or names (a name with no table makes a station, reported as `station_undefined`) |
 | `name` (or `label`) | the legend text; default the ID; `legend = false` keeps it out |
+| `context` | `"corridor"`, `"badge"` or `false`; see below |
 | `mode` | `rail` (default), `metro`, `tram`, `bus`, …; a ferry's is `ferry` |
 | `class` (or `style`) | named styles |
 | drawing keys | `colour`, `width`, `dash`, … |
 | `assert` | assertions where this line is the first argument may leave it out: `not-via:Rossio` |
 
 A ferry is drawn straight from stop to stop across the water and does
-not take part in the schematic optimisation. Lines sharing stretches are
+not take part in the schematic optimisation.
+
+A context line is one shown for orientation beside the network the map
+is about, such as a main-line railway between two hubs of a light-metro
+map. `context = "corridor"` draws it alongside the other lines that
+join its stops, past their bundle, on the side its own straight way
+lies, passing beside the stations it does not call at; it takes no part
+in the schematic optimisation either. `context = "badge"` draws no line
+but a badge in its colour on its stations' names (a hub member's on the
+hub's). Unset, a line with two stops that other lines already join is
+drawn as a corridor; `context = false` draws it as an ordinary line. Lines sharing stretches are
 drawn side by side; stations widen to cover them.
 
 ### `[hub.ID]`
@@ -112,9 +136,12 @@ A named feature is `[water.ID.feature.FID]` (or under an area): `name`,
 of its own. A water feature's name goes on the water, a land feature's
 off it.
 
-Coastlines are moved with the stations near them, then simplified
-(Douglas–Peucker within `simplify`) and drawn at multiples of 45° in a
-schematic map. Bays and peninsulas wider than the tolerance survive.
+Coastlines are moved with the stations near them, clipped to the
+canvas and a margin (a whole estuary behind a town map is fine), then
+simplified (Douglas–Peucker within `simplify`) and drawn at multiples
+of 45° with rounded corners in a schematic map. Bays and peninsulas
+wider than the tolerance survive, and no simplification moves the shore
+across a station or a feature's place.
 
 ## Assertions
 
@@ -134,13 +161,25 @@ where a line does.
 | `connects:GROUP` | a hub's capsule holds its stations and no other |
 | `water:NAME` | a water area or feature of that name is drawn on the canvas, its place still on the water, its name placed on the water |
 | `area:NAME` | the same for any kind; a land feature's name off the water |
-| `legend` | the legend is shown, inside the canvas, covers no station, and lists every drawn line (so a line with `legend = false` fails it) |
+| `legend` | the legend is shown, inside the canvas, covers no station, and lists every drawn line except those with `legend = false` |
 | `legend:LINE` | it lists that line |
+
+An `only` name that is no line ID, mode or class but looks like some
+lines (a network name, `mts` for lines `mts1`…`mts3`) is reported as
+invalid with their mode suggested: `did you mean only:cacilhas:tram,ferry?`.
 
 Besides assertions, every check reports labels that overlap, are
 clipped, float away from their station, cover a station or have a line
-through them, and labels the solver could not place, by name
-(`inqwire codes` lists the codes).
+through them, labels nearer each other than half a font size
+(`label_gap`), and labels the solver could not place, by name; and the
+map's shape: a line turning back on itself at a stop (`line_loops_back`),
+a junction the lines reach only by turning back from their trunk
+(`junction_off_trunk`), a link drawn 1.5 times as long as the straight
+way between its stops (`line_detour`), a station on land drawn in the
+water (`water_over_station`), and, as notes, a land station's name
+mostly on the water (`water_over_label`) and a stop the layout moved
+because a line doubled back there in the given positions
+(`position_untangled`). `inqwire codes` lists every code.
 
 ## A complete example
 

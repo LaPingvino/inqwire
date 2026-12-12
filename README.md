@@ -84,7 +84,10 @@ Lines are drawn at multiples of 45° with the stations' order and the
 network's topology kept and the geography never straightened away; the
 centre can be enlarged as on the London map; coastlines are simplified
 but recognisable; shared track is drawn side by side; hubs are capsules;
-ferries are dashed. [docs/MAPS.md](docs/MAPS.md) is the reference.
+ferries are dashed; a two-stop context line runs beside the corridor
+it shares (or becomes a badge). [docs/MAPS.md](docs/MAPS.md) is the
+reference; maplang/testdata/mts.toml is a real map (the MTS light metro,
+contributed by Muĉjo) and lisbon.toml a larger synthetic one.
 
 ## Library
 
@@ -102,8 +105,12 @@ Or build a `scene.Scene` yourself (fixed positions, areas, lines) and call
 Graphviz.
 
 `text.Measurer` is one method, `Measure(s string, f text.Font) text.Extent`
-(width, ascent, descent). Without one, `text.Rough` estimates from
-character classes.
+(width, ascent, descent). Without one, `text.Metrics` measures with the
+real widths of Jost, Arial/Helvetica (Liberation Sans), DejaVu Sans and
+Noto Sans, and for a family list takes the widest font the renderer may
+end up using, so a substituted font never runs labels together.
+
+Go 1.23 or newer.
 
 ## Packages
 
