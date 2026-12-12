@@ -151,8 +151,8 @@ type slotKey struct {
 // bundle orders the lines on every link with more than one and gives
 // each an offset. Links are visited outwards from the busiest one; a
 // link takes the order its lines have where they arrive from a link
-// already done (by where they lie across this link), else the order of
-// the lines in the file.
+// already done (by where they lie across this link), else by the side
+// they come from or go on to, else the order of the lines in the file.
 func (l *layout) bundle() map[slotKey]float64 {
 	slots := map[slotKey]float64{}
 	lineIndex := map[*scene.Line]int{}
@@ -202,6 +202,15 @@ func (l *layout) bundle() map[slotKey]float64 {
 			} else if p, ok := end(ln, lk.b, k); ok {
 				q := p.Sub(r[len(r)-1])
 				key[ln] += q.X*nB.X + q.Y*nB.Y
+			} else {
+				// Nothing drawn next to it yet: a line that comes from (or
+				// goes on to) the left of this link goes on its left.
+				if d, ok := l.neighbourDir(ln, lk.a, lk.b); ok && d.Len() > 0 {
+					key[ln] += (d.X*nA.X + d.Y*nA.Y) / d.Len()
+				}
+				if d, ok := l.neighbourDir(ln, lk.b, lk.a); ok && d.Len() > 0 {
+					key[ln] += (d.X*nB.X + d.Y*nB.Y) / d.Len()
+				}
 			}
 		}
 		sort.SliceStable(lines, func(i, j int) bool { return key[lines[i]] < key[lines[j]] })
@@ -346,29 +355,33 @@ func offsetPolyline(p []geom.Point, off float64) []geom.Point {
 	return out
 }
 
-// attach moves the start of a polyline onto q: the first piece shifts
-// sideways to pass through q (its corner mitred against the next piece);
-// a single straight piece gets a short corner near q instead.
+// attach moves the start of a polyline onto q (a hub member beside the
+// hub's centre). With a corner to spare, the first piece shifts sideways
+// to pass through q, mitred against the next; a single straight piece
+// instead leaves q at 45° and joins the original line a little further
+// on, so every piece stays at a multiple of 45°.
 func attach(p []geom.Point, q geom.Point) []geom.Point {
 	if len(p) < 2 || p[0].Dist(q) < 0.25 {
 		return p
 	}
 	d := p[1].Sub(p[0])
-	if len(p) == 2 {
-		// q, then along the original direction until a 45° piece can
-		// rejoin the route's end.
-		return []geom.Point{q, p[1]}
-	}
-	// Shift piece 0 so it passes through q, keep its direction.
+	u := d.Scale(1 / d.Len())
 	n := leftNormal(d)
-	shift := (q.X-p[0].X)*n.X + (q.Y-p[0].Y)*n.Y
-	a1 := p[1].Add(n.Scale(shift))
-	// Intersect the shifted line with the next piece.
+	delta := q.Sub(p[0])
+	along := delta.X*u.X + delta.Y*u.Y
+	side := delta.X*n.X + delta.Y*n.Y
+	if len(p) == 2 {
+		join := along + math.Abs(side)
+		if math.Abs(side) < 0.25 || join >= d.Len()-0.5 {
+			return []geom.Point{q, p[1]}
+		}
+		return []geom.Point{q, p[0].Add(u.Scale(join)), p[1]}
+	}
+	a1 := p[1].Add(n.Scale(side))
 	if x, ok := intersect(q, q.Add(d), p[1], p[2]); ok {
 		a1 = x
 	}
-	out := append([]geom.Point{q, a1}, p[2:]...)
-	return out
+	return append([]geom.Point{q, a1}, p[2:]...)
 }
 
 // intersect is where the lines ab and cd meet.

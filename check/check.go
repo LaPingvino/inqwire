@@ -207,7 +207,11 @@ func (c *checker) geometry() {
 			c.add(Error, CodeLabelClipped, l.Name(), "runs %s pt past the canvas edge", f1(outside(s.Canvas, box)))
 		}
 		if l.Kind.Movable() {
-			if d := c.anchorDist(l); d > c.opt.FarFactor*label.FontOf(l.Style).Size {
+			far := c.opt.FarFactor * label.FontOf(l.Style).Size
+			if l.Kind == scene.AreaName {
+				far *= 2 // an area's anchor is a rough place; its name must find room on the area
+			}
+			if d := c.anchorDist(l); d > far {
 				c.add(Warning, CodeLabelFar, l.Name(), "is %s pt from %s", f1(d), l.Owner())
 			}
 		}

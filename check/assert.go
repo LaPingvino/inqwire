@@ -13,7 +13,32 @@ var AssertionKinds = []string{
 	"on:LINE:NODE — the node is a stop of the line (or an end of the edge) and, once laid out, the route reaches it",
 	"not-via:LINE:NODE — the line neither stops at the node nor runs through it",
 	"not-via:NODE — no edge runs through the node without ending there",
-	"connects:GROUP — the group's nodes are joined by edges among themselves and, once laid out, lie inside its box",
+	"connects:GROUP — the group's nodes are joined by edges among themselves and, once laid out, lie inside its box (a hub joins its stations itself: they must lie inside its capsule, and no other station may)",
+	"terminus:LINE:NODE — the node is the first or last stop of the line and, once laid out, the route ends there and the node's name is placed near it",
+	"only:NODE:A,B,… — every line stopping at the node, and every mode the node declares, is one of A, B, … (a line matches by its ID, its mode or a class)",
+	"water:NAME — a water area or feature of that name is drawn on the canvas and its name is placed, on the water",
+	"area:NAME — an area or feature of that name (any kind) is drawn on the canvas and its name is placed (a land feature's off the water)",
+	"legend — the legend is shown, inside the canvas, and lists every line that is drawn; legend:LINE — it lists that line",
+}
+
+// findNodes is findNode, plus the members of a hub found by ID or name:
+// a hub's name stands for all its stations.
+func (c *checker) findNodes(name string) []*scene.Node {
+	if n := c.findNode(name); n != nil {
+		return []*scene.Node{n}
+	}
+	for _, g := range c.s.Groups {
+		if g.ID == name || (g.Label != nil && strings.TrimSpace(g.Label.Lines()[0]) == name) {
+			var out []*scene.Node
+			for _, m := range c.s.AllMembers(g) {
+				if n := c.s.Node(m); n != nil {
+					out = append(out, n)
+				}
+			}
+			return out
+		}
+	}
+	return nil
 }
 
 // findNode looks a node up by ID, then by the first line of its label.
@@ -78,7 +103,7 @@ func (c *checker) assertions() {
 				bad("wants exists:NODE")
 				continue
 			}
-			if c.findNode(a.Args[0]) == nil {
+			if len(c.findNodes(a.Args[0])) == 0 {
 				fail("no node %q", a.Args[0])
 			}
 		case "on", "not-via":
@@ -110,13 +135,20 @@ func (c *checker) assertions() {
 				bad("no line or edge %q", a.Args[0])
 				continue
 			}
-			n := c.findNode(a.Args[1])
-			if n == nil {
+			ns := c.findNodes(a.Args[1])
+			if len(ns) == 0 {
 				bad("no node %q", a.Args[1])
 				continue
 			}
 			if a.Kind == "on" {
-				if !r.stops[n.ID] {
+				var n *scene.Node
+				for _, x := range ns {
+					if r.stops[x.ID] {
+						n = x
+						break
+					}
+				}
+				if n == nil {
 					fail("%s is not a stop of %s", a.Args[1], a.Args[0])
 					continue
 				}
@@ -125,15 +157,22 @@ func (c *checker) assertions() {
 				}
 				continue
 			}
-			if r.stops[n.ID] {
+			stops := false
+			for _, n := range ns {
+				stops = stops || r.stops[n.ID]
+			}
+			if stops {
 				fail("%s stops at %s", a.Args[0], a.Args[1])
 				continue
 			}
 			if laid {
+			through:
 				for _, p := range c.paths(r.edges) {
-					if p.LengthIn(core(n)) > 1 {
-						fail("the drawn route of %s runs through %s", a.Args[0], a.Args[1])
-						break
+					for _, n := range ns {
+						if p.LengthIn(core(n)) > 1 {
+							fail("the drawn route of %s runs through %s", a.Args[0], a.Args[1])
+							break through
+						}
 					}
 				}
 			}
@@ -152,6 +191,10 @@ func (c *checker) assertions() {
 				fail("group %s has no nodes", g.ID)
 				continue
 			}
+			if g.Kind == "hub" {
+				c.hubJoins(g, members, laid, fail)
+				continue
+			}
 			if apart := c.unjoined(members); len(apart) > 0 {
 				fail("not joined to %s: %s", members[0], strings.Join(apart, ", "))
 			}
@@ -162,6 +205,14 @@ func (c *checker) assertions() {
 					}
 				}
 			}
+		case "terminus":
+			c.terminus(a, laid, bad, fail)
+		case "only":
+			c.only(a, bad, fail)
+		case "water", "area":
+			c.named(a, laid, bad, fail)
+		case "legend":
+			c.legend(a, laid, bad, fail)
 		default:
 			c.add(Error, CodeAssertUnknown, subject, "unknown assertion kind %q", a.Kind)
 		}

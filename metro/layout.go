@@ -350,8 +350,9 @@ func (l *layout) graph() {
 	}
 }
 
-// chooseGrid picks the grid spacing: given, or about a third of the
-// median link length, never less than twice a station's size.
+// chooseGrid picks the grid spacing: given, or half the shorter
+// quartile of link lengths, but never less than room for a line of text
+// between two stations (2.2 times the default font size) nor 14 pt.
 func (l *layout) chooseGrid() float64 {
 	if l.opt.Grid > 0 {
 		return l.opt.Grid
@@ -367,7 +368,11 @@ func (l *layout) chooseGrid() float64 {
 	}
 	sortFloats(lens)
 	g := lens[len(lens)/4] * 0.5
-	return math.Max(g, 14)
+	fs := l.s.Default.FontSize
+	if fs <= 0 {
+		fs = 9
+	}
+	return math.Max(g, math.Max(14, 2.2*fs))
 }
 
 // place writes the verts' positions into their nodes: a station at its

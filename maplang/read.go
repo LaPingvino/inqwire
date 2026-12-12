@@ -879,8 +879,9 @@ func (r *reader) readLine(section, id string, v any) error {
 	if b, ok, err := t.boolean("legend"); err != nil {
 		return err
 	} else if ok && !b {
-		l.Label = ""
 		l.Extra["map:legend"] = "false"
+		l.Extra["map:name"] = l.Label
+		l.Label = ""
 	}
 	if l.Mode, err = t.str("mode"); err != nil {
 		return err

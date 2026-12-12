@@ -77,11 +77,11 @@
 <circle id="node-Laranjeiro" cx="346" cy="400" r="3.5" fill="white" stroke="black" stroke-width="1.2"/>
 <text x="34.37" y="192.07" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Belém</text>
 <text x="87" y="191.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Alcântara</text>
-<text x="139.63" y="192.07" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Santos</text>
-<text x="181" y="214.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black"><tspan x="181" y="214.2">Cais do</tspan><tspan x="181" y="226.2">Sodré</tspan></text>
-<text x="228" y="214.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Baixa-Chiado</text>
-<text x="280.63" y="213.33" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black"><tspan x="280.63" y="213.33">Martim</tspan><tspan x="280.63" y="225.33">Moniz</tspan></text>
-<text x="327.63" y="213.33" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Anjos</text>
+<text x="128.37" y="213.33" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Santos</text>
+<text x="175.37" y="213.33" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black"><tspan x="175.37" y="213.33">Cais do</tspan><tspan x="175.37" y="225.33">Sodré</tspan></text>
+<text x="221.5" y="196.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black"><tspan x="221.5" y="196.7">Baixa-</tspan><tspan x="221.5" y="208.7">Chiado</tspan></text>
+<text x="275" y="185.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Martim Moniz</text>
+<text x="327.63" y="192.07" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Anjos</text>
 <text x="369" y="214.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Arroios</text>
 <text x="416" y="214.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Alameda</text>
 <text x="468.63" y="213.33" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Olaias</text>
@@ -90,27 +90,27 @@
 <text x="221.5" y="42.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Odivelas</text>
 <text x="221.5" y="74.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Lumiar</text>
 <text x="221.5" y="106.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Campo Grande</text>
-<text x="233.63" y="149.33" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Saldanha</text>
-<text x="233.63" y="181.33" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Rato</text>
-<text x="237.89" y="249.59" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Rossio</text>
-<text x="234.5" y="266.7" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Terreiro do Paço</text>
+<text x="221.5" y="133.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Saldanha</text>
+<text x="221.5" y="165.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Rato</text>
+<text x="221.5" y="234.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Rossio</text>
+<text x="221.5" y="266.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Terreiro do Paço</text>
 <text x="63.5" y="62.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Pontinha</text>
 <text x="101.5" y="90.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Benfica</text>
 <text x="139.5" y="118.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Laranjeiras</text>
 <text x="177.5" y="146.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Marquês de Pombal</text>
-<text x="191.5" y="180.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Avenida</text>
-<text x="341.63" y="236.07" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black"><tspan x="341.63" y="236.07">Santa</tspan><tspan x="341.63" y="248.07">Apolónia</tspan></text>
+<text x="191.5" y="185.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Avenida</text>
+<text x="329.5" y="263.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Santa Apolónia</text>
 <text x="380.5" y="286.7" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Graça</text>
 <text x="152.37" y="172.05" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Picoas</text>
-<text x="279.78" y="95.59" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Areeiro</text>
+<text x="260.78" y="90.59" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Areeiro</text>
 <text x="412.57" y="127.85" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Penha de França</text>
 <text x="307.5" y="370.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Ginjal</text>
-<text x="335.63" y="360.07" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Almada Velha</text>
+<text x="339.89" y="355.81" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Almada Velha</text>
 <text x="352.5" y="370.7" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Arsenal</text>
 <text x="276.7" y="380.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black"><tspan x="276.7" y="380.7">Olho</tspan><tspan x="276.7" y="392.7">de Boi</tspan></text>
 <text x="323.5" y="386.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Cacilhas</text>
 <text x="352.5" y="386.7" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Romeira</text>
-<text x="307.5" y="402.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Cova da Piedade</text>
+<text x="307.5" y="407.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" fill="black">Cova da Piedade</text>
 <text x="330" y="414.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="black">Pragal</text>
 <text x="352.5" y="402.7" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="black">Laranjeiro</text>
 <g id="legend">

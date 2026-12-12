@@ -1,4 +1,478 @@
 package maplang
 
-// Write turns a map back into the map language.
-func Write(m *Map) []byte { return nil }
+import (
+	"bytes"
+	"fmt"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// Write turns a map back into the map language. Reading what it writes
+// gives the same scene and layout options; writing that again gives the
+// same bytes. Defaults are left out; assertions go back to the line,
+// station or hub they name first, where that is shorter.
+func Write(m *Map) []byte {
+	w := &writer{m: m, s: m.Scene}
+	w.write()
+	return w.buf.Bytes()
+}
+
+type writer struct {
+	m   *Map
+	s   *scene.Scene
+	buf bytes.Buffer
+	// asserts left to write at map level, and those taken by a table.
+	byLine, byStation, byHub map[string][]string
+	mapLevel                 []string
+}
+
+func (w *writer) p(format string, a ...any) { fmt.Fprintf(&w.buf, format, a...) }
+
+// quote writes a TOML basic string.
+func quote(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range s {
+		switch {
+		case r == '"':
+			b.WriteString(`\"`)
+		case r == '\\':
+			b.WriteString(`\\`)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r < 0x20 || r == 0x7f:
+			fmt.Fprintf(&b, `\u%04X`, r)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+// key writes a bare key when it can, else a quoted one.
+func key(s string) string {
+	if s == "" {
+		return `""`
+	}
+	for _, r := range s {
+		bare := r == '-' || r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+		if !bare {
+			return quote(s)
+		}
+	}
+	return s
+}
+
+func num(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+
+func strList(xs []string) string {
+	q := make([]string, len(xs))
+	for i, x := range xs {
+		q[i] = quote(x)
+	}
+	return "[" + strings.Join(q, ", ") + "]"
+}
+
+func geoPair(g scene.GeoPos) string { return "[" + num(g.Lon) + ", " + num(g.Lat) + "]" }
+
+// list writes key = [ ... ] over several lines when it is long.
+func (w *writer) list(k string, items []string, perLine int) {
+	if len(items) <= perLine {
+		w.p("%s = [%s]\n", k, strings.Join(items, ", "))
+		return
+	}
+	w.p("%s = [\n", k)
+	for i := 0; i < len(items); i += perLine {
+		end := min(i+perLine, len(items))
+		w.p("  %s,\n", strings.Join(items[i:end], ", "))
+	}
+	w.p("]\n")
+}
+
+func (w *writer) write() {
+	w.sortAsserts()
+	w.mapTable()
+	w.styles()
+	for _, n := range w.s.Nodes {
+		w.station(n)
+	}
+	for _, l := range w.s.Lines {
+		w.line(l)
+	}
+	for _, g := range w.s.Groups {
+		if g.Kind == "hub" {
+			w.hub(g)
+		}
+	}
+	for _, a := range w.s.Areas {
+		if a.Part == "" || w.s.Area(a.Part) == nil {
+			w.area(a)
+		}
+	}
+}
+
+// sortAsserts decides where each assertion is written.
+func (w *writer) sortAsserts() {
+	w.byLine, w.byStation, w.byHub = map[string][]string{}, map[string][]string{}, map[string][]string{}
+	hubs := map[string]bool{}
+	for _, g := range w.s.Groups {
+		if g.Kind == "hub" {
+			hubs[g.ID] = true
+		}
+	}
+	for _, a := range w.s.Assertions {
+		rest := func() string { return strings.Join(append([]string{a.Kind}, a.Args[1:]...), ":") }
+		switch {
+		case len(a.Args) == lineScoped[a.Kind] && len(a.Args) > 0 && w.s.Line(a.Args[0]) != nil:
+			w.byLine[a.Args[0]] = append(w.byLine[a.Args[0]], rest())
+		case len(a.Args) == stationScoped[a.Kind] && len(a.Args) > 0 && w.s.Node(a.Args[0]) != nil:
+			w.byStation[a.Args[0]] = append(w.byStation[a.Args[0]], rest())
+		case len(a.Args) == hubScoped[a.Kind] && len(a.Args) > 0 && hubs[a.Args[0]]:
+			w.byHub[a.Args[0]] = append(w.byHub[a.Args[0]], rest())
+		default:
+			w.mapLevel = append(w.mapLevel, a.Source)
+		}
+	}
+}
+
+func (w *writer) mapTable() {
+	s, lo := w.s, w.m.Layout
+	w.p("[map]\n")
+	if s.Name != "" {
+		w.p("title = %s\n", quote(s.Name))
+	}
+	if s.Canvas.W() != DefaultWidth || s.Canvas.H() != DefaultHeight {
+		w.p("width = %s\nheight = %s\n", num(s.Canvas.W()), num(s.Canvas.H()))
+	}
+	if lo.Margin != 0 {
+		w.p("margin = %s\n", num(lo.Margin))
+	}
+	if !lo.Schematic {
+		w.p("layout = \"geographic\"\n")
+	}
+	if lo.Grid != 0 {
+		w.p("grid = %s\n", num(lo.Grid))
+	}
+	if lo.Simplify != 0 {
+		w.p("simplify = %s\n", num(lo.Simplify))
+	}
+	if e := lo.Expand; e != nil {
+		var parts []string
+		if e.Centre != "" {
+			parts = append(parts, "centre = "+quote(e.Centre))
+		}
+		if e.At != nil {
+			parts = append(parts, "at = "+geoPair(*e.At))
+		}
+		parts = append(parts, "factor = "+num(e.Factor), "radius = "+num(e.Radius))
+		w.p("expand = { %s }\n", strings.Join(parts, ", "))
+	}
+	var font []string
+	if s.Default.FontFamily != "" {
+		font = append(font, "family = "+quote(s.Default.FontFamily))
+	}
+	if s.Default.FontSize != DefaultFontSize {
+		font = append(font, "size = "+num(s.Default.FontSize))
+	}
+	if len(font) > 0 {
+		w.p("font = { %s }\n", strings.Join(font, ", "))
+	}
+	lg := s.Legend
+	switch {
+	case !lg.Show:
+		w.p("legend = false\n")
+	case lg.Title != "" || lg.Corner != "":
+		var parts []string
+		if lg.Title != "" {
+			parts = append(parts, "title = "+quote(lg.Title))
+		}
+		if lg.Corner != "" {
+			parts = append(parts, "corner = "+quote(string(lg.Corner)))
+		}
+		w.p("legend = { %s }\n", strings.Join(parts, ", "))
+	}
+	w.asserts(w.mapLevel)
+}
+
+func (w *writer) asserts(as []string) {
+	if len(as) == 0 {
+		return
+	}
+	q := make([]string, len(as))
+	for i, a := range as {
+		q[i] = quote(a)
+	}
+	w.list("assert", q, 3)
+}
+
+func (w *writer) styles() {
+	names := make([]string, 0, len(w.s.Styles))
+	for n := range w.s.Styles {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		st := w.s.Styles[n]
+		if b, ok := Builtin[n]; ok && reflect.DeepEqual(b, st) {
+			continue
+		}
+		w.p("\n[style.%s]\n", key(n))
+		w.style(st)
+		if st.Legend != "" {
+			w.p("legend = %s\n", quote(st.Legend))
+		}
+	}
+}
+
+// style writes the drawing keys of a style.
+func (w *writer) style(st scene.Style) {
+	if st.Stroke != "" {
+		w.p("colour = %s\n", quote(st.Stroke))
+	}
+	if st.Fill != "" {
+		w.p("fill = %s\n", quote(st.Fill))
+	}
+	if st.StrokeWidth != 0 {
+		w.p("width = %s\n", num(st.StrokeWidth))
+	}
+	if len(st.Dash) > 0 {
+		d := make([]string, len(st.Dash))
+		for i, x := range st.Dash {
+			d[i] = num(x)
+		}
+		w.p("dash = [%s]\n", strings.Join(d, ", "))
+	}
+	if st.FontColor != "" {
+		w.p("text_colour = %s\n", quote(st.FontColor))
+	}
+	if st.FontSize != 0 {
+		w.p("text_size = %s\n", num(st.FontSize))
+	}
+	if st.Bold {
+		w.p("bold = true\n")
+	}
+	if st.Italic {
+		w.p("italic = true\n")
+	}
+}
+
+// userClass drops the classes the reader adds by itself.
+func userClass(class string, builtin ...string) string {
+	var out []string
+	for _, c := range strings.Fields(class) {
+		skip := false
+		for _, b := range builtin {
+			skip = skip || c == b
+		}
+		if !skip {
+			out = append(out, c)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func (w *writer) inHub(id string) bool {
+	for _, g := range w.s.Groups {
+		if g.Kind == "hub" {
+			for _, m := range g.Members {
+				if m == id {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// labelFields writes name and label for an element whose label text is
+// name plus an optional sublabel line.
+func (w *writer) labelFields(l *scene.Label, hidden bool) {
+	if l == nil {
+		if hidden {
+			w.p("label = false\n")
+		}
+		return
+	}
+	lines := strings.SplitN(l.Text, "\n", 2)
+	w.p("name = %s\n", quote(lines[0]))
+	var parts []string
+	if len(l.Hint.Prefer) > 0 || (l.Hint.Dir != "" && l.Hint.Dir != scene.C) {
+		var ps []string
+		if l.Hint.Dir != "" && l.Hint.Dir != scene.C {
+			ps = append(ps, string(l.Hint.Dir))
+		}
+		for _, d := range l.Hint.Prefer {
+			ps = append(ps, string(d))
+		}
+		parts = append(parts, "prefer = "+strList(ps))
+	}
+	if len(lines) == 2 {
+		parts = append(parts, "sublabel = "+quote(lines[1]))
+	}
+	if l.Hint.HasOffset {
+		parts = append(parts, fmt.Sprintf("offset = [%s, %s]", num(l.Hint.Offset.X), num(l.Hint.Offset.Y)))
+	}
+	if len(parts) > 0 {
+		w.p("label = { %s }\n", strings.Join(parts, ", "))
+	}
+}
+
+func (w *writer) station(n *scene.Node) {
+	w.p("\n[station.%s]\n", key(n.ID))
+	w.labelFields(n.XLabel, !w.inHub(n.ID))
+	if n.Geo != nil {
+		w.p("at = %s\n", geoPair(*n.Geo))
+	}
+	if n.Pinned && n.Positioned && n.Geo == nil {
+		w.p("pos = [%s, %s]\n", num(n.Pos.X), num(n.Pos.Y))
+	} else if n.Pinned {
+		w.p("pin = true\n")
+	}
+	if len(n.Modes) > 0 {
+		w.p("modes = %s\n", strList(n.Modes))
+	}
+	if c := userClass(n.Class, "station", "interchange"); c != "" {
+		w.p("class = %s\n", quote(c))
+	}
+	w.style(n.Style)
+	w.asserts(w.byStation[n.ID])
+}
+
+func (w *writer) line(l *scene.Line) {
+	section := "line"
+	if l.Mode == "ferry" {
+		section = "ferry"
+	}
+	w.p("\n[%s.%s]\n", section, key(l.ID))
+	switch {
+	case l.Extra["map:legend"] == "false":
+		if name := l.Extra["map:name"]; name != "" && name != l.ID {
+			w.p("name = %s\n", quote(name))
+		}
+		w.p("legend = false\n")
+	case l.Label != l.ID:
+		w.p("name = %s\n", quote(l.Label))
+	}
+	if l.Mode != DefaultMode && l.Mode != "ferry" {
+		w.p("mode = %s\n", quote(l.Mode))
+	}
+	if l.Class != "" {
+		w.p("class = %s\n", quote(l.Class))
+	}
+	w.style(l.Style)
+	q := make([]string, len(l.Stops))
+	for i, st := range l.Stops {
+		q[i] = quote(st)
+	}
+	w.list("stations", q, 6)
+	w.asserts(w.byLine[l.ID])
+}
+
+func (w *writer) hub(g *scene.Group) {
+	w.p("\n[hub.%s]\n", key(g.ID))
+	if g.Label == nil {
+		w.p("label = false\n")
+	} else {
+		lines := strings.SplitN(g.Label.Text, "\n", 2)
+		w.p("name = %s\n", quote(lines[0]))
+		if len(lines) == 2 {
+			w.p("sublabel = %s\n", quote(lines[1]))
+		}
+		var parts []string
+		if len(g.Label.Hint.Prefer) > 0 {
+			var ps []string
+			for _, d := range g.Label.Hint.Prefer {
+				ps = append(ps, string(d))
+			}
+			parts = append(parts, "prefer = "+strList(ps))
+		}
+		if g.Label.Hint.HasOffset {
+			parts = append(parts, fmt.Sprintf("offset = [%s, %s]", num(g.Label.Hint.Offset.X), num(g.Label.Hint.Offset.Y)))
+		}
+		if len(parts) > 0 {
+			w.p("label = { %s }\n", strings.Join(parts, ", "))
+		}
+	}
+	if g.Orient != "" {
+		w.p("capsule = %s\n", quote(g.Orient))
+	}
+	w.p("stations = %s\n", strList(g.Members))
+	if c := userClass(g.Class, "hub"); c != "" {
+		w.p("class = %s\n", quote(c))
+	}
+	w.style(g.Style)
+	w.asserts(w.byHub[g.ID])
+}
+
+func (w *writer) area(a *scene.Area) {
+	section := "area"
+	if a.Kind == "water" {
+		section = "water"
+	}
+	w.p("\n[%s.%s]\n", section, key(a.ID))
+	if section == "area" && a.Kind != "land" {
+		w.p("kind = %s\n", quote(a.Kind))
+	}
+	w.areaBody(a)
+	for _, f := range w.s.Areas {
+		if f.Part != a.ID {
+			continue
+		}
+		w.p("\n[%s.%s.feature.%s]\n", section, key(a.ID), key(f.ID))
+		if f.Kind != a.Kind {
+			w.p("kind = %s\n", quote(f.Kind))
+		}
+		w.areaBody(f)
+	}
+}
+
+func (w *writer) areaBody(a *scene.Area) {
+	if a.Name != "" {
+		w.p("name = %s\n", quote(a.Name))
+	}
+	switch {
+	case a.Label == nil && a.Name != "":
+		w.p("label = false\n")
+	case a.Label != nil && a.Label.Hint.HasOffset:
+		w.p("label = { text = %s, offset = [%s, %s] }\n", quote(a.Label.Text), num(a.Label.Hint.Offset.X), num(a.Label.Hint.Offset.Y))
+	case a.Label != nil && a.Label.Text != a.Name:
+		w.p("label = %s\n", quote(a.Label.Text))
+	}
+	if a.GeoAnchor != nil {
+		w.p("at = %s\n", geoPair(*a.GeoAnchor))
+	}
+	ring := func(r []scene.GeoPos) []string {
+		out := make([]string, len(r))
+		for i, g := range r {
+			out[i] = geoPair(g)
+		}
+		return out
+	}
+	switch len(a.GeoRings) {
+	case 0:
+	case 1:
+		w.list("ring", ring(a.GeoRings[0]), 5)
+	default:
+		w.p("rings = [\n")
+		for _, r := range a.GeoRings {
+			pts := ring(r)
+			w.p("  [\n")
+			for i := 0; i < len(pts); i += 5 {
+				w.p("    %s,\n", strings.Join(pts[i:min(i+5, len(pts))], ", "))
+			}
+			w.p("  ],\n")
+		}
+		w.p("]\n")
+	}
+	if a.Class != "" {
+		w.p("class = %s\n", quote(a.Class))
+	}
+	w.style(a.Style)
+}

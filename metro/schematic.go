@@ -25,13 +25,13 @@ import (
 // Cost weights of the schematic optimisation.
 const (
 	wOctilinear = 3.0  // per link, sin²(4θ): 0 at multiples of 45°, 1 halfway
-	wDirection  = 1.0  // per link, (deviation from the geographic direction / 45°)²
-	wLength     = 0.5  // per link, ln(length / geographic length)²
+	wDirection  = 2  // per link, (deviation from the geographic direction / 45°)²
+	wLength     = 1.5  // per link, ln(length / geographic length)²
 	wTurn       = 0.6  // per stop, (turn of the line / 45°)²
-	wDisplace   = 0.15 // per station, (distance from its projected position / grid)²
+	wDisplace   = 0.6 // per station, (distance from its projected position / grid)²
 	wSmooth     = 0.1  // per pair of near stations, (difference of displacements / grid)²
 	wOnLink     = 20.0 // a station on a link it is not an end of
-	maxTurnDir  = 75 * math.Pi / 180
+	maxTurnDir  = 60 * math.Pi / 180
 	searchR     = 3  // grid steps a station looks around itself
 	maxRounds   = 40 // optimisation rounds at most
 )

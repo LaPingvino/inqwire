@@ -109,7 +109,7 @@ at = [-9.420, 38.700]
 [station.cacilhas]
 name = "Cacilhas"
 at = [-9.148, 38.687]
-modes = ["ferry", "tram"]
+modes = ["ferry", "mts"]
 label = { prefer = ["e", "se"], sublabel = "ferry · MTS only" }
 assert = ["only:mts,ferry"]
 [station.almada]

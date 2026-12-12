@@ -1,0 +1,311 @@
+package check
+
+import (
+	"strings"
+
+	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+type report func(format string, args ...any)
+
+// hubJoins checks a hub capsule: it joins its stations by drawing them
+// together, so each must lie inside it and no other station may.
+func (c *checker) hubJoins(g *scene.Group, members []string, laid bool, fail report) {
+	if !laid || g.Bounds.Empty() {
+		return
+	}
+	in := map[string]bool{}
+	for _, m := range members {
+		in[m] = true
+		if n := c.s.Node(m); n != nil && !g.Bounds.ContainsRect(n.Bounds()) {
+			fail("node %s lies outside the hub's capsule", m)
+		}
+	}
+	for _, n := range c.s.Nodes {
+		if !in[n.ID] && n.Positioned && g.Bounds.Contains(n.Pos) {
+			fail("the capsule also covers node %s, which is not in the hub", n.ID)
+		}
+	}
+}
+
+// nameOf is the label that names a node: its own, or its hub's.
+func (c *checker) nameOf(n *scene.Node) (*scene.Label, geom.Rect, scene.Style) {
+	if n.XLabel != nil {
+		return n.XLabel, n.Bounds(), c.s.Resolve(n.Class, n.Style)
+	}
+	for _, g := range c.s.Groups {
+		if g.Kind != "hub" || g.Label == nil {
+			continue
+		}
+		for _, m := range c.s.AllMembers(g) {
+			if m == n.ID {
+				return g.Label, g.Bounds, c.s.Resolve(g.Class, g.Style)
+			}
+		}
+	}
+	return nil, geom.Rect{}, scene.Style{}
+}
+
+func (c *checker) terminus(a scene.Assertion, laid bool, bad, fail report) {
+	if len(a.Args) != 2 {
+		bad("wants terminus:LINE:NODE")
+		return
+	}
+	l := c.s.Line(a.Args[0])
+	if l == nil {
+		bad("no line %q", a.Args[0])
+		return
+	}
+	ns := c.findNodes(a.Args[1])
+	if len(ns) == 0 {
+		bad("no node %q", a.Args[1])
+		return
+	}
+	if len(l.Stops) == 0 {
+		fail("line %s has no stops", l.ID)
+		return
+	}
+	var n *scene.Node
+	first := false
+	for _, x := range ns {
+		if l.Stops[0] == x.ID {
+			n, first = x, true
+		} else if l.Stops[len(l.Stops)-1] == x.ID {
+			n = x
+		}
+	}
+	if n == nil {
+		fail("%s is not an end of %s (its ends are %s and %s)", a.Args[1], l.ID, l.Stops[0], l.Stops[len(l.Stops)-1])
+		return
+	}
+	if !laid {
+		return
+	}
+	// The drawn route must end at the station.
+	var end *geom.Point
+	for _, e := range c.s.LineEdges(l.ID) {
+		p := c.s.EdgePath(e)
+		if len(p) < 2 {
+			continue
+		}
+		switch {
+		case first && e.From == n.ID:
+			end = &p[0]
+		case first && e.To == n.ID:
+			end = &p[len(p)-1]
+		case !first && e.To == n.ID:
+			end = &p[len(p)-1]
+		case !first && e.From == n.ID:
+			end = &p[0]
+		}
+		if end != nil {
+			break
+		}
+	}
+	if end == nil || !n.Bounds().Inset(-2).Contains(*end) {
+		fail("the drawn route of %s does not end at %s", l.ID, a.Args[1])
+	}
+	lab, anchor, st := c.nameOf(n)
+	switch {
+	case lab == nil:
+		fail("%s has no name on the map", a.Args[1])
+	case !lab.Placed:
+		fail("the name of %s is not placed", a.Args[1])
+	default:
+		if d := anchor.Gap(lab.Box); d > c.opt.FarFactor*label.FontOf(st).Size {
+			fail("the name of %s floats %s pt from its station", a.Args[1], f1(d))
+		}
+	}
+}
+
+// matches reports whether a line answers to one of the names: its ID,
+// its mode or one of its classes.
+func matches(l *scene.Line, names map[string]bool) bool {
+	if names[l.ID] || (l.Mode != "" && names[l.Mode]) {
+		return true
+	}
+	for _, cl := range strings.Fields(l.Class) {
+		if names[cl] {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *checker) only(a scene.Assertion, bad, fail report) {
+	if len(a.Args) != 2 {
+		bad("wants only:NODE:A,B,…")
+		return
+	}
+	ns := c.findNodes(a.Args[0])
+	if len(ns) == 0 {
+		bad("no node %q", a.Args[0])
+		return
+	}
+	names := map[string]bool{}
+	for _, x := range strings.Split(a.Args[1], ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			names[x] = true
+		}
+	}
+	if len(names) == 0 {
+		bad("wants only:NODE:A,B,…")
+		return
+	}
+	at := map[string]bool{}
+	for _, n := range ns {
+		at[n.ID] = true
+		for _, m := range n.Modes {
+			if !names[m] {
+				fail("%s declares mode %s", a.Args[0], m)
+			}
+		}
+	}
+	for _, l := range c.s.Lines {
+		stops := false
+		for _, st := range l.Stops {
+			stops = stops || at[st]
+		}
+		if stops && !matches(l, names) {
+			mode := ""
+			if l.Mode != "" {
+				mode = " (" + l.Mode + ")"
+			}
+			fail("%s is served by %s%s", a.Args[0], l.ID, mode)
+		}
+	}
+}
+
+// home is where an area's name belongs: the area itself when it has
+// rings, else the area it is part of.
+func (c *checker) home(a *scene.Area) *scene.Area {
+	if len(a.Rings) > 0 {
+		return a
+	}
+	if a.Part != "" {
+		if p := c.s.Area(a.Part); p != nil && len(p.Rings) > 0 {
+			return p
+		}
+	}
+	return nil
+}
+
+// cover is the fraction of r inside the area, sampled on a 6×6 grid.
+func cover(a *scene.Area, r geom.Rect) float64 {
+	in := 0
+	for i := 0; i < 6; i++ {
+		for j := 0; j < 6; j++ {
+			if a.Contains(geom.Pt(r.Min.X+r.W()*(float64(i)+0.5)/6, r.Min.Y+r.H()*(float64(j)+0.5)/6)) {
+				in++
+			}
+		}
+	}
+	return float64(in) / 36
+}
+
+func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
+	if len(a.Args) != 1 {
+		bad("wants %s:NAME", a.Kind)
+		return
+	}
+	ar := c.s.Area(a.Args[0])
+	if ar == nil {
+		fail("no area or feature %q", a.Args[0])
+		return
+	}
+	if a.Kind == "water" && ar.Kind != "water" {
+		fail("%s is %s, not water", a.Args[0], ar.Kind)
+		return
+	}
+	if !laid {
+		return
+	}
+	home := c.home(ar)
+	if home == nil {
+		fail("%s is not drawn (no rings, and not part of an area that has them)", a.Args[0])
+		return
+	}
+	canvas := c.s.Canvas
+	if canvas.Empty() {
+		canvas = c.s.Bounds()
+	}
+	if home.Bounds().Overlap(canvas) == 0 {
+		fail("%s lies off the canvas", a.Args[0])
+		return
+	}
+	if ar.Anchor != nil && !canvas.Contains(*ar.Anchor) {
+		fail("the place of %s lies off the canvas", a.Args[0])
+	}
+	l := ar.Label
+	switch {
+	case l == nil:
+		fail("%s has no name on the map", a.Args[0])
+		return
+	case !l.Placed:
+		fail("the name of %s is not placed", a.Args[0])
+		return
+	}
+	if c.s.CanvasFixed && !c.s.Canvas.ContainsRect(l.Box) {
+		fail("the name of %s runs past the canvas edge", a.Args[0])
+	}
+	f := cover(home, l.Box)
+	switch {
+	case ar.Kind == home.Kind && f < 0.5:
+		fail("the name of %s lies mostly off it (%d%% on it)", a.Args[0], int(f*100+0.5))
+	case ar.Kind != home.Kind && f > 0.5:
+		fail("the name of %s lies mostly on the %s around it", a.Args[0], home.Kind)
+	}
+}
+
+func (c *checker) legend(a scene.Assertion, laid bool, bad, fail report) {
+	if len(a.Args) > 1 {
+		bad("wants legend or legend:LINE")
+		return
+	}
+	s := c.s
+	if !s.Legend.Show {
+		fail("the legend is switched off")
+		return
+	}
+	entries := map[string]bool{}
+	for _, e := range s.LegendEntries() {
+		entries[e.Text] = true
+	}
+	if len(a.Args) == 1 {
+		l := s.Line(a.Args[0])
+		if l == nil {
+			bad("no line %q", a.Args[0])
+			return
+		}
+		if l.Label == "" || !entries[l.Label] {
+			fail("the legend does not list line %s", l.ID)
+		}
+	} else {
+		for _, l := range s.Lines {
+			if len(s.LineEdges(l.ID)) == 0 {
+				continue
+			}
+			if l.Label == "" {
+				fail("line %s is drawn but has no legend text", l.ID)
+			}
+		}
+	}
+	if !laid {
+		return
+	}
+	b := s.Legend.Box
+	if b.Empty() {
+		fail("the legend is not placed")
+		return
+	}
+	if s.CanvasFixed && !s.Canvas.ContainsRect(b) {
+		fail("the legend runs past the canvas edge")
+	}
+	for _, n := range s.Nodes {
+		if n.Positioned && n.Bounds().Overlap(b) > 0 {
+			fail("the legend covers node %s", n.ID)
+		}
+	}
+}

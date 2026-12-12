@@ -27,6 +27,7 @@ type Weights struct {
 	Consistency  float64 // neighbouring labels on different sides, per 180°
 	Ambiguity    float64 // a node label nearer to another node than its own
 	Wrap         float64 // a label broken over two lines
+	Clearance    float64 // two labels nearer than a quarter of the font size, per fraction
 	AreaOff      float64 // an area name, per fraction of it off its area (or, for land, on water)
 }
 
@@ -35,7 +36,7 @@ var DefaultWeights = Weights{
 	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
 	Distance: 1.5, Preference: 0.4, Hint: 1, Consistency: 1.5, Ambiguity: 30,
-	Wrap: 1.2, AreaOff: 40,
+	Wrap: 1.2, AreaOff: 40, Clearance: 6,
 }
 
 // Options tune Solve.
@@ -44,6 +45,7 @@ type Options struct {
 	Passes     int      // local-search passes at most; default 30
 	Weights    *Weights // nil for DefaultWeights
 	GreedyOnly bool     // skip the local search (for comparison)
+	NoSlide    bool     // no sliding candidates (for comparison)
 }
 
 // Unplaced is a label the solver could not put anywhere free.
@@ -90,21 +92,22 @@ type item struct {
 	area  float64 // of the label as written
 	fs    float64 // font size, the unit of distance
 	vars  []variant
-	free  int     // candidates free of fixed obstacles
+	free  int // candidates free of fixed obstacles
 }
 
 type solver struct {
-	s      *scene.Scene
-	m      text.Measurer
-	w      Weights
-	gap    float64
-	items  []*item
-	canvas geom.Rect
-	fixed  bool
-	nodes  []*scene.Node
-	paths  []geom.Polyline
-	pedges []*scene.Edge
-	fixedL []scene.LabelRef
+	s       *scene.Scene
+	m       text.Measurer
+	noSlide bool
+	w       Weights
+	gap     float64
+	items   []*item
+	canvas  geom.Rect
+	fixed   bool
+	nodes   []*scene.Node
+	paths   []geom.Polyline
+	pedges  []*scene.Edge
+	fixedL  []scene.LabelRef
 }
 
 // Solve measures every label (nil Measurer: text.Rough), places the fixed
@@ -127,7 +130,7 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	if m == nil {
 		m = text.Rough{}
 	}
-	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap}
+	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide}
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
 	}
@@ -265,8 +268,8 @@ var nodePreference = map[scene.Compass]float64{
 }
 
 // variants are the ways to set a label: as written and, for a name
-// beside a station or a hub or an area name of two words or more on one
-// line, broken over two lines where the lines come out most even.
+// beside a station or a hub or an area name, broken over two lines at
+// the space or hyphen where the lines come out most even.
 func (sv *solver) variants(r scene.LabelRef) []variant {
 	l := r.Label
 	out := []variant{{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight}}
@@ -274,19 +277,31 @@ func (sv *solver) variants(r scene.LabelRef) []variant {
 		return out
 	}
 	lines := l.Lines()
-	first := lines[0]
-	words := strings.Fields(first)
-	if len(words) < 2 {
-		return out
-	}
 	f := FontOf(r.Style)
 	best, bestW := "", math.Inf(1)
-	for i := 1; i < len(words); i++ {
-		a, b := strings.Join(words[:i], " "), strings.Join(words[i:], " ")
+	// Break at a space (dropped) or after a hyphen (kept).
+	runes := []rune(lines[0])
+	for i, c := range runes {
+		var a, b string
+		switch {
+		case c == ' ':
+			a, b = string(runes[:i]), string(runes[i+1:])
+		case c == '-' && i > 0 && i < len(runes)-1:
+			a, b = string(runes[:i+1]), string(runes[i+1:])
+		default:
+			continue
+		}
+		a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+		if a == "" || b == "" {
+			continue
+		}
 		w := math.Max(sv.m.Measure(a, f).Width, sv.m.Measure(b, f).Width)
 		if w < bestW-1e-9 {
 			best, bestW = a+"\n"+b, w
 		}
+	}
+	if best == "" {
+		return out
 	}
 	wrapped := strings.Join(append([]string{best}, lines[1:]...), "\n")
 	m := text.MeasureLines(sv.m, strings.Split(wrapped, "\n"), f)
@@ -363,6 +378,24 @@ func (sv *solver) around(a geom.Rect, w, h float64, pref map[scene.Compass]float
 			c := cand{box: geom.R(x, y, w, h), dir: d}
 			c.static = pref[d]*sv.w.Preference + float64(ring)*(g-sv.gap)/math.Max(h, 1)*sv.w.Distance
 			out = append(out, c)
+			if ring > 0 || sv.noSlide {
+				continue
+			}
+			// Slid along the side: above or below, a third of the width
+			// either way; beside, half the height up or down.
+			var slides []geom.Point
+			switch {
+			case dy != 0 && dx == 0:
+				slides = []geom.Point{{X: -w / 3}, {X: w / 3}}
+			case dx != 0 && dy == 0:
+				slides = []geom.Point{{Y: -h / 2}, {Y: h / 2}}
+			}
+			for _, sl := range slides {
+				sc := c
+				sc.box = c.box.Translate(sl)
+				sc.static += 0.5 * sv.w.Preference
+				out = append(out, sc)
+			}
 		}
 	}
 	return out
@@ -628,9 +661,16 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 // pairCost is the cost between item i at candidate ci and item j at cj.
 func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 	a, b := sv.items[i], sv.items[j]
+	ba, bb := a.cands[ci].box, b.cands[cj].box
+	small := math.Max(math.Min(ba.Area(), bb.Area()), 1)
 	cost := 0.0
-	if ov := a.cands[ci].box.Overlap(b.cands[cj].box); ov > 0 {
-		cost += ov / math.Max(math.Min(a.cands[ci].box.Area(), b.cands[cj].box.Area()), 1) * sv.w.LabelOverlap
+	if ov := ba.Overlap(bb); ov > 0 {
+		cost += ov / small * sv.w.LabelOverlap
+	}
+	// Clearance: labels that touch read as one ("Cais doBaixa-Chiado").
+	pad := math.Min(a.fs, b.fs) / 4
+	if ov := ba.Inset(-pad).Overlap(bb); ov > 0 {
+		cost += ov / small * sv.w.Clearance
 	}
 	return cost
 }
