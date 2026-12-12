@@ -79,14 +79,14 @@ type LabelKind int
 
 // Label kinds.
 const (
-	NodeInside  LabelKind = iota // centred in its node; an obstacle, never moved
-	NodeOutside                  // beside its node; placed by the solver
-	EdgeMiddle                   // along its edge; placed by the solver
-	EdgeHead                     // near the To end; placed by the solver
-	EdgeTail                     // near the From end; placed by the solver
-	GroupTitle                   // inside the top of its group box; fixed
-	AreaName                     // inside its area, or near its anchor; placed by the solver
-	GroupOutside                 // beside a hub capsule; placed by the solver
+	NodeInside   LabelKind = iota // centred in its node; an obstacle, never moved
+	NodeOutside                   // beside its node; placed by the solver
+	EdgeMiddle                    // along its edge; placed by the solver
+	EdgeHead                      // near the To end; placed by the solver
+	EdgeTail                      // near the From end; placed by the solver
+	GroupTitle                    // inside the top of its group box; fixed
+	AreaName                      // inside its area, or near its anchor; placed by the solver
+	GroupOutside                  // beside a hub capsule; placed by the solver
 )
 
 // Movable reports whether the solver places labels of this kind.

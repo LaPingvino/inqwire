@@ -93,8 +93,8 @@ type link struct {
 	// context, for a context line's link, is the corridor it is drawn
 	// beside: the other links joining its ends, in order from a.
 	context []int
-	edges []*scene.Edge
-	route []geom.Point // octilinear polyline from a to b
+	edges   []*scene.Edge
+	route   []geom.Point // octilinear polyline from a to b
 }
 
 type layout struct {

@@ -152,6 +152,7 @@ func exampleFromDocs(t *testing.T) []byte {
 		t.Fatal("docs/MAPS.md has no complete example")
 	}
 	s = s[i:]
+	s = strings.ReplaceAll(s, "\r\n", "\n")
 	start := strings.Index(s, "```toml\n")
 	end := strings.Index(s[start+8:], "```")
 	if start < 0 || end < 0 {

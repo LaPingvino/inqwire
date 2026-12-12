@@ -234,6 +234,7 @@ func TestMTSGolden(t *testing.T) {
 		t.Fatalf("%v (run go test ./maplang -update)", err)
 	}
 	if !fixture.SameSVG(got, want) {
+		fixture.Keep("mts.svg", got)
 		t.Error("mts.svg differs from the golden file (go test ./maplang -update, then look at it)")
 	}
 }

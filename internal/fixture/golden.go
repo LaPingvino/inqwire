@@ -2,6 +2,8 @@ package fixture
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 )
@@ -34,4 +36,17 @@ func SameSVG(a, b []byte) bool {
 		ia, ib = na[k][1], nb[k][1]
 	}
 	return string(a[ia:]) == string(b[ib:])
+}
+
+// Keep writes a drawing that differs from its golden file into the
+// folder INQWIRE_GOLDEN_OUT names, if set, so CI can hand back what
+// another system drew.
+func Keep(name string, got []byte) {
+	dir := os.Getenv("INQWIRE_GOLDEN_OUT")
+	if dir == "" {
+		return
+	}
+	if err := os.MkdirAll(dir, 0o755); err == nil {
+		_ = os.WriteFile(filepath.Join(dir, name), got, 0o644)
+	}
 }

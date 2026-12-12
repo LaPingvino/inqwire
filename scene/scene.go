@@ -237,7 +237,7 @@ type Legend struct {
 	// the top of the legend box (or alone in its corner when the legend
 	// is off).
 	Heading, Subheading string
-	Corner Compass // NE, NW, SE or SW; default SE
+	Corner              Compass // NE, NW, SE or SW; default SE
 	// Box is where the legend is drawn, set by label.Solve.
 	Box geom.Rect
 }

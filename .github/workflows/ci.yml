@@ -30,3 +30,11 @@ jobs:
           go-version: ${{ matrix.go }}
       - run: go vet ./...
       - run: go test ./...
+        env:
+          INQWIRE_GOLDEN_OUT: ${{ runner.temp }}/golden
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-${{ matrix.os }}-${{ matrix.go }}
+          path: ${{ runner.temp }}/golden
+          if-no-files-found: ignore
