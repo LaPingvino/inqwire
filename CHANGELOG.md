@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
 The first real map, Muĉjo's MTS light metro (now
 maplang/testdata/mts.toml), showed what the synthetic fixtures had not.
 docs/DESIGN.md, "The MTS trial", has the whole story.
