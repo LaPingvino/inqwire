@@ -1,9 +1,10 @@
 # InqWire
 
 A diagram and map library in Go. One format-neutral scene model, layout
-through Graphviz (compiled to WebAssembly, so no system install), a label
-solver shared by every engine, geometric checks and assertions that run in
-CI, and deterministic SVG with real `<text>`.
+through Graphviz (compiled to WebAssembly, so no system install), a map
+language with a schematic (45°) layout of its own, a label solver shared
+by every engine, geometric checks and assertions that run in CI, and
+deterministic SVG with real `<text>`.
 
 It is built to sit beside [InQuire](https://github.com/LaPingvino/inquire),
 which passes in its own font metrics so label boxes match the printed
@@ -18,6 +19,9 @@ inqwire render flow.dot -o flow.svg   # lay out, place labels, write SVG
 inqwire render flow.dot -o laid.dot   # or DOT with positions
 inqwire check flow.dot                # problems; exit 1 if any is an error
 inqwire check --json flow.dot
+inqwire render map.toml               # a map: schematic layout, labels, SVG
+inqwire check map.toml                # failed assertions, overlaps, …
+inqwire check --format map - < map.toml
 inqwire codes                         # every problem code
 ```
 
@@ -38,12 +42,49 @@ digraph flow {
 
 - `assert` (graph): assertions checked on every draw —
   `exists:NODE`, `on:LINE:NODE`, `not-via:LINE:NODE`, `not-via:NODE`,
-  `connects:GROUP`. Nodes are found by ID or by label text; LINE is a
-  `line` name or an edge ID (`a->b`).
+  `connects:GROUP`, `terminus:LINE:NODE`, `only:NODE:A,B`, `legend`
+  (and, for maps, `water:NAME`, `area:NAME`). Nodes are found by ID or
+  by label text; LINE is a `line` name or an edge ID (`a->b`).
 - `line` (edge): the edge is a piece of a named line (a route, a flow).
 - `legend` (graph): `true` or a title; `legendpos=se|sw|ne|nw`.
 - `labeldir` (node): the preferred side for its `xlabel`.
 - A `label` on a `shape=point` node is drawn beside it, as an xlabel.
+
+## Maps
+
+An excerpt (the whole map is maplang/testdata/lisbon.toml):
+
+```toml
+[map]
+expand = { centre = "Rossio", factor = 3, radius = 5 }   # km
+
+[station.cacilhas]
+name = "Cacilhas"
+at = [-9.148, 38.687]                 # longitude, latitude
+label = { prefer = ["e", "se"], sublabel = "ferry · MTS only" }
+assert = ["only:mts,ferry"]
+
+[line.fertagus]
+colour = "#8e0045"
+stations = ["roma-areeiro", "entrecampos", "sete-rios", "campolide", "pragal"]
+assert = ["not-via:Rossio", "terminus:Roma-Areeiro"]
+
+[ferry.cacilhas]
+stations = ["cais-do-sodre", "cacilhas"]
+
+[water.tejo]
+name = "Rio Tejo"
+ring = [[-9.3, 38.69], [-9.1, 38.70], [-9.1, 38.66], [-9.3, 38.66]]
+[water.tejo.feature.mar-da-palha]
+name = "Mar da Palha"
+at = [-9.02, 38.76]
+```
+
+Lines are drawn at multiples of 45° with the stations' order and the
+network's topology kept and the geography never straightened away; the
+centre can be enlarged as on the London map; coastlines are simplified
+but recognisable; shared track is drawn side by side; hubs are capsules;
+ferries are dashed. [docs/MAPS.md](docs/MAPS.md) is the reference.
 
 ## Library
 
@@ -52,6 +93,8 @@ d, err := gv.Draw(ctx, src, gv.Options{Measurer: myFonts})
 // d.Scene: the laid-out scene; d.Solve: how the label solver did;
 // d.Problems: []check.Problem{Severity, Code, Subject, Message}
 err = svg.Render(w, d.Scene, svg.Options{})
+
+m, err := maplang.Draw(src, maplang.Options{Measurer: myFonts}) // a map
 ```
 
 Or build a `scene.Scene` yourself (fixed positions, areas, lines) and call
@@ -72,13 +115,16 @@ character classes.
 | `svg` | SVG writer |
 | `dot` | DOT writer |
 | `gv` | DOT reader and Graphviz layout |
+| `metro` | map layout: projection, enlarged centre, schematic lines, coastlines |
+| `maplang` | the map language: read, write, draw |
 | `geom`, `text` | geometry; text measurement |
 
 ## Status
 
-Phase 1 of [docs/DESIGN.md](docs/DESIGN.md): the model, SVG, DOT with
-Graphviz layout, the solver, checks. Next: a map language with a schematic
-(45°) layout, then draw.io and Mermaid, then Visio.
+Phases 1 and 2 of [docs/DESIGN.md](docs/DESIGN.md): the model, SVG, DOT
+with Graphviz layout, the solver, checks; the map language with its
+schematic layout and map assertions. Next: draw.io and Mermaid, then
+Visio.
 
 ## Licence
 

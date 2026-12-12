@@ -1,6 +1,7 @@
 # InqWire: a diagram and map library beside InQuire
 
-Status: phase 1 built (2026-12-12); see "Phase 1 as built" below. Name: InqWire (Joop).
+Status: phases 1 and 2 built (2026-12-12); see "Phase 1 as built" and "Phase 2 as built" below.
+Name: InqWire (Joop).
 
 ## Why
 
@@ -82,7 +83,8 @@ diagrams: boxes and arrows, org charts, flows and corridor charts.
 1. The scene model, SVG output, DOT with Graphviz layout, the label solver and the geometric checks.
    Then the `dot` block in InQuire. **Built**; the `dot` block is InQuire's side.
 2. The map language and the schematic layout, with assertions. Muĉjo's Lisbon maps are the test case:
-   his make_maps_geo.py and test_guide.py are the yardstick.
+   his make_maps_geo.py and test_guide.py are the yardstick. **Built**, on a synthetic Lisbon-like
+   fixture; his real data is still to come.
 3. draw.io read and write, and Mermaid read.
 4. Visio `.vsdx`, read and write: low priority, there for completeness like the other formats. A
    real-file corpus is needed (public sample files).
@@ -191,6 +193,109 @@ Assertions: `exists:NODE`, `on:LINE:NODE`, `not-via:LINE:NODE`, `not-via:NODE`, 
 Nodes are found by ID or label text; LINE is a line or an edge ID. Each checks topology and, once
 laid out, geometry (the drawn route reaches / does not cross the node; members inside the group box).
 
+## Phase 2 as built
+
+### Packages
+
+| Package | What | Imports |
+|---|---|---|
+| `metro` | projection, centre expansion, schematic layout, routing, bundling, coastlines | geom, scene |
+| `maplang` | the TOML map language: `Read`, `Write`, `Draw` (read, lay out, label, check) | everything core + BurntSushi/toml |
+
+`metro` is core (stdlib only, in `deps_test.go`); `maplang` adds one pure-Go dependency, the TOML
+parser InQuire already uses. docs/MAPS.md is the language reference; a test reads, round-trips and
+draws its complete example.
+
+### Model additions
+
+`Node.Modes` (services not drawn as lines), `Line.Mode` (a line takes the style named after its mode,
+as an area takes the one named after its kind: `LineStyle`, `AreaStyle`), `Group.Orient` (hub
+capsules), `Area.Part`/`Anchor`/`GeoRings`/`GeoAnchor` (named features, possibly without rings),
+`Label.Wrap` (the text as drawn when the solver broke it; `Text` stays the source's), and
+`LabelHint.Prefer` (an order of sides). Hub names (`GroupOutside`) and area names are now placed by
+the solver. Legend rows with the same text and stroke are listed once (several ferries called
+"Ferry").
+
+### The map language
+
+Muĉjo's sketch, made valid TOML and filled in: `[map]` (canvas, layout, grid, expand, font, legend,
+assert), `[style.N]`, `[station.ID]` (`at` as [lon, lat], `pos`/`pin`, modes, label preferences and
+sublabel), `[line.ID]`/`[ferry.ID]` (stations by ID or name, colour, width, dash, mode, assert),
+`[hub.ID]`, `[water.ID]` with `[water.ID.feature.F]`, `[area.ID]`. Unknown keys and sections are
+errors that name the key. Tables keep file order (from the decoder's metadata). Assertions inside a
+line, station or hub leave out its ID (`not-via:Rossio`), and the writer puts them back there. A
+station named only in a line is made up, placed between its neighbours and reported
+(`station_undefined`), so a typo does not pass silently. MAPS.md lists where the language departs
+from the sketch.
+
+### The schematic layout
+
+1. **Projection:** equirectangular around the stations' mean latitude, in kilometres.
+2. **Expansion** (TfL): within the radius distances grow by the factor; beyond it everything moves
+   out by the same amount, so directions from the centre and order are kept.
+3. **Fit** into the canvas less the margin. Hub members collapse into one place for the layout.
+4. **Grid snap,** pinned stations first, then nearest-first.
+5. **Hill climbing** (after Stott and Rodgers): each station, and each chain of two-link stations as
+   a whole, tries the grid points around it and takes the one that lowers one total cost: links at
+   multiples of 45° (sin²4θ), link direction and length near the geography, straight lines through
+   stations, displacement from the projected place and its smoothness between near stations, and a
+   heavy cost for a station on a link it is not on. Hard rules: a link turns at most 60° from its
+   geographic direction, the cyclic order of links at every station is kept, no crossing is added
+   (a link through a station counts as one), stations stay a grid step apart, pins stay. Each term
+   is counted once, so the climb ends (the fixture: 3 rounds, 17 bends → 5).
+6. **Routing:** a link at 45° multiples is straight; any other gets one corner (diagonal-first or
+   straight-first), chosen so its lines turn least at both ends, it passes no station and it does
+   not leave a station along another link. Ferries go straight. Corners are rounded (cubic Béziers;
+   straight pieces are degenerate cubics). Lines sharing a link are drawn side by side, ordered by
+   where they lie on links already drawn, else by the side they come from; stations widen to cover
+   the bundle. Hub members sit along the capsule in geographic order, joined to their lines at 45°.
+7. **Coastlines:** projected and expanded like the stations, moved by the stations' displacement
+   (inverse-distance weighting), simplified (Douglas–Peucker within a third of the grid) and drawn
+   at multiples of 45° with the corner on the original shore's side. Features' anchors move the same
+   way.
+
+"Never over-straightened" is held by the displacement weight and tested: no station strays more
+than 2.5 grid steps (mean under 1), and every line's first-to-last direction stays within 30° of
+the geographic one. A test also checks that no station crosses the shore.
+
+### The solver, additions
+
+- **Two-line variants** for names beside stations and hubs and for area names: broken at the space
+  or hyphen that gives the most even lines, a small cost (1.2) against one line.
+- **Sliding candidates:** above or below a station, a third of the width either way; beside it,
+  half the height up or down. Measured (`TestSearchMeasure`): crowded fixture 166 → 134 with three
+  unplaced → two; Lisbon fixture 102 → 89.
+- **Clearance:** labels within a quarter font size of each other cost a little (they read as one).
+- **Area names:** near the anchor when there is one, else at interior points where the whole name
+  fits, the roomiest first; a water name costs per fraction off its water, a land feature's per
+  fraction on the water around it.
+- **Hubs:** names placed around the capsule; capsules are obstacles; the ambiguity rule counts the
+  hub's members as its own.
+- Tried and dropped: ejection chains (move a conflicted label, let the labels it now hits re-place
+  themselves): no gain on either fixture.
+
+### Assertions, additions
+
+`terminus:LINE:NODE` (an end of the line, the drawn route ends there, the name sits near it),
+`only:NODE:A,B` (every line stopping there and every declared mode is one of A, B, matched by line
+ID, mode or class), `water:NAME` and `area:NAME` (drawn on the canvas, the feature's place still on
+its side of the drawn shore, the name placed on the water, or for land off it), `legend` and
+`legend:LINE` (shown, inside the canvas, covering no station, every drawn line listed). A hub's name
+stands for its stations in every assertion; `connects` on a hub means the capsule holds its
+stations and no other. test_guide.py's map checks map onto these: Fertagus not via Rossio/Cais
+(`not-via`), Cacilhas MTS only (`only`), Azambuja anchored (`terminus`), Sintra through-running and
+CP connections (`on`, `terminus`), estuary and Barreiro peninsula (`water`, `area`), the Algés boat
+(`on` on the ferry), no overlaps, inside the canvas, names near their stations (the geometric
+checks). Mutation tests break each one in the fixture and expect it to fail.
+
+### Fixture
+
+maplang/testdata/lisbon.toml: Lisbon-like, rough and partly invented coordinates, 50 stations, seven
+lines, five ferries, two hubs, the estuary with four named features, 21 assertions; golden SVG in
+lisbon.svg. It draws with no errors (two warnings: ferry lines through the names of their own
+piers).
+
 ## Open for Joop
 
-- Nothing blocking. Phase 2 needs the map-language sketch and the Lisbon test data.
+- Nothing blocking. Muĉjo's real Lisbon data has not reached InQuire's handover/ yet; when it does
+  it becomes a second fixture.
