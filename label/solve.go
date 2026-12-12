@@ -69,17 +69,39 @@ type Result struct {
 	// Moved are names beside stations placed away from their hinted
 	// offset, with what they would collide with there.
 	Moved []Unplaced
+	// Displaced are the labels placed away from their own best place,
+	// with what is in the way there.
+	Displaced []Displaced
+}
+
+// Displaced is a label placed away from its own best place: where it
+// would go were nothing else on the map (its preferred side, on its own
+// area, near its anchor). By names what is in the way there: labels
+// ("label Seixal"), lines ("edge ferry-seixal.1"), stations ("node
+// seixal"), "the legend", "the canvas edge"; empty when only side
+// consistency with its neighbours moved it.
+type Displaced struct {
+	Name  string
+	Owner string
+	By    []string
+	// Off is, for an area name, the fraction of it off its own area
+	// (for a land feature: on the water around it) where it is placed.
+	Off float64
 }
 
 type cand struct {
 	box    geom.Rect
 	dir    scene.Compass
 	static float64 // cost that does not depend on other movable labels
-	hard   string  // first hard collision with a fixed thing, "" none
+	// own is the part of static that is the place's own: side, distance,
+	// offset, wrapping, areas and the canvas, not what is in the way.
+	own  float64
+	off  float64 // an area name: the fraction of it off its own area
+	hard string  // first hard collision with a fixed thing, "" none
 	// base and baseHard are static and hard without the legend.
 	base     float64
 	baseHard string
-	wrap   int     // index into the item's variants: 0 the text as written
+	wrap     int // index into the item's variants: 0 the text as written
 }
 
 // variant is one way to set a label's text: as written, or broken over
@@ -118,6 +140,7 @@ type solver struct {
 	pbounds []geom.Rect
 	abounds map[*scene.Area]geom.Rect
 	fixedL  []scene.LabelRef
+	legend  geom.Rect // inside the canvas, for this solve; empty for none
 }
 
 // Solve measures every label (nil Measurer: text.Default), places the fixed
@@ -225,6 +248,11 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 			res.Moved = append(res.Moved, Unplaced{Name: it.ref.Name(), Owner: it.ref.Owner(), Reason: why})
 		}
 	}
+	for i := range sv.items {
+		if d, ok := sv.displaced(i); ok {
+			res.Displaced = append(res.Displaced, d)
+		}
+	}
 	for i, it := range sv.items {
 		if why := sv.blame(i); why != "" {
 			res.Unplaced = append(res.Unplaced, Unplaced{Name: it.ref.Name(), Owner: it.ref.Owner(), Reason: why})
@@ -236,6 +264,7 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 // withLegend sets every candidate's fixed cost to the cost without a
 // legend plus that of a legend at lb.
 func (sv *solver) withLegend(lb geom.Rect) {
+	sv.legend = lb
 	for _, it := range sv.items {
 		it.free = 0
 		for i := range it.cands {
@@ -306,7 +335,8 @@ func (sv *solver) setup() {
 			continue
 		}
 		for i := range it.cands {
-			sv.scoreStatic(it, &it.cands[i])
+			it.cands[i].own = it.cands[i].static
+			sv.scoreStatic(it, &it.cands[i], nil)
 			it.cands[i].base, it.cands[i].baseHard = it.cands[i].static, it.cands[i].hard
 			it.reach = it.reach.Union(it.cands[i].box)
 			if it.cands[i].hard == "" {
@@ -595,6 +625,13 @@ func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
 // placed there.
 const hintNear = 0.5
 
+// offConflict is the fraction of an area name off its own area beyond
+// which it counts as a conflict: a fifth, well before the area: and
+// water: assertions fail ("mostly off it"), so the pair search gets to
+// a name being pushed off before it is pushed off for good. Cover is
+// counted in 36ths, so the fraction never equals it.
+const offConflict = 0.2
+
 // areaCandidates places an area's name: around its anchor when it has
 // one (centred on it first, then the compass points), else at points
 // inside the area where the whole name fits, the most central first.
@@ -610,7 +647,7 @@ func (sv *solver) areaCandidates(a *scene.Area, w, h, fs float64) []cand {
 			c.static += sv.w.Preference
 			out = append(out, c)
 		}
-		return out
+		return append(out, sv.onArea(a, at, w, h, fs)...)
 	}
 	b := a.Bounds()
 	if b.Empty() {
@@ -649,6 +686,54 @@ func (sv *solver) areaCandidates(a *scene.Area, w, h, fs float64) []cand {
 	return out
 }
 
+// AreaReachEm is how far, in font sizes, an area's name may go from its
+// anchor to find a place wholly on its own area: inside the label_far
+// distance for area names (twice check.Options.FarFactor).
+const AreaReachEm = 4.0
+
+// onAreaMax is how many places wholly on its area an anchored name is
+// offered, the nearest its anchor first.
+const onAreaMax = 24
+
+// onArea are places for the name of area a, anchored at at, that lie
+// wholly on its own area (off the water, for a land feature named by
+// part of it) within AreaReachEm of the anchor, the nearest first: when
+// lines, stations or other names take the places around the anchor,
+// the name moves along its own area, not off it.
+func (sv *solver) onArea(a *scene.Area, at geom.Point, w, h, fs float64) []cand {
+	home := homeArea(sv.s, scene.LabelRef{Kind: scene.AreaName, Area: a})
+	if home == nil {
+		return nil
+	}
+	type spot struct {
+		box geom.Rect
+		gap float64
+	}
+	reach := AreaReachEm * fs
+	step := math.Max(fs/2, 1)
+	var spots []spot
+	for dy := -reach - h/2; dy <= reach+h/2; dy += step {
+		for dx := -reach - w/2; dx <= reach+w/2; dx += step {
+			b := geom.Centered(at.Add(geom.Pt(dx, dy)), w, h)
+			g := b.DistToPoint(at)
+			if g > reach || offArea(a, home, b) > 0 {
+				continue
+			}
+			spots = append(spots, spot{b, g})
+		}
+	}
+	sort.SliceStable(spots, func(i, j int) bool { return spots[i].gap < spots[j].gap-tieEps })
+	if len(spots) > onAreaMax {
+		spots = spots[:onAreaMax]
+	}
+	out := make([]cand, len(spots))
+	for i, sp := range spots {
+		out[i] = cand{box: sp.box, dir: dirOf(at, sp.box.Center()),
+			static: sv.w.Preference + sp.gap/math.Max(fs, 1)*sv.w.Distance}
+	}
+	return out
+}
+
 // areaCover is the fraction of r inside the area (even–odd over its
 // rings), sampled on an n×n grid.
 func areaCover(a *scene.Area, r geom.Rect, n int) float64 {
@@ -679,8 +764,14 @@ func dirOf(a, b geom.Point) scene.Compass {
 }
 
 // scoreStatic adds the cost of everything that does not move: nodes,
-// edges, fixed labels, areas and the canvas.
-func (sv *solver) scoreStatic(it *item, c *cand) {
+// edges, fixed labels, areas and the canvas. With why set it scores
+// nothing and names, in that order, each thing in the way there.
+func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
+	if why != nil {
+		cc := *c
+		cc.static, cc.own, cc.hard = 0, 0, ""
+		c = &cc
+	}
 	b := c.box
 	area := math.Max(b.Area(), 1)
 	r := it.ref
@@ -707,12 +798,20 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			if c.hard == "" {
 				c.hard = "the room of node " + n.ID + " (nearer to it than to its own)"
 			}
+			if why != nil {
+				why("node " + n.ID)
+			}
 		}
 		if ov := n.Bounds().Overlap(b); ov > 0 {
 			f := ov / area
 			c.static += f * sv.w.NodeOverlap
-			if c.hard == "" && f > 0.02 {
-				c.hard = "node " + n.ID
+			if f > 0.02 {
+				if c.hard == "" {
+					c.hard = "node " + n.ID
+				}
+				if why != nil {
+					why("node " + n.ID)
+				}
 			}
 		}
 	}
@@ -723,19 +822,29 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		if ov := g.Bounds.Overlap(b); ov > 0 {
 			f := ov / area
 			c.static += f * sv.w.NodeOverlap
-			if c.hard == "" && f > 0.02 {
-				c.hard = "hub " + g.ID
+			if f > 0.02 {
+				if c.hard == "" {
+					c.hard = "hub " + g.ID
+				}
+				if why != nil {
+					why("hub " + g.ID)
+				}
 			}
 		}
 	}
 	for _, f := range sv.fixedL {
-		c.static += gapCost(f.Label.Box, b, math.Min(it.fs, FontOf(f.Style).Size), sv.w.Clearance)
-		if ov := f.Label.Box.Overlap(b); ov > 0 {
-			fr := ov / math.Min(area, math.Max(f.Label.Box.Area(), 1))
+		gc := gapCost(f.Label.Box, b, math.Min(it.fs, FontOf(f.Style).Size), sv.w.Clearance)
+		c.static += gc
+		ov := f.Label.Box.Overlap(b)
+		fr := ov / math.Min(area, math.Max(f.Label.Box.Area(), 1))
+		if ov > 0 {
 			c.static += fr * sv.w.LabelOverlap
 			if c.hard == "" && fr > 0.02 {
 				c.hard = "label " + f.Name()
 			}
+		}
+		if why != nil && (gc > 0 || fr > 0.02) {
+			why("label " + f.Name())
 		}
 	}
 	h := math.Max(b.H(), 1)
@@ -753,8 +862,16 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			c.static += sv.w.EdgeCross + l/h*sv.w.EdgeLength
 		} else if LineIn(p, sv.pwidth[k], ink) > LineInMin {
 			c.static += sv.w.EdgeTouch
+		} else {
+			continue
+		}
+		if why != nil {
+			why("edge " + sv.pedges[k].ID)
 		}
 	}
+	// The rest is the place's own: what kind of ground it is on, and
+	// whether it is on the canvas.
+	before := c.static
 	home := homeArea(sv.s, r)
 	for _, a := range sv.s.Areas {
 		if a == home || (r.Kind == scene.AreaName && a == r.Area) {
@@ -770,12 +887,8 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		c.static += math.Min(areaCover(a, b, 4), 1) * cost
 	}
 	if home != nil {
-		cover := areaCover(home, b, 5)
-		wrong := 1 - cover // a name off its own area
-		if r.Area.Kind != home.Kind {
-			wrong = cover // a land feature named on the water around it
-		}
-		c.static += wrong * sv.w.AreaOff
+		c.off = offArea(r.Area, home, b)
+		c.static += c.off * sv.w.AreaOff
 	}
 	if !sv.canvas.Empty() {
 		if out := sv.canvas.OutsideArea(b); out > 0.01 {
@@ -784,11 +897,46 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 				if c.hard == "" {
 					c.hard = "the canvas edge"
 				}
+				if why != nil {
+					why("the canvas edge")
+				}
 			} else {
 				c.static += out / area * sv.w.CanvasSoft
 			}
 		}
 	}
+	c.own += c.static - before
+}
+
+// offArea is the fraction of box b of area a's name that is off its own
+// area: off home when a is home or the same kind as its home (a bay of
+// the water), on home when not (a land feature named by part of the
+// water, beside it).
+func offArea(a, home *scene.Area, b geom.Rect) float64 {
+	cover := Cover(home, b)
+	if a.Kind != home.Kind {
+		return cover
+	}
+	return 1 - cover
+}
+
+// Cover is the fraction of r inside area a (even–odd over its rings),
+// sampled on a 6×6 grid: the one measure of "on the area" for the
+// solver and the checks.
+func Cover(a *scene.Area, r geom.Rect) float64 { return areaCover(a, r, 6) }
+
+// OffArea is the fraction of the placed name of area a off its own area
+// (for a land feature named by part of the water: on the water), and
+// false when the name has no area of its own to be on.
+func OffArea(s *scene.Scene, a *scene.Area) (float64, bool) {
+	if a.Label == nil || !a.Label.Placed {
+		return 0, false
+	}
+	home := homeArea(s, scene.LabelRef{Kind: scene.AreaName, Area: a})
+	if home == nil {
+		return 0, false
+	}
+	return offArea(a, home, a.Label.Box), true
 }
 
 // pairCost is the cost between item i at candidate ci and item j at cj.
@@ -1025,15 +1173,73 @@ func (sv *solver) moved(i int) (string, bool) {
 			return "too near label " + b.ref.Name(), true
 		}
 	}
-	return "lines or areas there cost more than the offset is worth", true
+	if by := sv.inTheWay(i, hc); len(by) > 0 {
+		return strings.Join(by, ", "), true
+	}
+	return "areas there cost more than the offset is worth", true
+}
+
+// displaced reports whether item i is placed away from its own best
+// place, the candidate of least own cost (the first on a tie), and what
+// is in the way there.
+func (sv *solver) displaced(i int) (Displaced, bool) {
+	it := sv.items[i]
+	best := 0
+	for ci, c := range it.cands {
+		if c.own < it.cands[best].own-tieEps {
+			best = ci
+		}
+	}
+	cur := it.cands[it.cur]
+	if cur.own <= it.cands[best].own+tieEps || cur.box.Center().Dist(it.cands[best].box.Center()) <= hintNear {
+		return Displaced{}, false
+	}
+	return Displaced{Name: it.ref.Name(), Owner: it.ref.Owner(), By: sv.inTheWay(i, best), Off: cur.off}, true
+}
+
+// tieEps is the margin within which two costs count as equal.
+const tieEps = 1e-6
+
+// inTheWay names what is in the way of item i at its candidate ci,
+// given where the others are: what does not move (nodes, hubs, fixed
+// labels, lines, the canvas edge), the legend, and the movable labels
+// it would overlap or come too near.
+func (sv *solver) inTheWay(i, ci int) []string {
+	it := sv.items[i]
+	c := it.cands[ci]
+	var out []string
+	seen := map[string]bool{}
+	add := func(s string) {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	sv.scoreStatic(it, &c, add)
+	if !sv.legend.Empty() && (sv.legend.Overlap(c.box) > 0 || sv.legend.Gap(c.box) < MinGap(it.fs)) {
+		add("the legend")
+	}
+	for _, j := range it.near {
+		b := sv.items[j]
+		bb := b.cands[b.cur].box
+		if c.box.Overlap(bb) > 0 || c.box.Gap(bb) < MinGap(math.Min(it.fs, b.fs)) {
+			add("label " + b.ref.Name())
+		}
+	}
+	return out
 }
 
 // hardConflict names what item i still collides with, "" if nothing.
+// An area name mostly off its own area counts: it was pushed there,
+// and the pair search may find the label that pushed it another place.
 func (sv *solver) hardConflict(i int) string {
 	it := sv.items[i]
 	c := it.cands[it.cur]
 	if c.hard != "" {
 		return c.hard
+	}
+	if c.off > offConflict {
+		return "off its area"
 	}
 	for _, j := range it.near {
 		b := sv.items[j]

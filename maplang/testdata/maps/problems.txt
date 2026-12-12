@@ -6,6 +6,14 @@ cp.toml
 interurban.toml
 lisbon-metro.toml
   info label_offset_moved Alameda
+lisbon-suburban-ferries.toml
+  warning edge_through_label Barreiro
+  warning edge_through_label Cacilhas
+  warning edge_through_label Cais do Sodré
+  info edge_touches_label Cais do Sodré
+  info expand_grown expand
+  info water_over_label Algés pier
+  info water_over_label Santa Apolónia
 lisbon-suburban.toml
   info expand_grown expand
   info water_over_label Algés pier

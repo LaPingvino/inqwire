@@ -11,11 +11,12 @@ import (
 	"github.com/LaPingvino/inqwire/maplang"
 )
 
-// guideMaps are Muĉjo's nine maps, which drew without errors when he
+// guideMaps are Muĉjo's guide maps (his nine, and his Lisbon suburban
+// map with the ferries completed), which drew without errors when he
 // shared them and must stay so.
 var guideMaps = map[string]bool{
 	"aml.toml": true, "amp.toml": true, "cp.toml": true, "cp-porto.toml": true, "interurban.toml": true,
-	"lisbon-metro.toml": true, "lisbon-suburban.toml": true, "mts.toml": true, "porto.toml": true,
+	"lisbon-metro.toml": true, "lisbon-suburban.toml": true, "lisbon-suburban-ferries.toml": true, "mts.toml": true, "porto.toml": true,
 }
 
 // The set: real maps by others (testdata/maps, see its README). A rule

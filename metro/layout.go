@@ -127,16 +127,18 @@ func (l *layout) toKm(g scene.GeoPos) geom.Point {
 
 func (l *layout) project() error {
 	s := l.s
-	var sum float64
-	var n int
+	// lat0 is the middle of the stations' latitudes, not their mean: a
+	// station added inside the map leaves it, and so every position,
+	// as it was (a mean moved them all a little, and a little is enough
+	// to move a label somewhere else).
+	lo, hi := math.Inf(1), math.Inf(-1)
 	for _, nd := range s.Nodes {
 		if nd.Geo != nil {
-			sum += nd.Geo.Lat
-			n++
+			lo, hi = math.Min(lo, nd.Geo.Lat), math.Max(hi, nd.Geo.Lat)
 		}
 	}
-	if n > 0 {
-		l.lat0 = sum / float64(n)
+	if lo <= hi {
+		l.lat0 = (lo + hi) / 2
 	}
 	l.km = map[string]geom.Point{}
 	for _, nd := range s.Nodes {
