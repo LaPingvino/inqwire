@@ -2,6 +2,9 @@ package maplang
 
 import (
 	"fmt"
+	"math"
+	"sort"
+	"strconv"
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/label"
@@ -35,8 +38,73 @@ func Draw(src []byte, opt Options) (*Drawing, error) {
 	return DrawMap(m, opt)
 }
 
-// DrawMap lays out, labels and checks a map already read.
+// GrowFactors are the expansion factors tried, as multiples of the one
+// given, when a map's centre is enlarged and not fixed (expand.grow):
+// the one leaving the fewest problems is kept (an error counts as ten
+// warnings; notes do not count), the smaller on a tie, so a map that
+// draws cleanly as written is drawn as written.
+var GrowFactors = []float64{1, 1.25, 1.5, 1.8}
+
+// DrawMap lays out, labels and checks a map already read. When the map
+// enlarges its centre and does not fix the factor, and it draws with
+// problems, the factor may grow (GrowFactors); the problems then
+// include expand_grown, a note with the factor used, and the drawing's
+// Map and Scene are a copy of m, laid out (m itself is not).
 func DrawMap(m *Map, opt Options) (*Drawing, error) {
+	e := m.Layout.Expand
+	if e == nil || e.Fixed || len(GrowFactors) < 2 {
+		return drawOnce(m, opt)
+	}
+	src := Write(m)
+	given := e.Factor
+	var best *Drawing
+	bestG, bestScore := 1.0, math.Inf(1)
+	for i, g := range GrowFactors {
+		try := m
+		if i > 0 {
+			var err error
+			if try, err = Read(src); err != nil {
+				return nil, err
+			}
+			try.Layout.Expand.Factor = given * g
+		}
+		d, err := drawOnce(try, opt)
+		if err != nil {
+			return nil, err
+		}
+		if sc := score(d.Problems); sc < bestScore-1e-9 {
+			best, bestG, bestScore = d, g, sc
+		}
+		if bestScore == 0 {
+			break // nothing left to gain
+		}
+	}
+	if bestG != 1 {
+		// The drawing is of a copy of m; the copy says what m says.
+		best.Map.Layout.Expand.Factor = given
+		best.Problems = append(best.Problems, check.Problem{Severity: check.Info, Code: check.CodeExpandGrown, Subject: "expand",
+			Message: fmt.Sprintf("the centre is enlarged %s times, not %s: that leaves fewer problems (expand.grow = false keeps %s)",
+				strconv.FormatFloat(given*bestG, 'f', -1, 64), strconv.FormatFloat(given, 'f', -1, 64), strconv.FormatFloat(given, 'f', -1, 64))})
+		sortProblems(best.Problems)
+	}
+	return best, nil
+}
+
+// score weighs a drawing's problems for GrowFactors.
+func score(ps []check.Problem) float64 {
+	s := 0.0
+	for _, p := range ps {
+		switch p.Severity {
+		case check.Error:
+			s += 10
+		case check.Warning:
+			s++
+		}
+	}
+	return s
+}
+
+func drawOnce(m *Map, opt Options) (*Drawing, error) {
 	d := &Drawing{Map: m, Scene: m.Scene}
 	res, err := metro.Layout(m.Scene, m.Layout)
 	if err != nil {
@@ -58,4 +126,18 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 	}
 	d.Problems = check.Run(m.Scene, co)
 	return d, nil
+}
+
+// sortProblems keeps check.Run's order: by code, subject, message.
+func sortProblems(ps []check.Problem) {
+	sort.SliceStable(ps, func(i, j int) bool {
+		a, b := ps[i], ps[j]
+		if a.Code != b.Code {
+			return a.Code < b.Code
+		}
+		if a.Subject != b.Subject {
+			return a.Subject < b.Subject
+		}
+		return a.Message < b.Message
+	})
 }

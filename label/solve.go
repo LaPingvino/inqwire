@@ -76,6 +76,9 @@ type cand struct {
 	dir    scene.Compass
 	static float64 // cost that does not depend on other movable labels
 	hard   string  // first hard collision with a fixed thing, "" none
+	// base and baseHard are static and hard without the legend.
+	base     float64
+	baseHard string
 	wrap   int     // index into the item's variants: 0 the text as written
 }
 
@@ -112,6 +115,8 @@ type solver struct {
 	paths   []geom.Polyline
 	pedges  []*scene.Edge
 	pwidth  []float64
+	pbounds []geom.Rect
+	abounds map[*scene.Area]geom.Rect
 	fixedL  []scene.LabelRef
 }
 
@@ -134,13 +139,14 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	if m == nil {
 		m = text.Default
 	}
+	sv := newSolver(s, m, opt)
 	if !s.CanvasFixed {
 		defer LayoutLegend(s, m) // outside the drawing, once labels are placed
-		return solve(s, m, opt)
+		return sv.solve(geom.Rect{}, opt, true)
 	}
 	w, h, ok := legendSize(s, m)
 	if !ok {
-		return solve(s, m, opt)
+		return sv.solve(geom.Rect{}, opt, true)
 	}
 	corner := s.Legend.Corner
 	if corner == "" {
@@ -151,8 +157,7 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	if len(places) > 1 {
 		var bestRes Result
 		for i, p := range places {
-			s.Legend.Box = p
-			r := solve(s, m, opt)
+			r := sv.solve(p, opt, false)
 			if i == 0 || len(r.Unplaced) < len(bestRes.Unplaced) ||
 				(len(r.Unplaced) == len(bestRes.Unplaced) && r.Score < bestRes.Score-1e-6) {
 				best, bestRes = i, r
@@ -160,15 +165,13 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		}
 	}
 	s.Legend.Box = places[best]
-	return solve(s, m, opt)
+	return sv.solve(places[best], opt, true)
 }
 
-// solve places the movable labels, the legend box being set. It
-// measures them again first: a solve before may have left a label set
-// on two lines.
-func solve(s *scene.Scene, m text.Measurer, opt Options) Result {
-	Measure(s, m)
-	PlaceFixed(s)
+// newSolver measures nothing: the labels must be measured. It finds
+// every label's candidates and their costs against everything fixed
+// but the legend.
+func newSolver(s *scene.Scene, m text.Measurer, opt Options) *solver {
 	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide}
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
@@ -176,11 +179,18 @@ func solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	if sv.gap <= 0 {
 		sv.gap = 3
 	}
+	sv.setup()
+	return sv
+}
+
+// solve places the movable labels with the legend at lb (empty: none
+// inside the canvas); write puts the placement on the labels.
+func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 	passes := opt.Passes
 	if passes <= 0 {
 		passes = 30
 	}
-	sv.setup()
+	sv.withLegend(lb)
 	res := Result{Labels: len(sv.items)}
 	if len(sv.items) == 0 {
 		return res
@@ -200,13 +210,15 @@ func solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		}
 	}
 	res.Score = sv.total()
-	for _, it := range sv.items {
-		c := it.cands[it.cur]
-		l := it.ref.Label
-		l.Box, l.Dir, l.Placed = c.box, c.dir, true
-		v := it.vars[c.wrap]
-		l.Wrap = v.wrap
-		v.set(l)
+	if write {
+		for _, it := range sv.items {
+			c := it.cands[it.cur]
+			l := it.ref.Label
+			l.Box, l.Dir, l.Placed = c.box, c.dir, true
+			v := it.vars[c.wrap]
+			l.Wrap = v.wrap
+			v.set(l)
+		}
 	}
 	for i, it := range sv.items {
 		if why, ok := sv.moved(i); ok {
@@ -219,6 +231,30 @@ func solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		}
 	}
 	return res
+}
+
+// withLegend sets every candidate's fixed cost to the cost without a
+// legend plus that of a legend at lb.
+func (sv *solver) withLegend(lb geom.Rect) {
+	for _, it := range sv.items {
+		it.free = 0
+		for i := range it.cands {
+			c := &it.cands[i]
+			c.static, c.hard = c.base, c.baseHard
+			if !lb.Empty() {
+				c.static += gapCost(lb, c.box, it.fs, sv.w.Clearance)
+				if ov := lb.Overlap(c.box); ov > 0 {
+					c.static += ov / math.Max(c.box.Area(), 1) * sv.w.LabelOverlap
+					if c.hard == "" {
+						c.hard = "the legend"
+					}
+				}
+			}
+			if c.hard == "" {
+				it.free++
+			}
+		}
+	}
 }
 
 func (sv *solver) setup() {
@@ -238,7 +274,12 @@ func (sv *solver) setup() {
 			sv.paths = append(sv.paths, p)
 			sv.pedges = append(sv.pedges, e)
 			sv.pwidth = append(sv.pwidth, StrokeOf(s, e))
+			sv.pbounds = append(sv.pbounds, p.Bounds())
 		}
+	}
+	sv.abounds = map[*scene.Area]geom.Rect{}
+	for _, a := range s.Areas {
+		sv.abounds[a] = a.Bounds()
 	}
 	index := map[*scene.Label]int{}
 	for _, r := range s.Labels() {
@@ -266,6 +307,7 @@ func (sv *solver) setup() {
 		}
 		for i := range it.cands {
 			sv.scoreStatic(it, &it.cands[i])
+			it.cands[i].base, it.cands[i].baseHard = it.cands[i].static, it.cands[i].hard
 			it.reach = it.reach.Union(it.cands[i].box)
 			if it.cands[i].hard == "" {
 				it.free++
@@ -395,10 +437,37 @@ func sideOrder(h scene.LabelHint) map[scene.Compass]float64 {
 	return out
 }
 
-// around makes the compass candidates on three rings around box a.
-func (sv *solver) around(a geom.Rect, w, h float64, pref map[scene.Compass]float64) []cand {
+// RingsEm are the gaps of the candidate rings beyond the first (the
+// solver's Gap), in font sizes: the displacement budget of a name
+// beside a station. The last stays inside the label_far distance
+// (check.Options.FarFactor, 2.5 font sizes), so a name never goes
+// further than the check allows, whatever its height (a name with a
+// sublabel used to go out by its height, 30 pt and more).
+var RingsEm = []float64{0.6, 1.4, 2.2}
+
+// rings are the gaps from the anchor of the candidate rings for a label
+// in font size fs.
+func (sv *solver) rings(fs float64) []float64 {
+	out := []float64{sv.gap}
+	for _, r := range RingsEm {
+		g := sv.gap + r*fs
+		if g > farEm*fs {
+			g = farEm * fs
+		}
+		if g > out[len(out)-1]+0.5 {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// farEm is the label_far distance in font sizes (check's default).
+const farEm = 2.4
+
+// around makes the compass candidates on rings around box a.
+func (sv *solver) around(a geom.Rect, w, h, fs float64, pref map[scene.Compass]float64) []cand {
 	var out []cand
-	for ring, g := range []float64{sv.gap, sv.gap + 0.6*h, sv.gap + 1.4*h} {
+	for ring, g := range sv.rings(fs) {
 		for _, d := range scene.Compass8 {
 			dx, dy := d.Vector()
 			gg := g
@@ -423,7 +492,7 @@ func (sv *solver) around(a geom.Rect, w, h float64, pref map[scene.Compass]float
 				y = a.Center().Y - h/2
 			}
 			c := cand{box: geom.R(x, y, w, h), dir: d}
-			c.static = pref[d]*sv.w.Preference + float64(ring)*(g-sv.gap)/math.Max(h, 1)*sv.w.Distance
+			c.static = pref[d]*sv.w.Preference + (g-sv.gap)/math.Max(fs, 1)*sv.w.Distance
 			out = append(out, c)
 			if ring > 0 || sv.noSlide {
 				continue
@@ -464,13 +533,13 @@ func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
 		if a.Empty() || (r.Node != nil && !r.Node.Positioned) {
 			return nil
 		}
-		out = sv.around(a, w, h, sideOrder(l.Hint))
+		out = sv.around(a, w, h, FontOf(r.Style).Size, sideOrder(l.Hint))
 		if l.Hint.HasOffset {
 			c := geom.Centered(a.Center().Add(l.Hint.Offset), w, h)
 			out = append(out, cand{box: c, dir: dirOf(a.Center(), c.Center())})
 		}
 	case scene.AreaName:
-		out = sv.areaCandidates(r.Area, w, h)
+		out = sv.areaCandidates(r.Area, w, h, FontOf(r.Style).Size)
 	case scene.EdgeMiddle, scene.EdgeHead, scene.EdgeTail:
 		p := sv.s.EdgePath(r.Edge)
 		if len(p) < 2 {
@@ -529,7 +598,7 @@ const hintNear = 0.5
 // areaCandidates places an area's name: around its anchor when it has
 // one (centred on it first, then the compass points), else at points
 // inside the area where the whole name fits, the most central first.
-func (sv *solver) areaCandidates(a *scene.Area, w, h float64) []cand {
+func (sv *solver) areaCandidates(a *scene.Area, w, h, fs float64) []cand {
 	l := a.Label
 	if a.Anchor != nil {
 		at := *a.Anchor
@@ -537,7 +606,7 @@ func (sv *solver) areaCandidates(a *scene.Area, w, h float64) []cand {
 			at = at.Add(l.Hint.Offset)
 		}
 		out := []cand{{box: geom.Centered(at, w, h), dir: scene.C}}
-		for _, c := range sv.around(geom.Rect{Min: at, Max: at}, w, h, sideOrder(l.Hint)) {
+		for _, c := range sv.around(geom.Rect{Min: at, Max: at}, w, h, fs, sideOrder(l.Hint)) {
 			c.static += sv.w.Preference
 			out = append(out, c)
 		}
@@ -669,15 +738,6 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			}
 		}
 	}
-	if lb := sv.s.Legend.Box; !lb.Empty() {
-		c.static += gapCost(lb, b, it.fs, sv.w.Clearance)
-		if ov := lb.Overlap(b); ov > 0 {
-			c.static += ov / area * sv.w.LabelOverlap
-			if c.hard == "" {
-				c.hard = "the legend"
-			}
-		}
-	}
 	h := math.Max(b.H(), 1)
 	v := it.vars[c.wrap]
 	lines := r.Label.Lines()
@@ -686,6 +746,9 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 	}
 	ink := inkOf(b, v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs)
 	for k, p := range sv.paths {
+		if !meets(sv.pbounds[k], ink.Inset(-sv.pwidth[k]/2-1)) {
+			continue
+		}
 		if l := LineIn(p, 0, ink); l > LineInMin {
 			c.static += sv.w.EdgeCross + l/h*sv.w.EdgeLength
 		} else if LineIn(p, sv.pwidth[k], ink) > LineInMin {
@@ -700,6 +763,9 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		cost := a.LabelCost
 		if cost == 0 {
 			cost = sv.w.Area
+		}
+		if !meets(sv.abounds[a], b) {
+			continue
 		}
 		c.static += math.Min(areaCover(a, b, 4), 1) * cost
 	}
@@ -888,17 +954,27 @@ func (sv *solver) pairPass() int {
 			ai, bi := a.cur, b.cur
 			base := sv.cost(i, ai, nil, j) + sv.cost(j, bi, nil, -1)
 			bestA, bestB, best := ai, bi, base
+			// Each against all but the other, once per candidate; then
+			// only what lies between the two for every combination.
+			cj := make([]float64, len(b.cands))
+			for cb := range b.cands {
+				cj[cb] = sv.cost(j, cb, nil, i)
+			}
+			nearJ, nbrJ := contains(b.near, i), contains(b.nbrs, i)
 			for ca := range a.cands {
-				a.cur = ca
-				ci := sv.cost(i, ca, nil, j) // i against all but j
+				ci := sv.cost(i, ca, nil, j)
 				for cb := range b.cands {
-					b.cur = cb
-					c := ci + sv.cost(j, cb, nil, -1) // j against all, i included
+					c := ci + cj[cb]
+					if nearJ {
+						c += sv.pairCost(j, cb, i, ca)
+					}
+					if nbrJ {
+						c += sv.sideCost(b.cands[cb].dir, a.cands[ca].dir)
+					}
 					if c < best-1e-6 {
 						bestA, bestB, best = ca, cb, c
 					}
 				}
-				b.cur = bi
 			}
 			a.cur, b.cur = bestA, bestB
 			if bestA != ai || bestB != bi {
@@ -1005,4 +1081,19 @@ func homeArea(s *scene.Scene, r scene.LabelRef) *scene.Area {
 		}
 	}
 	return nil
+}
+
+// meets reports whether two boxes touch or overlap; unlike Overlap it
+// holds for a box of no height (the bounds of a horizontal line).
+func meets(a, b geom.Rect) bool {
+	return a.Min.X <= b.Max.X && b.Min.X <= a.Max.X && a.Min.Y <= b.Max.Y && b.Min.Y <= a.Max.Y
+}
+
+func contains(xs []int, x int) bool {
+	for _, y := range xs {
+		if y == x {
+			return true
+		}
+	}
+	return false
 }

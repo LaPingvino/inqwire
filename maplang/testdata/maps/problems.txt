@@ -1,60 +1,44 @@
 aml.toml
 amp.toml
 cp-porto.toml
-  warning edge_through_label Ermesinde
+  info expand_grown expand
 cp.toml
 interurban.toml
 lisbon-metro.toml
   info label_offset_moved Alameda
 lisbon-suburban.toml
-  warning edge_through_label Cais do Sodré
-  warning edge_through_label Terreiro do Paço
-  info edge_touches_label Sete Rios
-  warning label_far Entrecampos
-  warning label_gap Belém
-  warning label_gap Belém pier
+  info expand_grown expand
   info water_over_label Algés pier
-  info water_over_label Belém pier
   info water_over_label Cacilhas
   info water_over_label Santa Apolónia
-  info water_over_label Terreiro do Paço
 mts.toml
 porto.toml
   info edge_touches_label Verdes
 prague-metro.toml
-  error assert_failed water:Vltava
+  warning edge_through_label Muzeum
   info edge_touches_label Florenc
-  warning label_far Jiřího z Poděbrad
-  warning label_gap Muzeum
-  error label_unplaced Budějovická
+  info edge_touches_label Muzeum
+  info expand_grown expand
+  warning label_ambiguous Muzeum
+  warning label_gap Hloubětín
+  error label_unplaced Muzeum
   error label_unplaced Českomoravská
 toronto-streetcar.toml
-  warning edge_through_label College & Spadina
-  warning edge_through_label Dundas & Spadina
+  warning edge_through_label Dundas & Broadview
+  warning edge_through_label Gerrard & Broadview
   warning edge_through_label Gerrard & Coxwell
-  warning edge_through_label King & Bathurst
-  warning edge_through_label King & Bathurst
-  warning edge_through_label King & Bathurst
-  warning edge_through_label King & Dufferin
-  warning edge_through_label Osgoode
+  warning edge_through_label Queen & Kingston Rd
   warning edge_through_label Queen & Spadina
-  warning edge_through_label Queen & Spadina
-  warning edge_through_label York Street
-  info edge_touches_label Dundas & Bathurst
-  info edge_touches_label King
-  info edge_touches_label King & Spadina
-  info edge_touches_label Queen & Broadview
-  warning label_gap Dundas & Spadina
-  warning label_gap King
-  warning label_gap Queen & Bathurst
-  warning label_gap Queen & Broadview
+  warning edge_through_label Roncesvalles & Howard Park
+  info edge_touches_label Gerrard & Broadview
+  info edge_touches_label King & Dufferin
+  info edge_touches_label Queen & Bathurst
+  info edge_touches_label Queen & Kingston Rd
+  info edge_touches_label Roncesvalles & Howard Park
+  info expand_grown expand
+  warning label_ambiguous Queen & Kingston Rd
   warning label_gap Queen & Kingston Rd
-  warning label_gap Queen & Spadina
-  warning label_gap York Street
-  error label_overlap St Andrew
-  error label_unplaced Dundas & Spadina
-  error label_unplaced King & Spadina
+  error label_overlap Queen & Broadview
+  error label_unplaced King & Parliament
   error label_unplaced Queen & Kingston Rd
-  info water_over_label Dufferin Gate
   info water_over_label Harbourfront Centre
-  info water_over_label Queens Quay & Spadina

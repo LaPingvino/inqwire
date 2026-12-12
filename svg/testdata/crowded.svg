@@ -92,8 +92,8 @@
 <text x="221.5" y="42.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Odivelas</text>
 <text x="221.5" y="74.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Lumiar</text>
 <text x="221.5" y="106.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Campo Grande</text>
-<text x="221.5" y="130.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Saldanha</text>
-<text x="221.5" y="162.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Rato</text>
+<text x="234.5" y="146.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Saldanha</text>
+<text x="234.5" y="170.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Rato</text>
 <text x="222.37" y="245.33" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Rossio</text>
 <text x="222.37" y="277.33" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Terreiro do Paço</text>
 <text x="63.5" y="62.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Pontinha</text>
@@ -107,15 +107,14 @@
 <text x="273.78" y="87.59" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Areeiro</text>
 <text x="412.57" y="127.85" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Penha de França</text>
 <text x="307.5" y="370.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Ginjal</text>
-<text x="345" y="338.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
-<text x="345" y="350.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Velha</text>
+<text x="345.57" y="350.13" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Almada Velha</text>
 <text x="352.5" y="370.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Arsenal</text>
 <text x="307.5" y="386.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Olho de Boi</text>
 <text x="336.5" y="386.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
-<text x="355.89" y="401.59" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Romeira</text>
+<text x="373.5" y="386.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Romeira</text>
 <text x="307.5" y="402.7" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Cova da Piedade</text>
 <text x="330" y="414.2" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
-<text x="355.89" y="417.59" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
+<text x="352.5" y="402.7" font-family="Helvetica, Arial, sans-serif" font-size="10" stroke="white" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
 <g id="legend">
 <rect x="6" y="331.62" width="87.35" height="82.38" fill="white" stroke="#888"/>
 <text x="12" y="345.78" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="bold">Lines</text>

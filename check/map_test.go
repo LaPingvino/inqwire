@@ -214,3 +214,24 @@ func TestLegendOverlap(t *testing.T) {
 		}
 	}
 }
+
+// A name nearer another station than its own is reported.
+func TestLabelAmbiguous(t *testing.T) {
+	s := mapScene()
+	place(s.Node("a").XLabel, 110, 85) // between a (50) and b (150), nearer b
+	found := false
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeLabelAmbiguous && p.Subject == "A" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("A beside b not reported")
+	}
+	place(s.Node("a").XLabel, 56, 85)
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeLabelAmbiguous && p.Subject == "A" {
+			t.Errorf("A beside a: %s", p)
+		}
+	}
+}

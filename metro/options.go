@@ -36,4 +36,7 @@ type Expand struct {
 	At     *scene.GeoPos // or a position
 	Factor float64       // > 1 enlarges
 	Radius float64       // kilometres
+	// Fixed keeps Factor as given; otherwise maplang.Draw may grow it
+	// (GrowFactors) when that leaves fewer problems.
+	Fixed bool
 }

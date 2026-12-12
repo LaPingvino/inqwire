@@ -554,6 +554,11 @@ func (r *reader) readMap(v any) ([]string, error) {
 		} else if ok {
 			e.Radius = f
 		}
+		if g, ok, err := et.boolean("grow"); err != nil {
+			return nil, err
+		} else if ok {
+			e.Fixed = !g
+		}
 		if err := et.done(); err != nil {
 			return nil, err
 		}

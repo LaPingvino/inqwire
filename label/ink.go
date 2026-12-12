@@ -55,11 +55,7 @@ func LineIn(p geom.Polyline, w float64, ink geom.Rect) float64 {
 	if len(p) < 2 || ink.Empty() {
 		return 0
 	}
-	r := ink.Inset(-w / 2)
-	if p.Bounds().Overlap(r.Inset(-1)) == 0 && !p.Bounds().Empty() {
-		return 0
-	}
-	return p.LengthIn(r)
+	return p.LengthIn(ink.Inset(-w / 2))
 }
 
 // StrokeOf is the width an edge is drawn with (1 when its style has

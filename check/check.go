@@ -67,6 +67,8 @@ const (
 	CodeWaterOverLabel   = "water_over_label"
 	CodeLabelMoved       = "label_offset_moved"
 	CodeEdgeTouchesLabel = "edge_touches_label"
+	CodeExpandGrown      = "expand_grown"
+	CodeLabelAmbiguous   = "label_ambiguous"
 	CodeLegendOverlap    = "legend_overlap"
 	CodeLegendOverLine   = "legend_over_line"
 )
@@ -91,6 +93,8 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLegendOverlap, Error, "the legend covers a station, a hub or a label"},
 	{CodeLegendOverLine, Warning, "a line or edge runs under the legend"},
 	{CodeEdgeTouchesLabel, Info, "a line's centre misses a label's letters, but its stroke touches them"},
+	{CodeLabelAmbiguous, Warning, "a station's name lies as near another station as its own, so it reads as the other's"},
+	{CodeExpandGrown, Info, "the map's enlarged centre was enlarged further, because that leaves fewer problems"},
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
 	{CodeNodeOverlap, Warning, "two nodes overlap"},
@@ -264,6 +268,7 @@ func (c *checker) geometry() {
 		}
 	}
 	c.legendOverlap(placed, paths)
+	c.ambiguous(placed)
 	// Nodes.
 	for i, a := range s.Nodes {
 		for _, b := range s.Nodes[i+1:] {
@@ -293,6 +298,45 @@ func (c *checker) geometry() {
 			}
 			if paths[i].LengthIn(core(n)) > 1 {
 				c.add(Warning, CodeEdgeThroughNode, e.ID, "runs through node %s", n.ID)
+			}
+		}
+	}
+}
+
+// ambiguous finds names beside stations or hubs that lie no nearer
+// their own station's centre than another station's: a reader takes
+// them for the other's (a terminus's bold name drifting towards the
+// next stop). The solver avoids the same thing (label.Weights.Ambiguity).
+func (c *checker) ambiguous(placed []scene.LabelRef) {
+	s := c.s
+	for _, l := range placed {
+		own := map[*scene.Node]bool{}
+		switch l.Kind {
+		case scene.NodeOutside:
+			own[l.Node] = true
+		case scene.GroupOutside:
+			for _, m := range s.AllMembers(l.Group) {
+				if n := s.Node(m); n != nil {
+					own[n] = true
+				}
+			}
+		default:
+			continue
+		}
+		b := l.Label.Box
+		d := math.Inf(1)
+		for n := range own {
+			if n.Positioned {
+				d = math.Min(d, b.DistToPoint(n.Pos))
+			}
+		}
+		if math.IsInf(d, 1) {
+			continue
+		}
+		for _, n := range s.Nodes {
+			if !own[n] && n.Positioned && b.DistToPoint(n.Pos) <= d-0.05 {
+				c.add(Warning, CodeLabelAmbiguous, l.Name(), "lies nearer to %s than to its own station", n.ID)
+				break
 			}
 		}
 	}

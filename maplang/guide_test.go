@@ -136,3 +136,30 @@ func TestTriangleNoDetour(t *testing.T) {
 		t.Errorf("%s", p)
 	}
 }
+
+// The Lisbon core at pocket size: names struck by lines, one far from
+// its station, two too close. The centre grows until they fit, and says
+// so; grow = false keeps the factor written.
+func TestDenseCoreGrows(t *testing.T) {
+	src := guideMap(t, "lisbon-suburban")
+	d := drawGuide(t, src)
+	for _, p := range d.Problems {
+		if p.Severity != check.Info {
+			t.Errorf("%s", p)
+		}
+	}
+	if len(problemsOf(d, check.CodeExpandGrown)) != 1 {
+		t.Error("no expand_grown note")
+	}
+	if d.Map.Layout.Expand.Factor != 2.6 {
+		t.Errorf("the map's factor changed to %v", d.Map.Layout.Expand.Factor)
+	}
+	fixed := drawGuide(t, replaced(t, src, "factor = 2.6,", "factor = 2.6, grow = false,"))
+	if len(problemsOf(fixed, check.CodeExpandGrown)) != 0 || len(problemsOf(fixed, check.CodeEdgeThroughLabel)) == 0 {
+		t.Errorf("grow = false: %v", fixed.Problems)
+	}
+	// No name further than the displacement budget, whatever its height.
+	for _, p := range problemsOf(fixed, check.CodeLabelFar) {
+		t.Errorf("%s", p)
+	}
+}

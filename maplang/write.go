@@ -192,6 +192,9 @@ func (w *writer) mapTable() {
 			parts = append(parts, "at = "+geoPair(*e.At))
 		}
 		parts = append(parts, "factor = "+num(e.Factor), "radius = "+num(e.Radius))
+		if e.Fixed {
+			parts = append(parts, "grow = false")
+		}
 		w.p("expand = { %s }\n", strings.Join(parts, ", "))
 	}
 	var font []string
