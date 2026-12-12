@@ -54,6 +54,7 @@ func Layout(s *scene.Scene, opt Options) (Result, error) {
 	l.expand()
 	l.fit()
 	l.graph()
+	l.corridors()
 	res := Result{}
 	l.grid = l.chooseGrid()
 	res.Grid = l.grid
@@ -89,6 +90,9 @@ type link struct {
 	a, b  int
 	lines []*scene.Line
 	ferry bool // every line over it is a ferry: drawn straight, not optimised
+	// context, for a context line's link, is the corridor it is drawn
+	// beside: the other links joining its ends, in order from a.
+	context []int
 	edges []*scene.Edge
 	route []geom.Point // octilinear polyline from a to b
 }
@@ -382,7 +386,7 @@ func (l *layout) chooseGrid() float64 {
 	}
 	var lens []float64
 	for _, lk := range l.links {
-		if !lk.ferry {
+		if !lk.free() {
 			lens = append(lens, l.p0[lk.a].Dist(l.p0[lk.b]))
 		}
 	}

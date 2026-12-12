@@ -274,7 +274,8 @@ var nodePreference = map[scene.Compass]float64{
 // the space or hyphen where the lines come out most even.
 func (sv *solver) variants(r scene.LabelRef) []variant {
 	l := r.Label
-	out := []variant{{block: block{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight, subTop: l.SubTop, subSize: l.SubSize}}}
+	out := []variant{{block: block{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight,
+		subTop: l.SubTop, subSize: l.SubSize, badgeTop: l.BadgeTop, badgeSize: l.BadgeSize, badgeWidths: l.BadgeWidths}}}
 	if !r.Kind.Beside() && r.Kind != scene.AreaName {
 		return out
 	}
@@ -306,7 +307,7 @@ func (sv *solver) variants(r scene.LabelRef) []variant {
 		return out
 	}
 	wrapped := strings.Join(append([]string{best}, lines[1:]...), "\n")
-	b := measureBlock(sv.m, strings.Split(wrapped, "\n"), l.Sub, f)
+	b := measureBlock(sv.m, strings.Split(wrapped, "\n"), l, f)
 	if b.size.X >= l.Size.X-0.5 {
 		return out
 	}

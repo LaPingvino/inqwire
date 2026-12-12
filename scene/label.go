@@ -18,6 +18,10 @@ type Label struct {
 	// "ferry · MTS only" under "Cacilhas"), drawn lighter and a little
 	// apart so that it reads as a note on the name, never as part of it.
 	Sub string
+	// Badges are small coloured tags in a row under the text: lines a
+	// map mentions at a station without drawing them (a context line
+	// drawn as badges).
+	Badges []Badge
 
 	// Set by measurement (label.Measure): the text block's size, the
 	// first line's ascent and the distance between baselines.
@@ -27,11 +31,21 @@ type Label struct {
 	// SubTop is the distance from the box's top to the sublabel's
 	// baseline, SubSize its font size; zero without a sublabel.
 	SubTop, SubSize float64
+	// BadgeTop is the distance from the box's top to the top of the badge
+	// row, BadgeSize the badges' font size; zero without badges.
+	BadgeTop, BadgeSize float64
+	BadgeWidths         []float64 // each badge's width
 
 	// Set by placement (the solver, or centring for inside labels).
 	Box    geom.Rect
 	Dir    Compass // side of the anchor the label sits on; C for centred
 	Placed bool
+}
+
+// Badge is a tag under a label: text on a filled pill.
+type Badge struct {
+	Text   string
+	Colour string // fill; the text is white
 }
 
 // Lines splits the text into lines.

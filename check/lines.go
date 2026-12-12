@@ -132,3 +132,37 @@ func (c *checker) lineShapes() {
 		}
 	}
 }
+
+// detourRatio is how much longer than the straight way between its
+// stops a link may be drawn: a schematic corner costs at most 8 %, a
+// context line along its corridor some more; past this the map invents
+// a route.
+const detourRatio = 1.5
+
+// detours reports links drawn far longer than the straight way between
+// their stops.
+func (c *checker) detours() {
+	for _, e := range c.s.Edges {
+		l := c.s.Line(e.Line)
+		if l != nil && l.Mode == "ferry" {
+			continue
+		}
+		a, b := c.s.Node(e.From), c.s.Node(e.To)
+		p := c.s.EdgePath(e)
+		if a == nil || b == nil || len(p) < 2 {
+			continue
+		}
+		straight := a.Pos.Dist(b.Pos)
+		if straight < 1 {
+			continue
+		}
+		if r := p.Length() / straight; r > detourRatio {
+			hint := ""
+			if l != nil && len(l.Stops) == 2 {
+				hint = `; a context line may read better as context = "badge"`
+			}
+			c.add(Warning, CodeLineDetour, e.ID, "is drawn %.1f times as long as the straight way from %s to %s%s",
+				r, c.nodeName(e.From), c.nodeName(e.To), hint)
+		}
+	}
+}

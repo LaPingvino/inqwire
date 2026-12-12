@@ -48,3 +48,16 @@ func TestJunctionAndLoops(t *testing.T) {
 		t.Errorf("loop not caught: %v", c)
 	}
 }
+
+func TestDetour(t *testing.T) {
+	s := junctionScene(100, 140)
+	s.Edges = append(s.Edges, &scene.Edge{ID: "one.3", From: "j", To: "e", Line: "one",
+		Route: geom.Bezier{geom.Pt(100, 140), geom.Pt(0, 140), geom.Pt(0, 300), geom.Pt(180, 200)}})
+	if c := shapeCodes(s); c[check.CodeLineDetour] != 1 {
+		t.Errorf("a long way round not caught: %v", c)
+	}
+	s.Edges[0].Route = nil // straight
+	if c := shapeCodes(s); c[check.CodeLineDetour] != 0 {
+		t.Errorf("a straight link: %v", c)
+	}
+}

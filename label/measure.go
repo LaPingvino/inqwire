@@ -35,7 +35,7 @@ func Measure(s *scene.Scene, m text.Measurer) {
 		m = text.Default
 	}
 	for _, r := range s.Labels() {
-		v := measureBlock(m, r.Label.Lines(), r.Label.Sub, FontOf(r.Style))
+		v := measureBlock(m, r.Label.Lines(), r.Label, FontOf(r.Style))
 		v.set(r.Label)
 	}
 }
@@ -56,32 +56,77 @@ func SubFont(f text.Font) text.Font {
 	return f
 }
 
+// Badge metrics, in the badge's font sizes: the pill's height, the
+// text's padding at each end, the space between badges; and the space
+// above the row, in the name's font sizes.
+const (
+	BadgeScale  = 0.75
+	BadgeHeight = 1.45
+	BadgePad    = 0.45
+	BadgeSpace  = 0.35
+	BadgeAbove  = 0.3
+)
+
+// BadgeFont is the font of badges under a name in font f.
+func BadgeFont(f text.Font) text.Font {
+	f.Size *= BadgeScale
+	f.Bold = true
+	f.Italic = false
+	return f
+}
+
+// BadgeWidths are the widths of a label's badges, in points.
+func BadgeWidths(m text.Measurer, bs []scene.Badge, f text.Font) []float64 {
+	bf := BadgeFont(f)
+	out := make([]float64, len(bs))
+	for i, b := range bs {
+		out[i] = m.Measure(b.Text, bf).Width + 2*BadgePad*bf.Size
+	}
+	return out
+}
+
 // block is how a label's text is set: its size, the first baseline,
-// the line spacing and where the sublabel goes.
+// the line spacing and where the sublabel and the badges go.
 type block struct {
-	size               geom.Point
-	ascent, lineHeight float64
-	subTop, subSize    float64
+	size                geom.Point
+	ascent, lineHeight  float64
+	subTop, subSize     float64
+	badgeTop, badgeSize float64
+	badgeWidths         []float64
 }
 
 func (b block) set(l *scene.Label) {
 	l.Size, l.Ascent, l.LineHeight = b.size, b.ascent, b.lineHeight
 	l.SubTop, l.SubSize = b.subTop, b.subSize
+	l.BadgeTop, l.BadgeSize, l.BadgeWidths = b.badgeTop, b.badgeSize, b.badgeWidths
 }
 
-// measureBlock measures name lines in font f with an optional sublabel
-// under them.
-func measureBlock(m text.Measurer, lines []string, sub string, f text.Font) block {
+// measureBlock measures name lines in font f with the label's sublabel
+// and badges under them.
+func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font) block {
 	b := text.MeasureLines(m, lines, f)
 	out := block{size: geom.Pt(b.Width, b.Height), ascent: b.Ascent, lineHeight: b.LineHeight}
-	if sub == "" {
-		return out
+	if l.Sub != "" {
+		sf := SubFont(f)
+		sb := text.MeasureLines(m, []string{l.Sub}, sf)
+		out.subTop = out.size.Y + SubGap*f.Size + sb.Ascent
+		out.subSize = sf.Size
+		out.size = geom.Pt(max(out.size.X, sb.Width), out.size.Y+SubGap*f.Size+sb.Height)
 	}
-	sf := SubFont(f)
-	sb := text.MeasureLines(m, []string{sub}, sf)
-	out.subTop = b.Height + SubGap*f.Size + sb.Ascent
-	out.subSize = sf.Size
-	out.size = geom.Pt(max(b.Width, sb.Width), b.Height+SubGap*f.Size+sb.Height)
+	if len(l.Badges) > 0 {
+		bf := BadgeFont(f)
+		w := 0.0
+		out.badgeWidths = BadgeWidths(m, l.Badges, f)
+		for i, bw := range out.badgeWidths {
+			if i > 0 {
+				w += BadgeSpace * bf.Size
+			}
+			w += bw
+		}
+		out.badgeTop = out.size.Y + BadgeAbove*f.Size
+		out.badgeSize = bf.Size
+		out.size = geom.Pt(max(out.size.X, w), out.badgeTop+BadgeHeight*bf.Size)
+	}
 	return out
 }
 

@@ -418,6 +418,43 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 		sf.Size = l.SubSize
 		r.textLine(x, l.Box.Min.Y+l.SubTop, l.Sub, sf, anchor, or(st.FontColor, subColour))
 	}
+	if len(l.Badges) > 0 {
+		r.badges(l, f, anchor, x)
+	}
+}
+
+// badges draws a label's badge row: pills in the line colours with the
+// names in white, aligned as the text is.
+func (r *renderer) badges(l *scene.Label, f text.Font, anchor string, x float64) {
+	bf := label.BadgeFont(f)
+	bf.Size = l.BadgeSize
+	widths := l.BadgeWidths
+	if len(widths) != len(l.Badges) {
+		widths = label.BadgeWidths(text.Default, l.Badges, f)
+	}
+	total := 0.0
+	for i, w := range widths {
+		if i > 0 {
+			total += label.BadgeSpace * bf.Size
+		}
+		total += w
+	}
+	left := x
+	switch anchor {
+	case "middle":
+		left = x - total/2
+	case "end":
+		left = x - total
+	}
+	h := label.BadgeHeight * bf.Size
+	top := l.Box.Min.Y + l.BadgeTop
+	for i, b := range l.Badges {
+		w := widths[i]
+		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s"/>`+"\n",
+			num(left), num(top), num(w), num(h), num(h/2), esc(or(b.Colour, "#444")))
+		r.textLine(left+w/2, top+h/2+0.35*bf.Size, b.Text, bf, "middle", "white")
+		left += w + label.BadgeSpace*bf.Size
+	}
 }
 
 // subColour is a sublabel's colour when the style names none.

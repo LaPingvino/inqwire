@@ -127,7 +127,7 @@ func (s *Scene) LegendEntries() []LegendEntry {
 	var out []LegendEntry
 	viaLine := map[string]bool{}
 	for _, l := range s.Lines {
-		if l.Label == "" {
+		if l.Label == "" || l.Unlisted || l.Context == "badge" {
 			continue
 		}
 		for _, c := range strings.Fields(l.Class) {

@@ -1,7 +1,9 @@
 package maplang_test
 
 import (
+	"math"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/LaPingvino/inqwire/check"
@@ -113,5 +115,73 @@ func TestMTSWater(t *testing.T) {
 	tejo := d.Scene.Area("tejo")
 	if len(tejo.Rings) == 0 || !tejo.Contains(d.Scene.Node("cais-do-sodre").Pos.Add(geom.Pt(0, 40))) {
 		t.Error("the river should run between Cais do Sodré and Cacilhas")
+	}
+}
+
+// drawMTSWith draws the MTS map with one change to its source.
+func drawMTSWith(t *testing.T, from, to string) *maplang.Drawing {
+	t.Helper()
+	src, err := os.ReadFile("testdata/mts.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(src), from) {
+		t.Fatalf("mts.toml lacks %q", from)
+	}
+	d, err := maplang.Draw([]byte(strings.Replace(string(src), from, to, 1)), maplang.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// Fertagus, a two-stop context line between the hubs, runs beside the
+// MTS corridor that already joins them instead of inventing a route of
+// its own, and passes beside the stations it does not call at.
+func TestMTSContextLine(t *testing.T) {
+	d := drawMTS(t)
+	for _, p := range codes(d, check.CodeLineDetour, check.CodeEdgeThroughNode) {
+		t.Errorf("%s", p)
+	}
+	path := d.Scene.EdgePath(d.Scene.Edge("fertagus.1"))
+	for _, id := range []string{"parque-da-paz", "antonio-gedeao", "laranjeiro", "santo-amaro", "casa-do-povo"} {
+		n := d.Scene.Node(id)
+		dist := math.Inf(1)
+		for i := 1; i < len(path); i++ {
+			dist = math.Min(dist, geom.SegmentDist(path[i-1], path[i], n.Pos))
+		}
+		if dist < n.Size.X/2 || dist > n.Size.X/2+8 {
+			t.Errorf("Fertagus passes %.1f pt from %s's centre (its circle: %.1f): should run just beside it", dist, id, n.Size.X/2)
+		}
+	}
+}
+
+// legend = false keeps a line out of the legend and the legend
+// assertion holds; context = "badge" draws no line, a badge on its
+// stations' names instead.
+func TestMTSLegendAndBadge(t *testing.T) {
+	d := drawMTSWith(t, "name = \"Fertagus\"\n", "name = \"Fertagus\"\nlegend = false\n")
+	for _, p := range codes(d, check.CodeAssertFailed) {
+		t.Errorf("legend = false: %s", p)
+	}
+	for _, e := range d.Scene.LegendEntries() {
+		if e.Text == "Fertagus" {
+			t.Error("legend = false, yet Fertagus is in the legend")
+		}
+	}
+	d = drawMTSWith(t, "name = \"Fertagus\"\n", "name = \"Fertagus\"\ncontext = \"badge\"\n")
+	for _, p := range codes(d, check.CodeAssertFailed, check.CodeLabelOverlap, check.CodeLabelGap) {
+		t.Errorf("badge: %s", p)
+	}
+	if len(d.Scene.LineEdges("fertagus")) != 0 {
+		t.Error("a badge line is not drawn")
+	}
+	for _, h := range []string{"pragal", "corroios"} {
+		if l := d.Scene.Group(h).Label; len(l.Badges) != 1 || l.Badges[0].Text != "Fertagus" || l.Badges[0].Colour != "#8E0045" {
+			t.Errorf("%s: badges %v", h, l.Badges)
+		}
+	}
+	if _, err := maplang.Read([]byte("[line.x]\nstations = [\"a\", \"b\"]\ncontext = \"loop\"\n")); err == nil || !strings.Contains(err.Error(), "line.x.context") {
+		t.Errorf("a bad context value: %v", err)
 	}
 }

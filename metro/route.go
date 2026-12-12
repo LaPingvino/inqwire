@@ -26,17 +26,29 @@ func (l *layout) route(res *Result) {
 	for k, lk := range l.links {
 		a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
 		switch {
+		case lk.context != nil:
+			continue // after the corridor
 		case lk.ferry || !l.opt.Schematic || octilinear(b.Sub(a)):
 			lk.route = []geom.Point{a, b}
 		default:
 			lk.route = l.bestCorner(k)
 		}
 	}
+	for _, lk := range l.links {
+		if lk.context != nil {
+			lk.route = l.contextRoute(lk)
+		}
+	}
 	slots := l.bundle()
 	l.sizeStations(slots)
 	for _, lk := range l.links {
 		for _, e := range lk.edges {
-			pts := l.edgePoints(lk, e, slots)
+			var pts []geom.Point
+			if lk.context != nil {
+				pts = l.contextPoints(lk, e, slots)
+			} else {
+				pts = l.edgePoints(lk, e, slots)
+			}
 			e.Route = toBezier(pts, cornerRadius)
 			e.HeadEnd, e.TailEnd = nil, nil
 		}
@@ -104,7 +116,7 @@ func (l *layout) bestCorner(k int) []geom.Point {
 		// Two links leaving a station the same way would be drawn on top
 		// of each other.
 		for j, o := range l.links {
-			if j == k || len(o.route) < 2 || o.ferry {
+			if j == k || len(o.route) < 2 || o.free() {
 				continue
 			}
 			for _, end := range [][2]geom.Point{{a, c}, {b, c}} {
@@ -267,7 +279,7 @@ func leftNormal(d geom.Point) geom.Point {
 func (l *layout) sizeStations(slots map[slotKey]float64) {
 	reach := make([]float64, len(l.verts))
 	for k, lk := range l.links {
-		if lk.ferry {
+		if lk.free() {
 			continue
 		}
 		for _, ln := range lk.lines {

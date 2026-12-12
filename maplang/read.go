@@ -450,6 +450,7 @@ func (r *reader) read(raw map[string]any) error {
 		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
 	}
 	r.markInterchanges()
+	r.badges()
 	return r.resolveExpand()
 }
 
@@ -901,6 +902,23 @@ func (r *reader) readLine(section, id string, v any) error {
 		l.Extra["map:legend"] = "false"
 		l.Extra["map:name"] = l.Label
 		l.Label = ""
+		l.Unlisted = true
+	}
+	if v, _, ok := t.get("context"); ok {
+		switch x := v.(type) {
+		case bool:
+			if x {
+				return &Error{where + ".context", `wants "corridor", "badge" or false`}
+			}
+			l.Context = "none"
+		case string:
+			if x != "corridor" && x != "badge" {
+				return &Error{where + ".context", fmt.Sprintf(`%q: wants "corridor", "badge" or false`, x)}
+			}
+			l.Context = x
+		default:
+			return &Error{where + ".context", `wants "corridor", "badge" or false`}
+		}
 	}
 	if l.Mode, err = t.str("mode"); err != nil {
 		return err
@@ -937,7 +955,9 @@ func (r *reader) readLine(section, id string, v any) error {
 			if n.ID == l.Stops[i-1] {
 				return &Error{where, fmt.Sprintf("%s follows itself", ref)}
 			}
-			s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
+			if l.Context != "badge" { // a badge line is not drawn
+				s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
+			}
 		}
 	}
 	asserts, err := t.strs("assert")
@@ -1138,6 +1158,49 @@ func (r *reader) areaBody(where, id, kind string, t *table) (*scene.Area, error)
 		return nil, err
 	}
 	return a, nil
+}
+
+// badges puts a badge for every line drawn as badges on the names of
+// its stations (a hub member's on its hub's name), once per name.
+func (r *reader) badges() {
+	s := r.m.Scene
+	for _, l := range s.Lines {
+		if l.Context != "badge" {
+			continue
+		}
+		name := l.Label
+		if name == "" {
+			name = l.Extra["map:name"]
+		}
+		if name == "" {
+			name = l.ID
+		}
+		colour := s.LineStyle(l).Stroke
+		if colour == "" {
+			colour = "#444"
+		}
+		for _, st := range l.Stops {
+			var lab *scene.Label
+			if h := r.hubOf[st]; h != "" {
+				if g := s.Group(h); g != nil {
+					lab = g.Label
+				}
+			}
+			if n := s.Node(st); lab == nil && n != nil {
+				lab = n.XLabel
+			}
+			if lab == nil {
+				continue
+			}
+			has := false
+			for _, b := range lab.Badges {
+				has = has || b.Text == name
+			}
+			if !has {
+				lab.Badges = append(lab.Badges, scene.Badge{Text: name, Colour: colour})
+			}
+		}
+	}
 }
 
 // markInterchanges adds the class "interchange" to stations served by

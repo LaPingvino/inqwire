@@ -386,6 +386,12 @@ func (w *writer) line(l *scene.Line) {
 	if l.Mode != DefaultMode && l.Mode != "ferry" {
 		w.p("mode = %s\n", quote(l.Mode))
 	}
+	switch l.Context {
+	case "corridor", "badge":
+		w.p("context = %s\n", quote(l.Context))
+	case "none":
+		w.p("context = false\n")
+	}
 	if l.Class != "" {
 		w.p("class = %s\n", quote(l.Class))
 	}

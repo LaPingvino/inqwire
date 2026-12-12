@@ -139,8 +139,18 @@ type Line struct {
 	// Mode is the kind of service ("rail", "metro", "tram", "ferry",
 	// "bus"); free text. Layouts may route by it (a ferry crosses water
 	// in a straight line).
-	Mode  string
-	Extra Props
+	Mode string
+	// Context says how a context line is drawn: one shown for
+	// orientation beside the network the map is about (a main-line
+	// railway on a light-metro map). "corridor": alongside the lines
+	// between its stops, passing beside their stations; "badge": not
+	// drawn, a badge on its stations' names; "none": an ordinary line;
+	// "": the layout decides (a two-stop line whose stops other lines
+	// already join is drawn as a corridor).
+	Context string
+	// Unlisted keeps a drawn line out of the legend on purpose.
+	Unlisted bool
+	Extra    Props
 }
 
 // Group gathers nodes: a cluster, swimlane, hub capsule or region.

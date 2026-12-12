@@ -57,7 +57,7 @@ func (l *layout) schematic(res *Result) {
 	n := len(l.verts)
 	sc.adj = make([][]int, n)
 	for k, lk := range l.links {
-		if lk.ferry {
+		if lk.free() {
 			continue
 		}
 		sc.adj[lk.a] = append(sc.adj[lk.a], k)
@@ -271,7 +271,7 @@ func octilinear(d geom.Point) bool {
 func (sc *schem) bends() int {
 	n := 0
 	for _, lk := range sc.l.links {
-		if !lk.ferry && !octilinear(sc.pos[lk.b].Sub(sc.pos[lk.a])) {
+		if !lk.free() && !octilinear(sc.pos[lk.b].Sub(sc.pos[lk.a])) {
 			n++
 		}
 	}
@@ -419,7 +419,7 @@ func (sc *schem) onLinks(in map[int]bool) int {
 	n := 0
 	near := sc.g * 0.45
 	for _, lk := range sc.l.links {
-		if lk.ferry {
+		if lk.free() {
 			continue
 		}
 		a, b := sc.pos[lk.a], sc.pos[lk.b]
@@ -443,7 +443,7 @@ func (sc *schem) crossings(v int) int {
 		lk := sc.l.links[k]
 		a, b := sc.pos[lk.a], sc.pos[lk.b]
 		for j, other := range sc.l.links {
-			if j == k || other.ferry || other.a == lk.a || other.a == lk.b || other.b == lk.a || other.b == lk.b {
+			if j == k || other.free() || other.a == lk.a || other.a == lk.b || other.b == lk.a || other.b == lk.b {
 				continue
 			}
 			if segmentsCross(a, b, sc.pos[other.a], sc.pos[other.b]) {

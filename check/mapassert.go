@@ -293,8 +293,8 @@ func (c *checker) legend(a scene.Assertion, laid bool, bad, fail report) {
 		}
 	} else {
 		for _, l := range s.Lines {
-			if len(s.LineEdges(l.ID)) == 0 {
-				continue
+			if len(s.LineEdges(l.ID)) == 0 || l.Unlisted {
+				continue // not drawn, or kept out of the legend on purpose
 			}
 			if l.Label == "" {
 				fail("line %s is drawn but has no legend text", l.ID)
