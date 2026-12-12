@@ -1,11 +1,13 @@
 module github.com/LaPingvino/inqwire
 
-go 1.27.5
-
-require github.com/goccy/go-graphviz v0.2.10
+go 1.23.0
 
 require (
-	github.com/BurntSushi/toml v1.5.0 // indirect
+	github.com/BurntSushi/toml v1.5.0
+	github.com/goccy/go-graphviz v0.2.10
+)
+
+require (
 	github.com/disintegration/imaging v1.6.2 // indirect
 	github.com/flopp/go-findfont v0.1.0 // indirect
 	github.com/fogleman/gg v1.3.0 // indirect
