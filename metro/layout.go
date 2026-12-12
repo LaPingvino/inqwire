@@ -38,10 +38,16 @@ func Layout(s *scene.Scene, opt Options) (Result, error) {
 	if s.Canvas.Empty() {
 		s.Canvas = geom.R(0, 0, 800, 600)
 	}
-	l := &layout{s: s, opt: opt}
+	l := &layout{s: s, opt: opt, pinnedPos: map[string]geom.Point{}}
+	for _, nd := range s.Nodes {
+		if nd.Pinned && nd.Positioned {
+			l.pinnedPos[nd.ID] = nd.Pos
+		}
+	}
 	if err := l.project(); err != nil {
 		return Result{}, err
 	}
+	l.centre, l.hasCentre = l.findCentre()
 	l.expand()
 	l.fit()
 	l.graph()
@@ -96,6 +102,10 @@ type layout struct {
 	links  []*link
 	linkOf map[[2]int]int
 	grid   float64
+
+	centre    geom.Point // of the expansion, in projected km, found once
+	hasCentre bool
+	pinnedPos map[string]geom.Point // drawing positions from the source
 }
 
 // toKm projects a WGS84 position (equirectangular, x scaled by
@@ -171,8 +181,13 @@ func (l *layout) project() error {
 	return nil
 }
 
-// expandCentre is the centre of the enlarged area, in km.
-func (l *layout) expandCentre() (geom.Point, bool) {
+// expandCentre is the centre of the enlarged area, in km, as found
+// before the expansion moved anything.
+func (l *layout) expandCentre() (geom.Point, bool) { return l.centre, l.hasCentre }
+
+// findCentre finds the expansion's centre: a position, a station or a
+// hub (its members' mean).
+func (l *layout) findCentre() (geom.Point, bool) {
 	e := l.opt.Expand
 	if e == nil || e.Factor <= 0 || e.Radius <= 0 {
 		return geom.Point{}, false
@@ -406,6 +421,21 @@ func (l *layout) place() {
 			off := (float64(i) - float64(k-1)/2) * step
 			nd.Pos = v.pos.Add(axis.Scale(off))
 			nd.Positioned = true
+		}
+		l.keepPinnedMember(v)
+	}
+}
+
+// keepPinnedMember moves a hub's members together so that a member
+// pinned to a drawing position stays exactly there.
+func (l *layout) keepPinnedMember(v *vert) {
+	for _, nd := range v.nodes {
+		if p, ok := l.pinnedPos[nd.ID]; ok {
+			d := p.Sub(nd.Pos)
+			for _, m := range v.nodes {
+				m.Pos = m.Pos.Add(d)
+			}
+			return
 		}
 	}
 }

@@ -1,6 +1,7 @@
-// Package label measures labels and places them. Labels inside nodes,
-// group titles and area names are fixed; labels beside nodes and along
-// edges are placed by the solver (Solve), shared by every layout engine.
+// Package label measures labels and places them. Labels inside nodes
+// and group titles are fixed; labels beside nodes and hub capsules,
+// along edges, and area names are placed by the solver (Solve), shared
+// by every layout engine.
 package label
 
 import (
@@ -45,9 +46,10 @@ func Measure(s *scene.Scene, m text.Measurer) {
 const groupTitlePad = 4
 
 // PlaceFixed places the labels the solver does not move: inside labels
-// centred in their node, group titles at the top centre of their box,
-// area names at the centre of their area (or at their hinted offset).
-// Labels must be measured first.
+// centred in their node, group titles at the top centre of their box.
+// It also gives area names a first place, at the centre of their area
+// (or at their hinted offset), which Solve then improves. Labels must be
+// measured first.
 func PlaceFixed(s *scene.Scene) {
 	for _, r := range s.Labels() {
 		l := r.Label

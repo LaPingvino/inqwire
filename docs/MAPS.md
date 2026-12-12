@@ -58,7 +58,7 @@ Drawing keys, also allowed on stations, lines, hubs and areas:
 |---|---|
 | `name` | the name shown; default the ID (none for a hub member, whose hub has the name) |
 | `at` | `[lon, lat]`; without it the station goes between its neighbours on a line, evenly by stop count |
-| `pos` | `[x, y]` on the page: pinned there |
+| `pos` | `[x, y]` on the page: pinned there (a pinned hub member holds its hub's capsule in place) |
 | `pin` | `true`: keep the projected position (no schematic move) |
 | `modes` | kinds of service not drawn as lines (`["ferry", "bus"]`); `only` counts them |
 | `label` | `false`, or `{ prefer = ["e", "se"], sublabel = "…", offset = [dx, dy] }` |

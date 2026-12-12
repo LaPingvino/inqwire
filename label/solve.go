@@ -111,10 +111,12 @@ type solver struct {
 }
 
 // Solve measures every label (nil Measurer: text.Rough), places the fixed
-// ones and then places the labels beside nodes and along edges: a greedy
-// pass, hardest label first, then a local search of single moves and
-// pair swaps until nothing improves. It is deterministic: the same scene
-// always gives the same placement. Nodes must be positioned.
+// ones and then places the labels beside nodes and hub capsules, along
+// edges, and area names, each tried as written and, where it helps, on
+// two lines: a greedy pass, hardest label first, then a local search of
+// single moves and pair swaps until nothing improves. It is
+// deterministic: the same scene always gives the same placement. Nodes
+// must be positioned.
 func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	Measure(s, m)
 	PlaceFixed(s)

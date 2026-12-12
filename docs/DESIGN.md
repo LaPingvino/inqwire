@@ -256,15 +256,16 @@ from the sketch.
 
 "Never over-straightened" is held by the displacement weight and tested: no station strays more
 than 2.5 grid steps (mean under 1), and every line's first-to-last direction stays within 30° of
-the geographic one. A test also checks that no station crosses the shore.
+the geographic one. A test also checks that no station crosses the shore (none does in the
+fixture).
 
 ### The solver, additions
 
 - **Two-line variants** for names beside stations and hubs and for area names: broken at the space
   or hyphen that gives the most even lines, a small cost (1.2) against one line.
 - **Sliding candidates:** above or below a station, a third of the width either way; beside it,
-  half the height up or down. Measured (`TestSearchMeasure`): crowded fixture 166 → 134 with three
-  unplaced → two; Lisbon fixture 102 → 89.
+  half the height up or down. Measured (`TestSearchMeasure`, which fails if this stops paying):
+  crowded fixture 166 → 134 with three unplaced → two; Lisbon fixture 102 → 88.
 - **Clearance:** labels within a quarter font size of each other cost a little (they read as one).
 - **Area names:** near the anchor when there is one, else at interior points where the whole name
   fits, the roomiest first; a water name costs per fraction off its water, a land feature's per
@@ -290,10 +291,10 @@ checks). Mutation tests break each one in the fixture and expect it to fail.
 
 ### Fixture
 
-maplang/testdata/lisbon.toml: Lisbon-like, rough and partly invented coordinates, 50 stations, seven
+maplang/testdata/lisbon.toml: Lisbon-like, rough and partly invented coordinates, 43 stations, seven
 lines, five ferries, two hubs, the estuary with four named features, 21 assertions; golden SVG in
-lisbon.svg. It draws with no errors (two warnings: ferry lines through the names of their own
-piers).
+lisbon.svg. It draws with no errors and two warnings: the Seixal ferry runs through the name
+Cacilhas, the Barreiro ferry through Cais do Sodré (both leave from the crowded centre).
 
 ## Open for Joop
 

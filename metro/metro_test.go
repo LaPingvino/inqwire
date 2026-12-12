@@ -140,7 +140,7 @@ func TestCoastSides(t *testing.T) {
 			t.Logf("%s moved from %v to %v water", n.ID, g, s)
 		}
 	}
-	if flips > 2 {
+	if flips > 0 {
 		t.Errorf("%d stations crossed the shore", flips)
 	}
 	for _, a := range sch.Areas {
@@ -221,6 +221,60 @@ func TestShapeKept(t *testing.T) {
 		d0 := geo.Node(b).Pos.Sub(geo.Node(a).Pos)
 		if ang := angle(d0, d1); ang > 30 {
 			t.Errorf("line %s turned %.0f° overall", l.ID, ang)
+		}
+	}
+}
+
+// A hub as the expansion's centre gives the same layout every time, and
+// a hub member pinned to a drawing position stays there.
+func TestHubCentreAndPinnedMember(t *testing.T) {
+	src := []byte(`
+[map]
+width = 400
+height = 300
+expand = { centre = "Mid", factor = 2.5, radius = 2 }
+[station.a]
+at = [-9.0, 38.0]
+[station.m1]
+at = [-8.97, 38.0]
+[station.m2]
+pos = [200, 160]
+[station.c]
+at = [-8.94, 38.01]
+[station.d]
+at = [-8.97, 38.04]
+[line.x]
+stations = ["a", "m1", "c"]
+[line.y]
+stations = ["m2", "d"]
+[hub.mid]
+name = "Mid"
+stations = ["m1", "m2"]
+`)
+	var first []geom.Point
+	for run := 0; run < 8; run++ {
+		m, err := maplang.Read(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := metro.Layout(m.Scene, m.Layout); err != nil {
+			t.Fatal(err)
+		}
+		if p := m.Scene.Node("m2").Pos; p != geom.Pt(200, 160) {
+			t.Fatalf("pinned hub member moved to %v", p)
+		}
+		var pos []geom.Point
+		for _, n := range m.Scene.Nodes {
+			pos = append(pos, n.Pos)
+		}
+		if first == nil {
+			first = pos
+			continue
+		}
+		for i := range pos {
+			if pos[i] != first[i] {
+				t.Fatalf("run %d: %s at %v, first run %v", run, m.Scene.Nodes[i].ID, pos[i], first[i])
+			}
 		}
 	}
 }
