@@ -1,11 +1,15 @@
 // Command inqwire draws and checks diagrams.
 //
 //	inqwire render in.dot -o out.svg   lay out, place labels, write SVG (or laid-out DOT for .dot/.gv)
+//	inqwire render map.toml -o out.svg a map: schematic layout, labels, SVG (or the map back as .toml)
 //	inqwire check in.dot [--json]      lay out, place labels, report problems; exit 1 on errors
 //	inqwire codes [--json]             list the problem codes
 //
-// Both take --engine (dot, neato, fdp, sfdp, circo, twopi, osage,
-// patchwork). "-" reads standard input or writes standard output.
+// The input's format comes from its extension (.toml is a map, anything
+// else DOT) or from --format map|dot, which standard input needs for a
+// map. --engine picks the Graphviz engine for DOT (dot, neato, fdp,
+// sfdp, circo, twopi, osage, patchwork). "-" reads standard input or
+// writes standard output.
 package main
 
 import (
@@ -21,6 +25,9 @@ import (
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/gv"
+	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/maplang"
+	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/svg"
 )
 
@@ -29,8 +36,8 @@ func main() {
 }
 
 const usage = `usage:
-  inqwire render IN [-o OUT] [--engine E]
-  inqwire check IN [--json] [--engine E]
+  inqwire render IN [-o OUT] [--format map|dot] [--engine E]
+  inqwire check IN [--json] [--format map|dot] [--engine E]
   inqwire codes [--json]
 `
 
@@ -47,6 +54,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	out := fs.String("o", "", "output file (default: IN with .svg, or - for standard output)")
 	engine := fs.String("engine", "", "Graphviz layout engine")
 	asJSON := fs.Bool("json", false, "write problems as JSON")
+	format := fs.String("format", "", "input format: map or dot (default: from the extension)")
 	var pos []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -91,14 +99,30 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "inqwire: %v\n", err)
 		return 2
 	}
-	d, err := gv.Draw(context.Background(), src, gv.Options{Engine: *engine})
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
+	isMap := *format == "map" || (*format == "" && strings.EqualFold(filepath.Ext(in), ".toml"))
+	if *format != "" && *format != "map" && *format != "dot" {
+		_, _ = fmt.Fprintf(stderr, "inqwire: unknown format %q (map or dot)\n", *format)
 		return 2
+	}
+	var d drawing
+	if isMap {
+		md, err := maplang.Draw(src, maplang.Options{})
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
+			return 2
+		}
+		d = drawing{scene: md.Scene, problems: md.Problems, unplaced: md.Solve.Unplaced, m: md.Map}
+	} else {
+		gd, err := gv.Draw(context.Background(), src, gv.Options{Engine: *engine})
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
+			return 2
+		}
+		d = drawing{scene: gd.Scene, problems: gd.Problems, unplaced: gd.Solve.Unplaced}
 	}
 	if cmd == "check" {
 		if *asJSON {
-			ps := d.Problems
+			ps := d.problems
 			if ps == nil {
 				ps = []check.Problem{}
 			}
@@ -106,11 +130,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 				return code
 			}
 		} else {
-			for _, p := range d.Problems {
+			for _, p := range d.problems {
 				_, _ = fmt.Fprintf(stdout, "%s: %s\n", in, p)
 			}
 		}
-		if check.Failed(d.Problems) {
+		if check.Failed(d.problems) {
 			return 1
 		}
 		return 0
@@ -127,11 +151,17 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var data []byte
 	switch strings.ToLower(filepath.Ext(target)) {
 	case ".dot", ".gv":
-		data = dot.Bytes(d.Scene, dot.Options{Positions: true})
+		data = dot.Bytes(d.scene, dot.Options{Positions: true})
+	case ".toml":
+		if d.m == nil {
+			_, _ = fmt.Fprintln(stderr, "inqwire: only a map can be written as .toml")
+			return 2
+		}
+		data = maplang.Write(d.m)
 	default:
-		data = svg.Bytes(d.Scene, svg.Options{Background: "white"})
+		data = svg.Bytes(d.scene, svg.Options{Background: "white"})
 	}
-	for _, u := range d.Solve.Unplaced {
+	for _, u := range d.unplaced {
 		_, _ = fmt.Fprintf(stderr, "%s: %s: no free position (still collides with %s)\n", in, u.Name, u.Reason)
 	}
 	if target == "-" {
@@ -144,6 +174,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return 0
+}
+
+// drawing is what render and check need from either pipeline.
+type drawing struct {
+	scene    *scene.Scene
+	problems []check.Problem
+	unplaced []label.Unplaced
+	m        *maplang.Map // set for maps
 }
 
 func writeJSON(stdout, stderr io.Writer, v any) int {

@@ -74,6 +74,10 @@ type Node struct {
 	// Geo is a geographic position for maps (input to a map layout, not a
 	// drawing position).
 	Geo *GeoPos
+	// Modes are kinds of service at the node that no drawn line stands
+	// for ("bus", "ferry"); the "only" assertion counts them with the
+	// lines that stop there.
+	Modes []string
 
 	Ports []Port
 	Extra Props
@@ -132,6 +136,10 @@ type Line struct {
 	Class string
 	Style Style
 	Stops []string // node IDs in order
+	// Mode is the kind of service ("rail", "metro", "tram", "ferry",
+	// "bus"); free text. Layouts may route by it (a ferry crosses water
+	// in a straight line).
+	Mode  string
 	Extra Props
 }
 
@@ -145,6 +153,9 @@ type Group struct {
 	Class   string
 	Style   Style
 	Layer   string
+	// Orient is a hub capsule's direction: "horizontal", "vertical", or
+	// "" for the layout to choose.
+	Orient string
 	// Bounds is the drawn box, once laid out.
 	Bounds geom.Rect
 	Extra  Props
@@ -167,6 +178,17 @@ type Area struct {
 	// per unit of covered fraction; 0 means the solver's default.
 	// Negative values attract labels (a water name on water).
 	LabelCost float64
+	// Part names the area this one is a named part of: a bay of an
+	// estuary, a peninsula on its shore. A part may have no rings of its
+	// own; then only its name is drawn, near Anchor.
+	Part string
+	// Anchor, when set, is where the name belongs; the solver places the
+	// name near it instead of anywhere inside the area.
+	Anchor *geom.Point
+	// GeoRings and GeoAnchor are the same in WGS84, input to a map layout,
+	// which projects them into Rings and Anchor.
+	GeoRings  [][]GeoPos
+	GeoAnchor *GeoPos
 	Extra     Props
 }
 

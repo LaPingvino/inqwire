@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 )
@@ -72,11 +73,39 @@ func (s *Scene) Resolve(class string, inline Style) Style {
 	return st.Merge(inline)
 }
 
+// LineStyle is a line's effective style: the scene default, the style
+// named after its mode (a "ferry" style styles every ferry), its
+// classes, then its own.
+func (s *Scene) LineStyle(l *Line) Style {
+	st := s.Default
+	if l.Mode != "" {
+		st = st.Merge(s.Styles[l.Mode])
+	}
+	for _, c := range strings.Fields(l.Class) {
+		st = st.Merge(s.Styles[c])
+	}
+	return st.Merge(l.Style)
+}
+
+// AreaStyle is an area's effective style: the scene default, the style
+// named after its kind (a "water" style styles every water area), its
+// classes, then its own.
+func (s *Scene) AreaStyle(a *Area) Style {
+	st := s.Default
+	if a.Kind != "" {
+		st = st.Merge(s.Styles[a.Kind])
+	}
+	for _, c := range strings.Fields(a.Class) {
+		st = st.Merge(s.Styles[c])
+	}
+	return st.Merge(a.Style)
+}
+
 // EdgeStyle is an edge's effective style: its line's style under its own.
 func (s *Scene) EdgeStyle(e *Edge) Style {
 	st := s.Default
 	if l := s.Line(e.Line); l != nil {
-		st = s.Resolve(l.Class, l.Style)
+		st = s.LineStyle(l)
 	}
 	for _, c := range strings.Fields(e.Class) {
 		st = st.Merge(s.Styles[c])
@@ -104,11 +133,14 @@ func (s *Scene) LegendEntries() []LegendEntry {
 		for _, c := range strings.Fields(l.Class) {
 			viaLine[c] = true
 		}
-		st := s.Resolve(l.Class, l.Style)
+		st := s.LineStyle(l)
 		if es := s.LineEdges(l.ID); len(es) > 0 {
 			st = s.EdgeStyle(es[0])
 		}
-		out = append(out, LegendEntry{Text: l.Label, Style: st, Kind: "line"})
+		e := LegendEntry{Text: l.Label, Style: st, Kind: "line"}
+		if !hasEntry(out, e) {
+			out = append(out, e)
+		}
 	}
 	used := map[string]string{} // class -> kind
 	mark := func(class, kind string) {
@@ -143,6 +175,18 @@ func (s *Scene) LegendEntries() []LegendEntry {
 		out = append(out, LegendEntry{Text: st.Legend, Style: s.Default.Merge(st), Kind: used[c]})
 	}
 	return out
+}
+
+// hasEntry reports whether an entry with the same text and the same
+// stroke is listed already (several ferry routes all called "Ferry").
+func hasEntry(es []LegendEntry, e LegendEntry) bool {
+	for _, o := range es {
+		if o.Text == e.Text && o.Kind == e.Kind && o.Style.Stroke == e.Style.Stroke &&
+			o.Style.StrokeWidth == e.Style.StrokeWidth && fmt.Sprint(o.Style.Dash) == fmt.Sprint(e.Style.Dash) {
+			return true
+		}
+	}
+	return false
 }
 
 // Compass is a side or corner: "n", "ne", … "nw", "c" for centre, ""

@@ -1,0 +1,265 @@
+# A synthetic, Lisbon-like map for InqWire's tests. The coordinates are
+# rough and partly invented: it is a test, not a map.
+
+[map]
+title = "Lisbon-like test map"
+width = 900
+height = 700
+margin = 30
+expand = { centre = "Rossio", factor = 3, radius = 5 }
+font = { size = 9 }
+legend = { title = "Lines", corner = "sw" }
+assert = [
+  "legend",
+  "water:Rio Tejo",
+  "water:Mar da Palha",
+  "water:Baía do Seixal",
+  "area:Barreiro peninsula",
+  "exists:Trafaria",
+  "exists:Porto Brandão",
+]
+
+[style.trial]
+colour = "#0a8f6a"
+width = 1.5
+dash = [2, 3]
+legend = "Trial boat"
+
+# Lisbon
+[station.rossio]
+name = "Rossio"
+at = [-9.141, 38.714]
+[station.cais-do-sodre]
+name = "Cais do Sodré"
+at = [-9.145, 38.706]
+[station.terreiro-do-paco]
+name = "Terreiro do Paço"
+at = [-9.136, 38.708]
+[station.santa-apolonia]
+name = "Santa Apolónia"
+at = [-9.122, 38.714]
+[station.roma-areeiro]
+name = "Roma-Areeiro"
+at = [-9.134, 38.744]
+[station.entrecampos]
+name = "Entrecampos"
+at = [-9.148, 38.744]
+[station.sete-rios]
+name = "Sete Rios"
+at = [-9.167, 38.740]
+[station.campolide]
+name = "Campolide"
+at = [-9.173, 38.733]
+[station.benfica]
+name = "Benfica"
+at = [-9.200, 38.748]
+[station.amadora]
+name = "Amadora"
+at = [-9.230, 38.758]
+[station.queluz]
+name = "Queluz-Belas"
+at = [-9.255, 38.756]
+[station.cacem]
+name = "Agualva-Cacém"
+at = [-9.300, 38.768]
+[station.sintra]
+name = "Sintra"
+at = [-9.385, 38.799]
+[station.oriente]
+name = "Oriente"
+at = [-9.099, 38.768]
+[station.sacavem]
+name = "Sacavém"
+at = [-9.104, 38.792]
+[station.povoa]
+name = "Póvoa"
+at = [-9.064, 38.861]
+[station.alverca]
+name = "Alverca"
+at = [-9.024, 38.892]
+[station.vila-franca]
+name = "Vila Franca de Xira"
+at = [-8.987, 38.955]
+[station.azambuja]
+name = "Azambuja"
+at = [-8.869, 39.069]
+label = { prefer = ["e", "ne"] }
+
+# The Cascais line
+[station.alcantara]
+name = "Alcântara-Mar"
+at = [-9.173, 38.703]
+[station.belem]
+name = "Belém"
+at = [-9.200, 38.697]
+[station.alges]
+name = "Algés"
+at = [-9.231, 38.700]
+[station.oeiras]
+name = "Oeiras"
+at = [-9.311, 38.687]
+[station.carcavelos]
+name = "Carcavelos"
+at = [-9.336, 38.679]
+[station.cascais]
+name = "Cascais"
+at = [-9.420, 38.700]
+
+# South bank
+[station.cacilhas]
+name = "Cacilhas"
+at = [-9.148, 38.687]
+modes = ["ferry", "tram"]
+label = { prefer = ["e", "se"], sublabel = "ferry · MTS only" }
+assert = ["only:mts,ferry"]
+[station.almada]
+name = "Almada"
+at = [-9.158, 38.679]
+[station.pragal]
+at = [-9.177, 38.665]
+[station.pragal-mts]
+at = [-9.174, 38.667]
+[station.laranjeiro]
+name = "Laranjeiro"
+at = [-9.157, 38.651]
+[station.corroios]
+at = [-9.149, 38.630]
+[station.corroios-mts]
+at = [-9.146, 38.632]
+[station.fogueteiro]
+name = "Fogueteiro"
+at = [-9.118, 38.608]
+[station.coina]
+name = "Coina"
+at = [-9.055, 38.581]
+[station.pinhal-novo]
+name = "Pinhal Novo"
+at = [-8.913, 38.630]
+[station.palmela]
+name = "Palmela"
+at = [-8.902, 38.567]
+[station.setubal]
+name = "Setúbal"
+at = [-8.888, 38.523]
+[station.barreiro]
+name = "Barreiro"
+at = [-9.072, 38.664]
+[station.lavradio]
+name = "Lavradio"
+at = [-9.051, 38.667]
+[station.moita]
+name = "Moita"
+at = [-8.990, 38.651]
+[station.seixal]
+name = "Seixal"
+at = [-9.098, 38.637]
+[station.trafaria]
+name = "Trafaria"
+at = [-9.236, 38.672]
+[station.porto-brandao]
+name = "Porto Brandão"
+at = [-9.208, 38.676]
+
+[line.sintra]
+name = "Sintra – Alverca"
+colour = "#1b9e3a"
+stations = ["sintra", "cacem", "queluz", "amadora", "benfica", "sete-rios", "entrecampos",
+            "roma-areeiro", "oriente", "sacavem", "povoa", "alverca"]
+assert = ["on:Oriente", "terminus:Sintra", "terminus:Alverca"]
+
+[line.azambuja]
+name = "Azambuja"
+colour = "#e8731c"
+stations = ["santa-apolonia", "oriente", "sacavem", "povoa", "alverca", "vila-franca", "azambuja"]
+assert = ["terminus:Azambuja"]
+
+[line.rossio]
+name = "Rossio – Benfica"
+colour = "#7fbf3f"
+stations = ["rossio", "campolide", "benfica"]
+
+[line.cascais]
+name = "Cascais"
+colour = "#2f6db5"
+stations = ["cais-do-sodre", "alcantara", "belem", "alges", "oeiras", "carcavelos", "cascais"]
+
+[line.fertagus]
+name = "Fertagus"
+colour = "#8e0045"
+stations = ["roma-areeiro", "entrecampos", "sete-rios", "campolide", "pragal", "corroios",
+            "fogueteiro", "coina", "pinhal-novo", "palmela", "setubal"]
+assert = ["not-via:Rossio", "not-via:Cais do Sodré", "terminus:Roma-Areeiro",
+          "terminus:Setúbal", "on:Pragal"]
+
+[line.sado]
+name = "Sado"
+colour = "#c9a100"
+stations = ["barreiro", "lavradio", "moita", "pinhal-novo", "palmela", "setubal"]
+assert = ["terminus:Barreiro", "on:Pinhal Novo"]
+
+[line.mts]
+name = "MTS"
+mode = "tram"
+colour = "#d4145a"
+stations = ["cacilhas", "almada", "pragal-mts", "laranjeiro", "corroios-mts"]
+
+[ferry.cacilhas]
+name = "Ferry"
+stations = ["cais-do-sodre", "cacilhas"]
+[ferry.barreiro]
+name = "Ferry"
+stations = ["terreiro-do-paco", "barreiro"]
+[ferry.seixal]
+name = "Ferry"
+stations = ["cais-do-sodre", "seixal"]
+[ferry.trafaria]
+name = "Ferry"
+stations = ["belem", "porto-brandao", "trafaria"]
+[ferry.alges]
+name = "Algés boat: weekday trial"
+style = "trial"
+stations = ["porto-brandao", "trafaria", "alges"]
+assert = ["on:Algés"]
+
+[hub.pragal]
+name = "Pragal"
+stations = ["pragal", "pragal-mts"]
+sublabel = "Fertagus · MTS"
+assert = ["connects"]
+
+[hub.corroios]
+name = "Corroios"
+stations = ["corroios", "corroios-mts"]
+
+[water.tejo]
+name = "Rio Tejo"
+at = [-9.205, 38.686]
+ring = [
+  [-9.60, 38.85], [-9.49, 38.80], [-9.48, 38.74], [-9.43, 38.693], [-9.36, 38.674],
+  [-9.32, 38.679], [-9.26, 38.689], [-9.23, 38.694], [-9.20, 38.691], [-9.17, 38.697],
+  [-9.146, 38.701], [-9.13, 38.704], [-9.115, 38.709], [-9.10, 38.73], [-9.091, 38.755],
+  [-9.094, 38.785], [-9.07, 38.83], [-9.035, 38.875], [-9.00, 38.93], [-8.975, 38.948],
+  [-8.95, 38.94], [-8.94, 38.86], [-8.93, 38.78], [-8.96, 38.72], [-8.99, 38.70],
+  [-9.03, 38.69], [-9.05, 38.678], [-9.065, 38.674], [-9.08, 38.670], [-9.086, 38.658],
+  [-9.072, 38.638], [-9.062, 38.622], [-9.075, 38.620], [-9.092, 38.645], [-9.100, 38.632],
+  [-9.115, 38.628], [-9.122, 38.645], [-9.132, 38.662], [-9.14, 38.680], [-9.150, 38.683],
+  [-9.17, 38.683], [-9.19, 38.679], [-9.21, 38.672], [-9.235, 38.667], [-9.26, 38.655],
+  [-9.25, 38.62], [-9.23, 38.55], [-9.20, 38.46], [-9.60, 38.46],
+]
+
+[water.tejo.feature.mar-da-palha]
+name = "Mar da Palha"
+at = [-9.02, 38.76]
+
+[water.tejo.feature.baia-do-seixal]
+name = "Baía do Seixal"
+at = [-9.112, 38.640]
+
+[water.tejo.feature.atlantic]
+name = "Atlantic Ocean"
+at = [-9.45, 38.58]
+
+[water.tejo.feature.barreiro-peninsula]
+name = "Barreiro peninsula"
+kind = "land"
+at = [-9.06, 38.655]

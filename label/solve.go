@@ -3,6 +3,7 @@ package label
 import (
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/scene"
@@ -25,6 +26,8 @@ type Weights struct {
 	Hint         float64 // per font size away from a hinted offset
 	Consistency  float64 // neighbouring labels on different sides, per 180°
 	Ambiguity    float64 // a node label nearer to another node than its own
+	Wrap         float64 // a label broken over two lines
+	AreaOff      float64 // an area name, per fraction of it off its area (or, for land, on water)
 }
 
 // DefaultWeights are tuned on the crowded map fixture.
@@ -32,6 +35,7 @@ var DefaultWeights = Weights{
 	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
 	Distance: 1.5, Preference: 0.4, Hint: 1, Consistency: 1.5, Ambiguity: 30,
+	Wrap: 1.2, AreaOff: 40,
 }
 
 // Options tune Solve.
@@ -65,6 +69,15 @@ type cand struct {
 	dir    scene.Compass
 	static float64 // cost that does not depend on other movable labels
 	hard   string  // first hard collision with a fixed thing, "" none
+	wrap   int     // index into the item's variants: 0 the text as written
+}
+
+// variant is one way to set a label's text: as written, or broken over
+// two lines.
+type variant struct {
+	wrap               string // "" for the text as written
+	size               geom.Point
+	ascent, lineHeight float64
 }
 
 type item struct {
@@ -74,13 +87,15 @@ type item struct {
 	near  []int // items whose candidates can touch ours
 	nbrs  []int // items whose side should agree with ours
 	reach geom.Rect
-	area  float64
+	area  float64 // of the label as written
 	fs    float64 // font size, the unit of distance
+	vars  []variant
 	free  int     // candidates free of fixed obstacles
 }
 
 type solver struct {
 	s      *scene.Scene
+	m      text.Measurer
 	w      Weights
 	gap    float64
 	items  []*item
@@ -109,7 +124,10 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 			LayoutLegend(s, m) // outside the drawing, once labels are placed
 		}
 	}()
-	sv := &solver{s: s, w: DefaultWeights, gap: opt.Gap}
+	if m == nil {
+		m = text.Rough{}
+	}
+	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap}
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
 	}
@@ -142,7 +160,10 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	res.Score = sv.total()
 	for _, it := range sv.items {
 		c := it.cands[it.cur]
-		it.ref.Label.Box, it.ref.Label.Dir, it.ref.Label.Placed = c.box, c.dir, true
+		l := it.ref.Label
+		l.Box, l.Dir, l.Placed = c.box, c.dir, true
+		v := it.vars[c.wrap]
+		l.Wrap, l.Size, l.Ascent, l.LineHeight = v.wrap, v.size, v.ascent, v.lineHeight
 	}
 	for i, it := range sv.items {
 		if why := sv.blame(i); why != "" {
@@ -178,9 +199,19 @@ func (sv *solver) setup() {
 			}
 			continue
 		}
+		r.Label.Wrap = ""
 		it := &item{ref: r, fs: FontOf(r.Style).Size}
 		it.area = math.Max(r.Label.Size.X*r.Label.Size.Y, 1)
-		it.cands = sv.candidates(r)
+		it.vars = sv.variants(r)
+		for vi := range it.vars {
+			for _, c := range sv.candidates(r, it.vars[vi].size) {
+				c.wrap = vi
+				if vi > 0 {
+					c.static += sv.w.Wrap
+				}
+				it.cands = append(it.cands, c)
+			}
+		}
 		if len(it.cands) == 0 {
 			continue
 		}
@@ -233,60 +264,130 @@ var nodePreference = map[scene.Compass]float64{
 	scene.E: 0, scene.NE: 1, scene.SE: 1.5, scene.W: 2, scene.NW: 2.5, scene.SW: 3, scene.N: 3.5, scene.S: 4,
 }
 
-func (sv *solver) candidates(r scene.LabelRef) []cand {
+// variants are the ways to set a label: as written and, for a name
+// beside a station or a hub or an area name of two words or more on one
+// line, broken over two lines where the lines come out most even.
+func (sv *solver) variants(r scene.LabelRef) []variant {
 	l := r.Label
-	w, h := l.Size.X, l.Size.Y
+	out := []variant{{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight}}
+	if !r.Kind.Beside() && r.Kind != scene.AreaName {
+		return out
+	}
+	lines := l.Lines()
+	first := lines[0]
+	words := strings.Fields(first)
+	if len(words) < 2 {
+		return out
+	}
+	f := FontOf(r.Style)
+	best, bestW := "", math.Inf(1)
+	for i := 1; i < len(words); i++ {
+		a, b := strings.Join(words[:i], " "), strings.Join(words[i:], " ")
+		w := math.Max(sv.m.Measure(a, f).Width, sv.m.Measure(b, f).Width)
+		if w < bestW-1e-9 {
+			best, bestW = a+"\n"+b, w
+		}
+	}
+	wrapped := strings.Join(append([]string{best}, lines[1:]...), "\n")
+	m := text.MeasureLines(sv.m, strings.Split(wrapped, "\n"), f)
+	if m.Width >= l.Size.X-0.5 {
+		return out
+	}
+	return append(out, variant{wrap: wrapped, size: geom.Pt(m.Width, m.Height), ascent: m.Ascent, lineHeight: m.LineHeight})
+}
+
+// sideOrder is the preference rank of each compass side for a label
+// beside a box: the hint's Prefer list, else Dir first, else the
+// cartographic order.
+func sideOrder(h scene.LabelHint) map[scene.Compass]float64 {
+	out := map[scene.Compass]float64{}
+	if len(h.Prefer) > 0 {
+		rank := 0.0
+		if h.Dir != "" && h.Dir != scene.C {
+			out[h.Dir] = 0
+			rank = 1
+		}
+		for _, d := range h.Prefer {
+			if _, ok := out[d]; !ok {
+				out[d] = rank
+				rank++
+			}
+		}
+		for _, d := range scene.Compass8 {
+			if _, ok := out[d]; !ok {
+				out[d] = rank + 2 + nodePreference[d]
+			}
+		}
+		return out
+	}
+	for d, p := range nodePreference {
+		out[d] = p
+		if h.Dir != "" && h.Dir != scene.C {
+			if d == h.Dir {
+				out[d] = 0
+			} else {
+				out[d] += 2
+			}
+		}
+	}
+	return out
+}
+
+// around makes the compass candidates on three rings around box a.
+func (sv *solver) around(a geom.Rect, w, h float64, pref map[scene.Compass]float64) []cand {
+	var out []cand
+	for ring, g := range []float64{sv.gap, sv.gap + 0.6*h, sv.gap + 1.4*h} {
+		for _, d := range scene.Compass8 {
+			dx, dy := d.Vector()
+			gg := g
+			if dx != 0 && dy != 0 {
+				gg = g * 0.71
+			}
+			var x, y float64
+			switch dx {
+			case 1:
+				x = a.Max.X + gg
+			case -1:
+				x = a.Min.X - gg - w
+			default:
+				x = a.Center().X - w/2
+			}
+			switch dy {
+			case 1:
+				y = a.Max.Y + gg
+			case -1:
+				y = a.Min.Y - gg - h
+			default:
+				y = a.Center().Y - h/2
+			}
+			c := cand{box: geom.R(x, y, w, h), dir: d}
+			c.static = pref[d]*sv.w.Preference + float64(ring)*(g-sv.gap)/math.Max(h, 1)*sv.w.Distance
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
+	l := r.Label
+	w, h := size.X, size.Y
 	if w <= 0 || h <= 0 {
 		return nil
 	}
 	var out []cand
 	switch r.Kind {
-	case scene.NodeOutside:
-		if !r.Node.Positioned {
+	case scene.NodeOutside, scene.GroupOutside:
+		a := r.AnchorBox()
+		if a.Empty() || (r.Node != nil && !r.Node.Positioned) {
 			return nil
 		}
-		a := r.Node.Bounds()
-		for ring, g := range []float64{sv.gap, sv.gap + 0.6*h, sv.gap + 1.4*h} {
-			for _, d := range scene.Compass8 {
-				dx, dy := d.Vector()
-				gg := g
-				if dx != 0 && dy != 0 {
-					gg = g * 0.71
-				}
-				var x, y float64
-				switch dx {
-				case 1:
-					x = a.Max.X + gg
-				case -1:
-					x = a.Min.X - gg - w
-				default:
-					x = a.Center().X - w/2
-				}
-				switch dy {
-				case 1:
-					y = a.Max.Y + gg
-				case -1:
-					y = a.Min.Y - gg - h
-				default:
-					y = a.Center().Y - h/2
-				}
-				pref := nodePreference[d]
-				if l.Hint.Dir != "" && l.Hint.Dir != scene.C {
-					if d == l.Hint.Dir {
-						pref = 0
-					} else {
-						pref += 2
-					}
-				}
-				c := cand{box: geom.R(x, y, w, h), dir: d}
-				c.static = pref*sv.w.Preference + float64(ring)*(g-sv.gap)/math.Max(h, 1)*sv.w.Distance
-				out = append(out, c)
-			}
-		}
+		out = sv.around(a, w, h, sideOrder(l.Hint))
 		if l.Hint.HasOffset {
 			c := geom.Centered(a.Center().Add(l.Hint.Offset), w, h)
 			out = append(out, cand{box: c, dir: dirOf(a.Center(), c.Center())})
 		}
+	case scene.AreaName:
+		out = sv.areaCandidates(r.Area, w, h)
 	case scene.EdgeMiddle, scene.EdgeHead, scene.EdgeTail:
 		p := sv.s.EdgePath(r.Edge)
 		if len(p) < 2 {
@@ -317,10 +418,10 @@ func (sv *solver) candidates(r scene.LabelRef) []cand {
 			out = append(out, cand{box: geom.Centered(l.Hint.Offset, w, h), dir: scene.C})
 		}
 	}
-	if l.Hint.HasOffset {
+	if l.Hint.HasOffset && r.Kind != scene.AreaName {
 		var target geom.Point
-		if r.Kind == scene.NodeOutside {
-			target = r.Node.Bounds().Center().Add(l.Hint.Offset)
+		if r.Kind.Beside() {
+			target = r.AnchorBox().Center().Add(l.Hint.Offset)
 		} else {
 			target = l.Hint.Offset
 		}
@@ -330,6 +431,78 @@ func (sv *solver) candidates(r scene.LabelRef) []cand {
 		}
 	}
 	return out
+}
+
+// areaCandidates places an area's name: around its anchor when it has
+// one (centred on it first, then the compass points), else at points
+// inside the area where the whole name fits, the most central first.
+func (sv *solver) areaCandidates(a *scene.Area, w, h float64) []cand {
+	l := a.Label
+	if a.Anchor != nil {
+		at := *a.Anchor
+		if l.Hint.HasOffset {
+			at = at.Add(l.Hint.Offset)
+		}
+		out := []cand{{box: geom.Centered(at, w, h), dir: scene.C}}
+		for _, c := range sv.around(geom.Rect{Min: at, Max: at}, w, h, sideOrder(l.Hint)) {
+			c.static += sv.w.Preference
+			out = append(out, c)
+		}
+		return out
+	}
+	b := a.Bounds()
+	if b.Empty() {
+		return nil
+	}
+	if l.Hint.HasOffset {
+		return []cand{{box: geom.Centered(b.Center().Add(l.Hint.Offset), w, h), dir: scene.C}}
+	}
+	type spot struct {
+		box  geom.Rect
+		room float64
+	}
+	var spots []spot
+	step := math.Max(h, math.Min(b.W(), b.H())/24)
+	for y := b.Min.Y + h/2; y <= b.Max.Y-h/2; y += step {
+		for x := b.Min.X + w/2; x <= b.Max.X-w/2; x += step {
+			box := geom.Centered(geom.Pt(x, y), w, h)
+			if areaCover(a, box, 5) < 0.97 {
+				continue
+			}
+			// Room: how much of a box twice the size is still the area.
+			spots = append(spots, spot{box, areaCover(a, box.Inset(-h), 5)})
+		}
+	}
+	sort.SliceStable(spots, func(i, j int) bool { return spots[i].room > spots[j].room })
+	if len(spots) > 40 {
+		spots = spots[:40]
+	}
+	var out []cand
+	for i, sp := range spots {
+		out = append(out, cand{box: sp.box, dir: scene.C, static: float64(i) * 0.02 * sv.w.Preference})
+	}
+	if len(out) == 0 {
+		out = append(out, cand{box: geom.Centered(b.Center(), w, h), dir: scene.C})
+	}
+	return out
+}
+
+// areaCover is the fraction of r inside the area (even–odd over its
+// rings), sampled on an n×n grid.
+func areaCover(a *scene.Area, r geom.Rect, n int) float64 {
+	if len(a.Rings) == 0 || r.Overlap(a.Bounds()) == 0 {
+		return 0
+	}
+	in := 0
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			p := geom.Pt(r.Min.X+r.W()*(float64(i)+0.5)/float64(n), r.Min.Y+r.H()*(float64(j)+0.5)/float64(n))
+			if a.Contains(p) {
+				in++
+			}
+		}
+	}
+	return float64(in) / float64(n*n)
 }
 
 // dirOf is the compass side of b as seen from a.
@@ -347,12 +520,25 @@ func dirOf(a, b geom.Point) scene.Compass {
 // edges, fixed labels, areas and the canvas.
 func (sv *solver) scoreStatic(it *item, c *cand) {
 	b := c.box
+	area := math.Max(b.Area(), 1)
+	r := it.ref
 	own := -1.0
-	if it.ref.Kind == scene.NodeOutside {
-		own = b.DistToPoint(it.ref.Node.Pos)
+	members := map[*scene.Node]bool{}
+	switch r.Kind {
+	case scene.NodeOutside:
+		own = b.DistToPoint(r.Node.Pos)
+		members[r.Node] = true
+	case scene.GroupOutside:
+		own = math.Inf(1)
+		for _, m := range r.Group.Members {
+			if n := sv.s.Node(m); n != nil && n.Positioned {
+				members[n] = true
+				own = math.Min(own, b.DistToPoint(n.Pos))
+			}
+		}
 	}
 	for _, n := range sv.nodes {
-		if own >= 0 && n != it.ref.Node && b.DistToPoint(n.Pos) <= own {
+		if own >= 0 && !members[n] && b.DistToPoint(n.Pos) <= own {
 			// A reader would take the label for n's: it must be nearer
 			// its own node's centre than any other node's.
 			c.static += sv.w.Ambiguity
@@ -361,16 +547,28 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			}
 		}
 		if ov := n.Bounds().Overlap(b); ov > 0 {
-			f := ov / it.area
+			f := ov / area
 			c.static += f * sv.w.NodeOverlap
 			if c.hard == "" && f > 0.02 {
 				c.hard = "node " + n.ID
 			}
 		}
 	}
+	for _, g := range sv.s.Groups {
+		if g.Kind != "hub" || g.Bounds.Empty() {
+			continue
+		}
+		if ov := g.Bounds.Overlap(b); ov > 0 {
+			f := ov / area
+			c.static += f * sv.w.NodeOverlap
+			if c.hard == "" && f > 0.02 {
+				c.hard = "hub " + g.ID
+			}
+		}
+	}
 	for _, f := range sv.fixedL {
 		if ov := f.Label.Box.Overlap(b); ov > 0 {
-			fr := ov / math.Min(it.area, math.Max(f.Label.Box.Area(), 1))
+			fr := ov / math.Min(area, math.Max(f.Label.Box.Area(), 1))
 			c.static += fr * sv.w.LabelOverlap
 			if c.hard == "" && fr > 0.02 {
 				c.hard = "label " + f.Name()
@@ -379,7 +577,7 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 	}
 	if lb := sv.s.Legend.Box; !lb.Empty() {
 		if ov := lb.Overlap(b); ov > 0 {
-			c.static += ov / it.area * sv.w.LabelOverlap
+			c.static += ov / area * sv.w.LabelOverlap
 			if c.hard == "" {
 				c.hard = "the legend"
 			}
@@ -394,26 +592,34 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			c.static += sv.w.EdgeCross + l/h*sv.w.EdgeLength
 		}
 	}
+	home := homeArea(sv.s, r)
 	for _, a := range sv.s.Areas {
+		if a == home || (r.Kind == scene.AreaName && a == r.Area) {
+			continue
+		}
 		cost := a.LabelCost
 		if cost == 0 {
 			cost = sv.w.Area
 		}
-		cover := 0.0
-		for _, ring := range a.Rings {
-			cover += ring.CoverOf(b, 4)
+		c.static += math.Min(areaCover(a, b, 4), 1) * cost
+	}
+	if home != nil {
+		cover := areaCover(home, b, 5)
+		wrong := 1 - cover // a name off its own area
+		if r.Area.Kind != home.Kind {
+			wrong = cover // a land feature named on the water around it
 		}
-		c.static += math.Min(cover, 1) * cost
+		c.static += wrong * sv.w.AreaOff
 	}
 	if !sv.canvas.Empty() {
 		if out := sv.canvas.OutsideArea(b); out > 0.01 {
 			if sv.fixed {
-				c.static += out / it.area * sv.w.Canvas
+				c.static += out / area * sv.w.Canvas
 				if c.hard == "" {
 					c.hard = "the canvas edge"
 				}
 			} else {
-				c.static += out / it.area * sv.w.CanvasSoft
+				c.static += out / area * sv.w.CanvasSoft
 			}
 		}
 	}
@@ -424,7 +630,7 @@ func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 	a, b := sv.items[i], sv.items[j]
 	cost := 0.0
 	if ov := a.cands[ci].box.Overlap(b.cands[cj].box); ov > 0 {
-		cost += ov / math.Min(a.area, b.area) * sv.w.LabelOverlap
+		cost += ov / math.Max(math.Min(a.cands[ci].box.Area(), b.cands[cj].box.Area()), 1) * sv.w.LabelOverlap
 	}
 	return cost
 }
@@ -588,7 +794,7 @@ func (sv *solver) hardConflict(i int) string {
 	}
 	for _, j := range it.near {
 		b := sv.items[j]
-		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Min(it.area, b.area) > 0.02 {
+		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Max(math.Min(c.box.Area(), b.cands[b.cur].box.Area()), 1) > 0.02 {
 			return "label " + b.ref.Name()
 		}
 	}
@@ -607,11 +813,29 @@ func (sv *solver) blame(i int) string {
 	}
 	for _, j := range it.near {
 		b := sv.items[j]
-		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Min(it.area, b.area) > 0.02 {
+		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Max(math.Min(c.box.Area(), b.cands[b.cur].box.Area()), 1) > 0.02 {
 			if b.cands[b.cur].hard == "" && (b.free > it.free || (b.free == it.free && j < i)) {
 				return "label " + b.ref.Name()
 			}
 		}
 	}
 	return ""
+}
+
+// homeArea is the area an area name belongs on (or, for a land feature
+// named by part of the water, beside): the area itself when it has
+// rings, else the area it is a part of. Nil for other labels.
+func homeArea(s *scene.Scene, r scene.LabelRef) *scene.Area {
+	if r.Kind != scene.AreaName {
+		return nil
+	}
+	if len(r.Area.Rings) > 0 {
+		return r.Area
+	}
+	if r.Area.Part != "" {
+		if p := s.Area(r.Area.Part); p != nil && len(p.Rings) > 0 {
+			return p
+		}
+	}
+	return nil
 }

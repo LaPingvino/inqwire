@@ -1,0 +1,36 @@
+// Package metro lays out maps: it projects geographic positions onto the
+// page, enlarges a crowded centre as the London Underground map does, and
+// draws the lines schematically (segments at multiples of 45°, the
+// stations' relative order and the network's topology kept), with
+// coastlines simplified but still recognisable. Pinned stations keep
+// their positions. Everything here is deterministic.
+package metro
+
+import "github.com/LaPingvino/inqwire/scene"
+
+// Options tune Layout.
+type Options struct {
+	// Schematic draws lines at multiples of 45°; false keeps the
+	// projected geography (straight lines from stop to stop).
+	Schematic bool
+	// Expand enlarges the centre; nil for none.
+	Expand *Expand
+	// Grid is the spacing of the schematic grid in points; 0 chooses one
+	// from the station density.
+	Grid float64
+	// Margin is kept free around the stations, in points; default 24.
+	Margin float64
+	// Simplify is the coastline tolerance in points; 0 for a third of the
+	// grid.
+	Simplify float64
+}
+
+// Expand is a TfL-style enlarged centre: within Radius of the centre
+// distances grow by Factor; beyond it everything moves out by the same
+// amount, so order and direction from the centre are kept.
+type Expand struct {
+	Centre string        // a station ID or name
+	At     *scene.GeoPos // or a position
+	Factor float64       // > 1 enlarges
+	Radius float64       // kilometres
+}

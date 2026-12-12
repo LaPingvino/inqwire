@@ -1,0 +1,414 @@
+package metro
+
+import (
+	"math"
+	"sort"
+
+	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// Routing: every link gets a polyline between its two stations. In the
+// schematic layout a link already at a multiple of 45° is straight; any
+// other gets one corner, joining a diagonal and a horizontal or vertical
+// piece, with the corner on the side that turns the lines least (and,
+// when that ties, diagonal first). Ferries go straight.
+// Lines sharing a link are drawn side by side, in an order carried over
+// from the links before, and stations widen to cover them all.
+
+// lineGap is the space between parallel lines, in points.
+const lineGap = 1.0
+
+// cornerRadius rounds the corners of routes, in points.
+const cornerRadius = 6.0
+
+func (l *layout) route(res *Result) {
+	for k, lk := range l.links {
+		a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
+		switch {
+		case lk.ferry || !l.opt.Schematic || octilinear(b.Sub(a)):
+			lk.route = []geom.Point{a, b}
+		default:
+			lk.route = l.bestCorner(k)
+		}
+	}
+	slots := l.bundle()
+	l.sizeStations(slots)
+	for _, lk := range l.links {
+		for _, e := range lk.edges {
+			pts := l.edgePoints(lk, e, slots)
+			e.Route = toBezier(pts, cornerRadius)
+			e.HeadEnd, e.TailEnd = nil, nil
+		}
+	}
+	_ = res
+}
+
+// corners are the two one-corner routes from a to b: diagonal first, or
+// straight first.
+func corners(a, b geom.Point) [2]geom.Point {
+	d := b.Sub(a)
+	ax, ay := math.Abs(d.X), math.Abs(d.Y)
+	m := math.Min(ax, ay)
+	sx, sy := sign(d.X), sign(d.Y)
+	diag := a.Add(geom.Pt(sx*m, sy*m))
+	var straight geom.Point
+	if ax > ay {
+		straight = a.Add(geom.Pt(sx*(ax-ay), 0))
+	} else {
+		straight = a.Add(geom.Pt(0, sy*(ay-ax)))
+	}
+	return [2]geom.Point{diag, straight}
+}
+
+func sign(f float64) float64 {
+	switch {
+	case f > 0:
+		return 1
+	case f < 0:
+		return -1
+	}
+	return 0
+}
+
+// bestCorner picks the corner for link k: the lines over it should turn
+// as little as possible at both ends, given the directions of their
+// neighbouring links; the route should not pass another station; a tie
+// goes to the diagonal-first corner.
+func (l *layout) bestCorner(k int) []geom.Point {
+	lk := l.links[k]
+	a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
+	cs := corners(a, b)
+	best, bestCost := 0, math.Inf(1)
+	for i, c := range cs {
+		cost := 0.0
+		for _, ln := range lk.lines {
+			if prev, ok := l.neighbourDir(ln, lk.a, lk.b); ok {
+				// prev points from lk.a away from this link; the route
+				// leaves a towards c.
+				cost += math.Pi - angleBetween(prev, c.Sub(a))
+			}
+			if next, ok := l.neighbourDir(ln, lk.b, lk.a); ok {
+				cost += math.Pi - angleBetween(next, c.Sub(b))
+			}
+		}
+		for v, vt := range l.verts {
+			if v == lk.a || v == lk.b {
+				continue
+			}
+			if geom.SegmentDist(a, c, vt.pos) < l.grid*0.35 || geom.SegmentDist(c, b, vt.pos) < l.grid*0.35 {
+				cost += 10
+			}
+		}
+		if cost < bestCost-1e-9 {
+			best, bestCost = i, cost
+		}
+	}
+	return []geom.Point{a, cs[best], b}
+}
+
+// neighbourDir is the direction from vert at to the line's stop next to
+// it on the side away from other (the line's adjacent link at at); ok is
+// false at a terminus.
+func (l *layout) neighbourDir(ln *scene.Line, at, other int) (geom.Point, bool) {
+	var vs []int
+	for _, st := range ln.Stops {
+		v, ok := l.vertOf[st]
+		if ok && (len(vs) == 0 || vs[len(vs)-1] != v) {
+			vs = append(vs, v)
+		}
+	}
+	for i := range vs {
+		if vs[i] != at {
+			continue
+		}
+		for _, j := range []int{i - 1, i + 1} {
+			if j < 0 || j >= len(vs) || vs[j] == other {
+				continue
+			}
+			o := vs[j]
+			// Use the neighbour link's route when it has one already.
+			if k, ok := l.linkOf[[2]int{min(at, o), max(at, o)}]; ok && len(l.links[k].route) >= 2 {
+				r := l.links[k].route
+				if l.links[k].a == at {
+					return r[1].Sub(r[0]), true
+				}
+				return r[len(r)-2].Sub(r[len(r)-1]), true
+			}
+			return l.verts[o].pos.Sub(l.verts[at].pos), true
+		}
+	}
+	return geom.Point{}, false
+}
+
+// slot is a line's sideways offset on a link, in points, measured along
+// the left normal of the link's route from a to b.
+type slotKey struct {
+	link int
+	line *scene.Line
+}
+
+// bundle orders the lines on every link with more than one and gives
+// each an offset. Links are visited outwards from the busiest one; a
+// link takes the order its lines have where they arrive from a link
+// already done (by where they lie across this link), else the order of
+// the lines in the file.
+func (l *layout) bundle() map[slotKey]float64 {
+	slots := map[slotKey]float64{}
+	lineIndex := map[*scene.Line]int{}
+	for i, ln := range l.s.Lines {
+		lineIndex[ln] = i
+	}
+	order := make([]int, len(l.links))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(i, j int) bool { return len(l.links[order[i]].lines) > len(l.links[order[j]].lines) })
+	done := map[int]bool{}
+	// end is a line's drawn point at vert v on a link that is done.
+	end := func(ln *scene.Line, v, except int) (geom.Point, bool) {
+		for k, lk := range l.links {
+			if k == except || !done[k] || (lk.a != v && lk.b != v) {
+				continue
+			}
+			off, ok := slots[slotKey{k, ln}]
+			if !ok {
+				continue
+			}
+			r := lk.route
+			var p, q geom.Point
+			if lk.a == v {
+				p, q = r[0], r[1]
+			} else {
+				p, q = r[len(r)-1], r[len(r)-2]
+				off = -off // seen from v the left normal flips
+			}
+			return p.Add(leftNormal(q.Sub(p)).Scale(off)), true
+		}
+		return geom.Point{}, false
+	}
+	for _, k := range order {
+		lk := l.links[k]
+		lines := append([]*scene.Line(nil), lk.lines...)
+		key := map[*scene.Line]float64{}
+		r := lk.route
+		nA := leftNormal(r[1].Sub(r[0]))
+		nB := leftNormal(r[len(r)-1].Sub(r[len(r)-2]))
+		for _, ln := range lines {
+			key[ln] = float64(lineIndex[ln]) * 1e-6
+			if p, ok := end(ln, lk.a, k); ok {
+				q := p.Sub(r[0])
+				key[ln] += q.X*nA.X + q.Y*nA.Y
+			} else if p, ok := end(ln, lk.b, k); ok {
+				q := p.Sub(r[len(r)-1])
+				key[ln] += q.X*nB.X + q.Y*nB.Y
+			}
+		}
+		sort.SliceStable(lines, func(i, j int) bool { return key[lines[i]] < key[lines[j]] })
+		widths := make([]float64, len(lines))
+		total := 0.0
+		for i, ln := range lines {
+			widths[i] = l.lineWidth(ln)
+			total += widths[i]
+		}
+		total += lineGap * float64(len(lines)-1)
+		x := -total / 2
+		for i, ln := range lines {
+			slots[slotKey{k, ln}] = x + widths[i]/2
+			x += widths[i] + lineGap
+		}
+		done[k] = true
+	}
+	return slots
+}
+
+func (l *layout) lineWidth(ln *scene.Line) float64 {
+	w := l.s.LineStyle(ln).StrokeWidth
+	if w <= 0 {
+		w = 1
+	}
+	return w
+}
+
+// leftNormal is the unit normal to the left of d (y down: left of east
+// is north).
+func leftNormal(d geom.Point) geom.Point {
+	n := d.Len()
+	if n == 0 {
+		return geom.Point{}
+	}
+	return geom.Pt(d.Y/n, -d.X/n)
+}
+
+// sizeStations makes each station wide enough to cover the lines drawn
+// side by side through it.
+func (l *layout) sizeStations(slots map[slotKey]float64) {
+	reach := make([]float64, len(l.verts))
+	for k, lk := range l.links {
+		if lk.ferry {
+			continue
+		}
+		for _, ln := range lk.lines {
+			r := math.Abs(slots[slotKey{k, ln}]) + l.lineWidth(ln)/2
+			reach[lk.a] = math.Max(reach[lk.a], r)
+			reach[lk.b] = math.Max(reach[lk.b], r)
+		}
+	}
+	for v, vt := range l.verts {
+		if vt.hub != nil {
+			continue
+		}
+		nd := vt.nodes[0]
+		d := math.Max(nd.Size.X, 2*reach[v]+3)
+		if len(l.linesAt(v)) > 1 {
+			d = math.Max(d, nd.Size.X+2)
+		}
+		nd.Size = geom.Pt(d, d)
+	}
+}
+
+// linesAt lists the non-ferry lines with a link at v.
+func (l *layout) linesAt(v int) []*scene.Line {
+	var out []*scene.Line
+	seen := map[*scene.Line]bool{}
+	for _, lk := range l.links {
+		if lk.a != v && lk.b != v {
+			continue
+		}
+		for _, ln := range lk.lines {
+			if !seen[ln] && ln.Mode != "ferry" {
+				seen[ln] = true
+				out = append(out, ln)
+			}
+		}
+	}
+	return out
+}
+
+// edgePoints is an edge's drawn polyline: its link's route, offset to
+// its line's slot, oriented From to To, with ends moved onto hub
+// members.
+func (l *layout) edgePoints(lk *link, e *scene.Edge, slots map[slotKey]float64) []geom.Point {
+	k := l.linkOf[[2]int{lk.a, lk.b}]
+	off := 0.0
+	if ln := l.s.Line(e.Line); ln != nil && len(lk.lines) > 1 {
+		off = slots[slotKey{k, ln}]
+	}
+	pts := offsetPolyline(lk.route, off)
+	if l.vertOf[e.From] != lk.a {
+		for i, j := 0, len(pts)-1; i < j; i, j = i+1, j-1 {
+			pts[i], pts[j] = pts[j], pts[i]
+		}
+	}
+	if from := l.s.Node(e.From); from != nil && l.verts[l.vertOf[e.From]].hub != nil {
+		pts = attach(pts, from.Pos)
+	}
+	if to := l.s.Node(e.To); to != nil && l.verts[l.vertOf[e.To]].hub != nil {
+		reverse(pts)
+		pts = attach(pts, to.Pos)
+		reverse(pts)
+	}
+	return pts
+}
+
+func reverse(p []geom.Point) {
+	for i, j := 0, len(p)-1; i < j; i, j = i+1, j-1 {
+		p[i], p[j] = p[j], p[i]
+	}
+}
+
+// offsetPolyline shifts a polyline sideways by off along its left
+// normal, mitring the corners.
+func offsetPolyline(p []geom.Point, off float64) []geom.Point {
+	out := make([]geom.Point, len(p))
+	if off == 0 || len(p) < 2 {
+		copy(out, p)
+		return out
+	}
+	for i := range p {
+		switch i {
+		case 0:
+			out[i] = p[0].Add(leftNormal(p[1].Sub(p[0])).Scale(off))
+		case len(p) - 1:
+			out[i] = p[i].Add(leftNormal(p[i].Sub(p[i-1])).Scale(off))
+		default:
+			n1 := leftNormal(p[i].Sub(p[i-1]))
+			n2 := leftNormal(p[i+1].Sub(p[i]))
+			m := n1.Add(n2)
+			cos := (m.X*n1.X + m.Y*n1.Y) / math.Max(m.Len(), 1e-9)
+			if m.Len() < 1e-9 || cos < 0.2 {
+				out[i] = p[i].Add(n1.Scale(off))
+				continue
+			}
+			out[i] = p[i].Add(m.Scale(off / m.Len() / cos))
+		}
+	}
+	return out
+}
+
+// attach moves the start of a polyline onto q: the first piece shifts
+// sideways to pass through q (its corner mitred against the next piece);
+// a single straight piece gets a short corner near q instead.
+func attach(p []geom.Point, q geom.Point) []geom.Point {
+	if len(p) < 2 || p[0].Dist(q) < 0.25 {
+		return p
+	}
+	d := p[1].Sub(p[0])
+	if len(p) == 2 {
+		// q, then along the original direction until a 45° piece can
+		// rejoin the route's end.
+		return []geom.Point{q, p[1]}
+	}
+	// Shift piece 0 so it passes through q, keep its direction.
+	n := leftNormal(d)
+	shift := (q.X-p[0].X)*n.X + (q.Y-p[0].Y)*n.Y
+	a1 := p[1].Add(n.Scale(shift))
+	// Intersect the shifted line with the next piece.
+	if x, ok := intersect(q, q.Add(d), p[1], p[2]); ok {
+		a1 = x
+	}
+	out := append([]geom.Point{q, a1}, p[2:]...)
+	return out
+}
+
+// intersect is where the lines ab and cd meet.
+func intersect(a, b, c, d geom.Point) (geom.Point, bool) {
+	r, s := b.Sub(a), d.Sub(c)
+	den := r.X*s.Y - r.Y*s.X
+	if math.Abs(den) < 1e-9 {
+		return geom.Point{}, false
+	}
+	t := ((c.X-a.X)*s.Y - (c.Y-a.Y)*s.X) / den
+	return a.Add(r.Scale(t)), true
+}
+
+// toBezier turns a polyline into cubic Bézier control points: straight
+// pieces as degenerate cubics, each corner rounded with radius r (less
+// where the pieces are short).
+func toBezier(p []geom.Point, r float64) geom.Bezier {
+	if len(p) < 2 {
+		return nil
+	}
+	line := func(out geom.Bezier, a, b geom.Point) geom.Bezier {
+		return append(out, a.Add(b.Sub(a).Scale(1.0/3)), a.Add(b.Sub(a).Scale(2.0/3)), b)
+	}
+	out := geom.Bezier{p[0]}
+	cur := p[0]
+	for i := 1; i < len(p)-1; i++ {
+		in, outd := p[i].Sub(p[i-1]), p[i+1].Sub(p[i])
+		rr := math.Min(r, math.Min(in.Len(), outd.Len())/2)
+		if rr < 0.5 || angleBetween(in, outd) < 1e-3 {
+			out = line(out, cur, p[i])
+			cur = p[i]
+			continue
+		}
+		a := p[i].Sub(in.Scale(rr / in.Len()))
+		b := p[i].Add(outd.Scale(rr / outd.Len()))
+		out = line(out, cur, a)
+		// A cubic through the corner's tangent points: controls part way to
+		// the corner (0.55 for a quarter circle).
+		out = append(out, a.Add(p[i].Sub(a).Scale(0.55)), b.Add(p[i].Sub(b).Scale(0.55)), b)
+		cur = b
+	}
+	return line(out, cur, p[len(p)-1])
+}

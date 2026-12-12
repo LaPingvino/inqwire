@@ -10,6 +10,10 @@ import (
 type Label struct {
 	Text string // lines separated by "\n"
 	Hint LabelHint
+	// Wrap is the text as drawn when the solver broke it over more lines
+	// than Text has (a long name on two lines); "" draws Text. Size,
+	// Ascent and LineHeight describe the drawn text.
+	Wrap string
 
 	// Set by measurement (label.Measure): the text block's size, the
 	// first line's ascent and the distance between baselines.
@@ -26,11 +30,23 @@ type Label struct {
 // Lines splits the text into lines.
 func (l *Label) Lines() []string { return strings.Split(l.Text, "\n") }
 
+// DrawLines are the lines as drawn: Wrap's when the solver broke the
+// text, else Text's.
+func (l *Label) DrawLines() []string {
+	if l.Wrap != "" {
+		return strings.Split(l.Wrap, "\n")
+	}
+	return l.Lines()
+}
+
 // LabelHint is what the source says about where a label should go. Hints
 // guide the solver; they never pin a label (hand-placed offsets become
 // hints, not fixed positions).
 type LabelHint struct {
 	Dir Compass // preferred side of the anchor
+	// Prefer, when set, is the order of sides to try, best first; it
+	// replaces the solver's own order (Dir, if also set, goes first).
+	Prefer []Compass
 	// Offset is a preferred position of the label centre relative to the
 	// anchor centre (Graphviz's lp/xlp, a hand-placed offset).
 	Offset    geom.Point
@@ -48,13 +64,18 @@ const (
 	EdgeHead                     // near the To end; placed by the solver
 	EdgeTail                     // near the From end; placed by the solver
 	GroupTitle                   // inside the top of its group box; fixed
-	AreaName                     // inside its area; fixed at the area's centre for now
+	AreaName                     // inside its area, or near its anchor; placed by the solver
+	GroupOutside                 // beside a hub capsule; placed by the solver
 )
 
 // Movable reports whether the solver places labels of this kind.
 func (k LabelKind) Movable() bool {
-	return k == NodeOutside || k == EdgeMiddle || k == EdgeHead || k == EdgeTail
+	return k != NodeInside && k != GroupTitle
 }
+
+// Beside reports whether the label sits beside a box (a node or a hub
+// capsule) and so is placed like a station name.
+func (k LabelKind) Beside() bool { return k == NodeOutside || k == GroupOutside }
 
 // LabelRef is a label with what it belongs to.
 type LabelRef struct {
@@ -125,11 +146,27 @@ func (s *Scene) Labels() []LabelRef {
 	}
 	for _, g := range s.Groups {
 		if g.Visible() {
-			add(LabelRef{Label: g.Label, Kind: GroupTitle, Group: g, Style: s.Resolve(g.Class, g.Style), Layer: g.Layer})
+			k := GroupTitle
+			if g.Kind == "hub" {
+				k = GroupOutside
+			}
+			add(LabelRef{Label: g.Label, Kind: k, Group: g, Style: s.Resolve(g.Class, g.Style), Layer: g.Layer})
 		}
 	}
 	for _, a := range s.Areas {
-		add(LabelRef{Label: a.Label, Kind: AreaName, Area: a, Style: s.Resolve(a.Class, a.Style), Layer: a.Layer})
+		add(LabelRef{Label: a.Label, Kind: AreaName, Area: a, Style: s.AreaStyle(a), Layer: a.Layer})
 	}
 	return out
+}
+
+// AnchorBox is the box a label beside something is placed around: its
+// node's box, or its hub capsule's. Empty for other kinds.
+func (r LabelRef) AnchorBox() geom.Rect {
+	switch {
+	case r.Kind == NodeOutside && r.Node != nil:
+		return r.Node.Bounds()
+	case r.Kind == GroupOutside && r.Group != nil:
+		return r.Group.Bounds
+	}
+	return geom.Rect{}
 }

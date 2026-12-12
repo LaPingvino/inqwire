@@ -238,8 +238,19 @@ func (c *checker) geometry() {
 // anchorDist is the gap between a movable label and its anchor.
 func (c *checker) anchorDist(l scene.LabelRef) float64 {
 	box := l.Label.Box
-	if l.Node != nil {
+	switch l.Kind {
+	case scene.NodeOutside:
 		return l.Node.Bounds().Gap(box)
+	case scene.GroupOutside:
+		return l.Group.Bounds.Gap(box)
+	case scene.AreaName:
+		if l.Area.Anchor != nil {
+			return box.DistToPoint(*l.Area.Anchor)
+		}
+		return 0
+	}
+	if l.Edge == nil {
+		return 0
 	}
 	p := c.s.EdgePath(l.Edge)
 	if len(p) == 0 {

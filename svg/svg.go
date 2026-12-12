@@ -233,7 +233,7 @@ func areaFill(kind string) string {
 }
 
 func (r *renderer) area(a *scene.Area) {
-	st := r.s.Resolve(a.Class, a.Style)
+	st := r.s.AreaStyle(a)
 	var d strings.Builder
 	for _, ring := range a.Rings {
 		for i, p := range ring {
@@ -416,7 +416,7 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 		r.printf(` text-anchor="%s"`, anchor)
 	}
 	r.printf(` fill="%s">`, esc(or(st.FontColor, "black")))
-	lines := l.Lines()
+	lines := l.DrawLines()
 	if len(lines) == 1 {
 		r.printf("%s</text>\n", esc(lines[0]))
 		return
