@@ -100,6 +100,23 @@ func TestDrawGolden(t *testing.T) {
 	if len(s2.Nodes) != len(s.Nodes) || len(s2.Edges) != len(s.Edges) || len(s2.Groups) != len(s.Groups) || len(s2.Assertions) != 4 {
 		t.Errorf("round trip lost elements: %d/%d nodes, %d/%d edges", len(s2.Nodes), len(s.Nodes), len(s2.Edges), len(s.Edges))
 	}
+	// ... and its positions, without a new layout.
+	if !s2.Laidout() {
+		t.Fatal("laid-out DOT read back without positions")
+	}
+	for _, n := range s.Nodes {
+		if m := s2.Node(n.ID); m.Pos.Dist(n.Pos) > 0.01 || m.Size.Dist(n.Size) > 0.01 {
+			t.Errorf("node %s: %v %v read back as %v %v", n.ID, n.Pos, n.Size, m.Pos, m.Size)
+		}
+	}
+	for i, e := range s.Edges {
+		if f := s2.Edge(e.ID); f == nil || len(f.Route) != len(e.Route) || f.Route[0].Dist(e.Route[0]) > 0.01 {
+			t.Errorf("edge %d (%s) route not read back", i, e.ID)
+		}
+	}
+	if g, g2 := s.Group("cluster_front"), s2.Group("cluster_front"); g2.Bounds.Min.Dist(g.Bounds.Min) > 0.01 {
+		t.Errorf("cluster box %v read back as %v", g.Bounds, g2.Bounds)
+	}
 }
 
 func TestFailingAssertion(t *testing.T) {
@@ -116,6 +133,45 @@ func TestFailingAssertion(t *testing.T) {
 	}
 	if found == 0 {
 		t.Errorf("exists:zz should fail: %v", d.Problems)
+	}
+}
+
+// The last stop of a line is reached although Graphviz stops the route
+// short of it for the arrowhead.
+func TestOnLastStop(t *testing.T) {
+	for _, src := range []string{
+		`digraph { rankdir=LR; assert="on:m:c; on:m:a"; a -> b -> c [line=m] }`,
+		`digraph { assert="on:m:c"; a -> b -> c [line=m]; c [label="a very wide node indeed"] }`,
+	} {
+		d, err := gv.Draw(context.Background(), []byte(src), gv.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range d.Problems {
+			if p.Severity == check.Error {
+				t.Errorf("%s: %v", src, p)
+			}
+		}
+	}
+}
+
+// Ordinary graphs (head and tail labels, xlabels on boxes, records with
+// ports, self-loops, parallel labelled edges) draw without errors.
+func TestOrdinaryGraphsHaveNoErrors(t *testing.T) {
+	for _, src := range []string{
+		`digraph { a -> b [headlabel="head", taillabel="tail\nline two"]; a -> c [headlabel="h2"]; b -> c }`,
+		`digraph { node [shape=box]; a [xlabel="extra label"]; b [xlabel="bee", label="a wide box label"]; c [xlabel="cee"]; a -> b; a -> c; b -> d; c -> d; d [xlabel="dee"] }`,
+		`digraph { r [shape=record, label="<f0> left|<f1> mid|<f2> right"]; r:f0 -> x; r:f2 -> y; x -> x [label="self"]; x -> y [label="one"]; x -> y [label="two"] }`,
+	} {
+		d, err := gv.Draw(context.Background(), []byte(src), gv.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range d.Problems {
+			if p.Severity == check.Error {
+				t.Errorf("%s: %v", src, p)
+			}
+		}
 	}
 }
 

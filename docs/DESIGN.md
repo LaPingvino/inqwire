@@ -144,8 +144,13 @@ order cannot be trusted), renders to Graphviz's `dot` format and reads `pos`, `w
 and `lp` back through cgraph. y is flipped to point down. Graphviz's `lp` becomes the edge label's
 hint; xlabels are not sent at all: the solver places them.
 
-Not yet: HTML-like labels are read as plain text; edge `xlabel` is kept in Extra only; several
-splines per edge (`concentrate`) keep the first.
+DOT that already carries a layout (a `bb` on the graph, as `inqwire render -o out.dot` writes) is
+read with its positions, routes and cluster boxes, so it can be drawn or checked without a new
+layout.
+
+Not yet: HTML-like labels are read as plain text; edge `xlabel` is kept in Extra only; a graph-level
+`label` is kept in Extra but not drawn (Graphviz still leaves room for it); several splines per edge
+(`concentrate`) keep the first.
 
 ### The label solver
 

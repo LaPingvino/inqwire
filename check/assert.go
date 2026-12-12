@@ -120,16 +120,8 @@ func (c *checker) assertions() {
 					fail("%s is not a stop of %s", a.Args[1], a.Args[0])
 					continue
 				}
-				if laid {
-					reach := false
-					for _, p := range c.paths(r.edges) {
-						if p.DistToPoint(n.Pos) <= n.Bounds().Center().Dist(n.Bounds().Max)+1 {
-							reach = true
-						}
-					}
-					if !reach {
-						fail("the drawn route of %s does not reach %s", a.Args[0], a.Args[1])
-					}
+				if laid && !c.reaches(r.edges, n) {
+					fail("the drawn route of %s does not reach %s", a.Args[0], a.Args[1])
 				}
 				continue
 			}
@@ -209,4 +201,29 @@ func (c *checker) unjoined(members []string) []string {
 		}
 	}
 	return out
+}
+
+// reaches reports whether the drawn route of the edges comes within 2 pt
+// of n's box, arrowhead tips included (Graphviz stops a route short of
+// the node to leave room for the arrowhead).
+func (c *checker) reaches(edges []*scene.Edge, n *scene.Node) bool {
+	box := n.Bounds().Inset(-2)
+	for _, e := range edges {
+		p := c.s.EdgePath(e)
+		if p.LengthIn(box) > 0 {
+			return true
+		}
+		pts := append([]geom.Point(nil), p...)
+		for _, tip := range []*geom.Point{e.HeadEnd, e.TailEnd} {
+			if tip != nil {
+				pts = append(pts, *tip)
+			}
+		}
+		for _, q := range pts {
+			if box.Contains(q) {
+				return true
+			}
+		}
+	}
+	return false
 }

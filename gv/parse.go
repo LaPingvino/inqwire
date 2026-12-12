@@ -103,7 +103,13 @@ func tokens(s string, n int) []string {
 type reader struct {
 	s *scene.Scene
 	g *cgraph.Graph
+	// laid is set when the source is Graphviz output (it has a bb): its
+	// positions are then read, in points with y up below top.
+	laid bool
+	top  float64
 }
+
+func (r *reader) flip(x, y float64) geom.Point { return geom.Pt(x, r.top-y) }
 
 // attrNames lists the attributes declared for a kind of object.
 func (r *reader) attrNames(kind int) []string {
@@ -132,6 +138,10 @@ func values(o getter, names []string) map[string]string {
 func (r *reader) read() error {
 	s := r.s
 	gattrs := values(r.g, r.attrNames(int(cgraph.GRAPH)))
+	if bb, ok := rect(gattrs["bb"]); ok {
+		r.laid, r.top = true, bb.Max.Y
+		s.Canvas = geom.R(bb.Min.X, 0, bb.W(), bb.H())
+	}
 	for k, v := range gattrs {
 		switch k {
 		case "assert":
@@ -459,7 +469,12 @@ func (r *reader) node(n *cgraph.Node, names []string) error {
 	}
 	delete(a, "width")
 	delete(a, "height")
-	if p, ok := a["pos"]; ok {
+	if p, ok := a["pos"]; ok && r.laid {
+		if x, y, ok := points(p); ok {
+			node.Pos, node.Positioned = r.flip(x, y), true
+		}
+		delete(a, "pos")
+	} else if p, ok := a["pos"]; ok {
 		if x, y, ok := points(p); ok {
 			node.Pinned = strings.HasSuffix(strings.TrimSpace(p), "!")
 			// Input positions are in inches, y up (neato's convention).
@@ -523,6 +538,9 @@ func (r *reader) edge(e *cgraph.Edge, names []string, seen map[string]int) error
 	if l, ok := a["layer"]; ok {
 		edge.Layer = l
 		delete(a, "layer")
+	}
+	if r.laid {
+		edge.Route, edge.HeadEnd, edge.TailEnd = spline(a["pos"], r.flip)
 	}
 	for _, k := range []string{"pos", "lp", "head_lp", "tail_lp", "xlp"} {
 		delete(a, k)
@@ -600,6 +618,9 @@ func (r *reader) subgraphs(g *cgraph.Graph, names []string, depth int) ([]string
 			if parent[k] != v || (k == "label" && grp.Kind == "cluster") {
 				a[k] = v
 			}
+		}
+		if b, ok := rect(a["bb"]); ok && r.laid && grp.Kind == "cluster" {
+			grp.Bounds = geom.Rect{Min: r.flip(b.Min.X, b.Max.Y), Max: r.flip(b.Max.X, b.Min.Y)}
 		}
 		if v := a["label"]; v != "" && grp.Kind == "cluster" {
 			grp.Label = &scene.Label{Text: unescape(v, map[byte]string{'G': name})}
