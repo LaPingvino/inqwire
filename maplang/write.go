@@ -160,6 +160,14 @@ func (w *writer) mapTable() {
 	if s.Name != "" {
 		w.p("title = %s\n", quote(s.Name))
 	}
+	if sub := s.Legend.Subheading; sub != "" {
+		w.p("subtitle = %s\n", quote(sub))
+	} else if sub := s.Extra["map:subtitle"]; sub != "" {
+		w.p("subtitle = %s\n", quote(sub))
+	}
+	if s.Extra["map:show_title"] == "false" {
+		w.p("show_title = false\n")
+	}
 	if s.Canvas.W() != DefaultWidth || s.Canvas.H() != DefaultHeight {
 		w.p("width = %s\nheight = %s\n", num(s.Canvas.W()), num(s.Canvas.H()))
 	}
@@ -361,7 +369,7 @@ func (w *writer) station(n *scene.Node) {
 	if len(n.Modes) > 0 {
 		w.p("modes = %s\n", strList(n.Modes))
 	}
-	if c := userClass(n.Class, "station", "interchange"); c != "" {
+	if c := userClass(n.Class, "station", "interchange", "terminus"); c != "" {
 		w.p("class = %s\n", quote(c))
 	}
 	w.style(n.Style)

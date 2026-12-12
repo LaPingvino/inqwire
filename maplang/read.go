@@ -463,6 +463,19 @@ func (r *reader) readMap(v any) ([]string, error) {
 	if s.Name, err = t.str("title", "name"); err != nil {
 		return nil, err
 	}
+	if s.Legend.Subheading, err = t.str("subtitle"); err != nil {
+		return nil, err
+	}
+	s.Legend.Heading = s.Name
+	if b, ok, err := t.boolean("show_title"); err != nil {
+		return nil, err
+	} else if ok && !b {
+		s.Legend.Heading, s.Legend.Subheading = "", ""
+		s.Extra["map:show_title"] = "false"
+		if sub, _ := t.str("subtitle"); sub != "" {
+			s.Extra["map:subtitle"] = sub
+		}
+	}
 	w, okw, err := t.num("width")
 	if err != nil {
 		return nil, err
@@ -1204,7 +1217,8 @@ func (r *reader) badges() {
 }
 
 // markInterchanges adds the class "interchange" to stations served by
-// more than one line and to hub members, so their names are bold.
+// more than one line and to hub members, so their names are bold, and
+// "terminus" to the ends of lines; hub names are set a little larger.
 func (r *reader) markInterchanges() {
 	s := r.m.Scene
 	count := map[string]int{}
@@ -1217,12 +1231,33 @@ func (r *reader) markInterchanges() {
 			}
 		}
 	}
+	end := map[string]bool{}
+	for _, l := range s.Lines {
+		if l.Mode != "ferry" && l.Context == "" && len(l.Stops) > 0 {
+			end[l.Stops[0]], end[l.Stops[len(l.Stops)-1]] = true, true
+		}
+	}
 	for _, n := range s.Nodes {
 		if count[n.ID] > 1 || r.hubOf[n.ID] != "" {
 			n.Class = strings.Replace(n.Class, "station", "station interchange", 1)
 		}
+		// A terminus stands out: a bolder, larger circle and a bold name
+		// (a hub member's hub does that already).
+		if end[n.ID] && r.hubOf[n.ID] == "" {
+			n.Class = strings.Replace(n.Class, "station", "station terminus", 1)
+			if n.Size == geom.Pt(StationSize, StationSize) {
+				n.Size = geom.Pt(TerminusSize, TerminusSize)
+			}
+		}
+	}
+	if st := s.Styles["hub"]; st.FontSize == 0 {
+		st.FontSize = s.Default.FontSize * 1.1
+		s.Styles["hub"] = st
 	}
 }
+
+// TerminusSize is a terminus's diameter in points.
+const TerminusSize = 9.0
 
 // resolveExpand checks that the expand centre names a station.
 func (r *reader) resolveExpand() error {
@@ -1253,7 +1288,8 @@ func (r *reader) resolveExpand() error {
 var Builtin = map[string]scene.Style{
 	"station":     {Fill: "white", Stroke: "#222", StrokeWidth: 1.2},
 	"interchange": {Bold: true, StrokeWidth: 1.6},
-	"hub":         {Fill: "white", Stroke: "#222", StrokeWidth: 1.6, Bold: true},
+	"terminus":    {Bold: true, StrokeWidth: 2},
+	"hub":         {Fill: "white", Stroke: "#222", StrokeWidth: 2, Bold: true},
 	"rail":        {StrokeWidth: 4},
 	"metro":       {StrokeWidth: 4},
 	"tram":        {StrokeWidth: 3},

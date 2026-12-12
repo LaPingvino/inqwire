@@ -43,6 +43,9 @@ func Bytes(s *scene.Scene, opt Options) []byte {
 type renderer struct {
 	s   *scene.Scene
 	buf bytes.Buffer
+	// halo draws text with a white outline under it (station and line
+	// names on a map, which lines, shores and water run past).
+	halo bool
 }
 
 func (r *renderer) printf(format string, a ...any) { fmt.Fprintf(&r.buf, format, a...) }
@@ -147,7 +150,10 @@ func (r *renderer) render(opt Options) {
 		}
 		for _, l := range labels {
 			if l.Layer == layer.Name && l.Label.Placed {
-				r.text(l.Label, l.Style, l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.AreaName)
+				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle
+				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName
+				r.text(l.Label, l.Style, fixed || l.Kind == scene.AreaName)
+				r.halo = false
 			}
 		}
 		if layer.Name != "" {
@@ -419,7 +425,10 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 		r.textLine(x, l.Box.Min.Y+l.SubTop, l.Sub, sf, anchor, or(st.FontColor, subColour))
 	}
 	if len(l.Badges) > 0 {
+		halo := r.halo
+		r.halo = false
 		r.badges(l, f, anchor, x)
+		r.halo = halo
 	}
 }
 
@@ -471,6 +480,9 @@ func (r *renderer) textLine(x, y float64, s string, f text.Font, anchor, color s
 	if anchor != "start" {
 		r.printf(` text-anchor="%s"`, anchor)
 	}
+	if r.halo {
+		r.printf(` stroke="white" stroke-width="%s" stroke-linejoin="round" paint-order="stroke"`, num(0.28*f.Size))
+	}
 	r.printf(` fill="%s">%s</text>`+"\n", esc(color), esc(s))
 }
 
@@ -487,20 +499,36 @@ func (r *renderer) legend() {
 		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()))
 	y := b.Min.Y + label.LegendPad
 	ascent := 0.77 * f.Size
-	if s.Legend.Title != "" {
+	if t := s.Legend.Heading; t != "" {
+		hf := label.HeadingFont(s)
+		r.textLine(b.Min.X+label.LegendPad, y+0.8*hf.Size, t, hf, "start", "#111")
+		y += hf.Size * 1.25
+	}
+	if t := s.Legend.Subheading; t != "" {
+		sf := label.SubheadingFont(s)
+		r.textLine(b.Min.X+label.LegendPad, y+0.85*sf.Size, t, sf, "start", subColour)
+		y += sf.Size * 1.35
+	}
+	entries := s.LegendEntries()
+	if !s.Legend.Show {
+		entries = nil
+	}
+	if (s.Legend.Heading != "" || s.Legend.Subheading != "") && len(entries) > 0 {
+		y += 0.5 * label.FontOf(s.Default).Size
+	}
+	if s.Legend.Title != "" && len(entries) > 0 {
 		r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="bold">%s</text>`+"\n",
 			num(b.Min.X+label.LegendPad), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size), esc(s.Legend.Title))
 		y += row
 	}
-	for _, e := range s.LegendEntries() {
+	for _, e := range entries {
 		x := b.Min.X + label.LegendPad
 		mid := y + row/2
 		if e.Kind == "line" {
 			r.printf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(x), num(mid), num(x+label.LegendSwatch), num(mid))
+			// The width the map draws the line with (1 when unset, as
+			// paint has it), so legend and map match.
 			st := e.Style
-			if st.StrokeWidth == 0 {
-				st.StrokeWidth = 2
-			}
 			r.paint(scene.Style{Stroke: st.Stroke, StrokeWidth: st.StrokeWidth, Dash: st.Dash}, "black", "none", 1)
 		} else {
 			r.printf(`<rect x="%s" y="%s" width="%s" height="%s"`, num(x), num(mid-row*0.3), num(label.LegendSwatch), num(row*0.6))

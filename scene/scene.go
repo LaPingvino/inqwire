@@ -231,8 +231,12 @@ type Layer struct {
 // Legend says whether and where the legend is drawn. Its entries are
 // generated from the styles and lines in use (see LegendEntries).
 type Legend struct {
-	Show   bool
-	Title  string
+	Show  bool
+	Title string
+	// Heading and Subheading are the map's title and subtitle, drawn at
+	// the top of the legend box (or alone in its corner when the legend
+	// is off).
+	Heading, Subheading string
 	Corner Compass // NE, NW, SE or SW; default SE
 	// Box is where the legend is drawn, set by label.Solve.
 	Box geom.Rect

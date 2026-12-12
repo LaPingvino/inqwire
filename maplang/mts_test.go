@@ -9,6 +9,7 @@ import (
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/maplang"
+	"github.com/LaPingvino/inqwire/svg"
 )
 
 // The MTS map (testdata/mts.toml) is a real map: Muĉjo's, from the first
@@ -183,5 +184,37 @@ func TestMTSLegendAndBadge(t *testing.T) {
 	}
 	if _, err := maplang.Read([]byte("[line.x]\nstations = [\"a\", \"b\"]\ncontext = \"loop\"\n")); err == nil || !strings.Contains(err.Error(), "line.x.context") {
 		t.Errorf("a bad context value: %v", err)
+	}
+}
+
+// The map's title and subtitle head the legend box; the legend draws
+// every line as wide as the map does; termini and hubs stand out.
+func TestMTSStyle(t *testing.T) {
+	d := drawMTSWith(t, "title = \"MTS light metro\"\n", "title = \"MTS light metro\"\nsubtitle = \"Almada and Seixal\"\n")
+	if d.Scene.Legend.Heading != "MTS light metro" || d.Scene.Legend.Subheading != "Almada and Seixal" {
+		t.Errorf("heading %q, subheading %q", d.Scene.Legend.Heading, d.Scene.Legend.Subheading)
+	}
+	out := string(svg.Bytes(d.Scene, svg.Options{}))
+	for _, want := range []string{">MTS light metro</text>", ">Almada and Seixal</text>"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the SVG lacks %q", want)
+		}
+	}
+	for _, e := range d.Scene.LegendEntries() {
+		for _, l := range d.Scene.Lines {
+			if l.Label == e.Text && len(d.Scene.LineEdges(l.ID)) > 0 {
+				if w := d.Scene.EdgeStyle(d.Scene.LineEdges(l.ID)[0]).StrokeWidth; w != e.Style.StrokeWidth {
+					t.Errorf("%s: %v pt on the map, %v in the legend", l.ID, w, e.Style.StrokeWidth)
+				}
+			}
+		}
+	}
+	for _, id := range []string{"cacilhas", "universidade"} {
+		if n := d.Scene.Node(id); !strings.Contains(n.Class, "terminus") || n.Size.X <= d.Scene.Node("fomega").Size.X {
+			t.Errorf("%s should be drawn as a terminus: class %q, size %v", id, n.Class, n.Size)
+		}
+	}
+	if !strings.Contains(out, `paint-order="stroke"`) {
+		t.Error("station names should have a halo")
 	}
 }

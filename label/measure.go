@@ -187,6 +187,38 @@ func LegendFont(s *scene.Scene) text.Font {
 	return f
 }
 
+// HeadingFont is the font of the map's title in the legend box: the
+// default font, larger and bold.
+func HeadingFont(s *scene.Scene) text.Font {
+	f := FontOf(s.Default)
+	f.Size *= 1.6
+	f.Bold = true
+	return f
+}
+
+// SubheadingFont is the font of the map's subtitle.
+func SubheadingFont(s *scene.Scene) text.Font {
+	f := FontOf(s.Default)
+	f.Bold = false
+	return f
+}
+
+// HeadingHeight is the height the title and subtitle take at the top of
+// the legend box, with the space under them when rows follow.
+func HeadingHeight(s *scene.Scene, rows bool) float64 {
+	h := 0.0
+	if s.Legend.Heading != "" {
+		h += HeadingFont(s).Size * 1.25
+	}
+	if s.Legend.Subheading != "" {
+		h += SubheadingFont(s).Size * 1.35
+	}
+	if h > 0 && rows {
+		h += 0.5 * FontOf(s.Default).Size
+	}
+	return h
+}
+
 // LayoutLegend sets s.Legend.Box. On a fixed canvas the legend goes
 // inside the chosen corner; otherwise below or above the drawing, at the
 // chosen side, so it never covers anything. It does nothing when the
@@ -194,7 +226,10 @@ func LegendFont(s *scene.Scene) text.Font {
 func LayoutLegend(s *scene.Scene, m text.Measurer) {
 	s.Legend.Box = geom.Rect{}
 	entries := s.LegendEntries()
-	if !s.Legend.Show || len(entries) == 0 {
+	if !s.Legend.Show {
+		entries = nil
+	}
+	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" {
 		return
 	}
 	if m == nil {
@@ -204,11 +239,17 @@ func LayoutLegend(s *scene.Scene, m text.Measurer) {
 	row := f.Size * text.LineGap * 1.15
 	w := 0.0
 	for _, e := range entries {
-		w = max(w, m.Measure(e.Text, f).Width)
+		w = max(w, m.Measure(e.Text, f).Width+LegendSwatch+LegendGap)
 	}
-	w += LegendSwatch + LegendGap
 	h := float64(len(entries)) * row
-	if s.Legend.Title != "" {
+	if s.Legend.Heading != "" {
+		w = max(w, m.Measure(s.Legend.Heading, HeadingFont(s)).Width)
+	}
+	if s.Legend.Subheading != "" {
+		w = max(w, m.Measure(s.Legend.Subheading, SubheadingFont(s)).Width)
+	}
+	h += HeadingHeight(s, len(entries) > 0)
+	if s.Legend.Title != "" && len(entries) > 0 {
 		tf := f
 		tf.Bold = true
 		w = max(w, m.Measure(s.Legend.Title, tf).Width)
