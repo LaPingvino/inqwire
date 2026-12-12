@@ -314,6 +314,17 @@ func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
 	if len(kept) < 3 {
 		return ring
 	}
+	// orient is the ring's winding: +1 counter-clockwise, -1 clockwise
+	// (in the plane's own axes), so "inside" is well defined.
+	area := 0.0
+	for i := range ring {
+		p, q := ring[i], ring[(i+1)%n]
+		area += p.X*q.Y - q.X*p.Y
+	}
+	orient := 1.0
+	if area < 0 {
+		orient = -1
+	}
 	var out []geom.Point
 	for k, i := range kept {
 		j := n
@@ -335,18 +346,25 @@ func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
 		}
 		cs := corners(a, b)
 		order := [2]int{0, 1}
+		// The two corners lie symmetric about a–b, so a choice by
+		// distance can tie; ties must not fall to rounding (arm64's fused
+		// multiply-add rounds differently), so they go to a fixed rule.
+		const eps = 1e-6
+		inside := func(k int) bool { // corner k on the ring's inner side
+			d := b.Sub(a)
+			e := cs[k].Sub(a)
+			return (d.X*e.Y-d.Y*e.X)*orient > 0
+		}
 		if m > 0 {
 			c = c.Scale(1 / float64(m))
-			if cs[1].Dist(c) < cs[0].Dist(c) {
+			d0, d1 := cs[0].Dist(c), cs[1].Dist(c)
+			if d1 < d0-eps || (d1 <= d0+eps && inside(1) && !inside(0)) {
 				order = [2]int{1, 0}
 			}
-		} else {
-			// No points between: the corner on the outer side of the ring
-			// would bulge; take the one nearer the ring's straight piece.
-			mid := a.Add(b).Scale(0.5)
-			if cs[1].Dist(mid) < cs[0].Dist(mid) {
-				order = [2]int{1, 0}
-			}
+		} else if inside(1) && !inside(0) {
+			// No points between: the corner inside the ring, so the area
+			// is cut back rather than bulged out over what's beside it.
+			order = [2]int{1, 0}
 		}
 		// A corner whose triangle holds a keep point would move the shore
 		// across it: try the other, else stay straight.
