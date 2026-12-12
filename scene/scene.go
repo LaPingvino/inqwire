@@ -1,0 +1,412 @@
+// Package scene is InqWire's format-neutral diagram model. Every reader
+// (DOT now; the map language, draw.io, Mermaid and Visio later) fills a
+// Scene, every layout engine writes positions into it, the label solver
+// writes label boxes into it, and every writer (SVG, DOT, …) reads from
+// it. Nothing here knows about a file format: what a format carries that
+// the model has no field for is kept in each element's Extra, keyed
+// "format:name", so a round trip loses nothing.
+//
+// Coordinates are points (1/72 inch), y grows downwards, as in SVG.
+package scene
+
+import (
+	"math"
+	"sort"
+	"strings"
+
+	"github.com/LaPingvino/inqwire/geom"
+)
+
+// Scene is one diagram or map.
+type Scene struct {
+	Name     string
+	Directed bool // edges point from From to To
+	Strict   bool // DOT "strict": no multi-edges
+
+	// Canvas is the drawing area. When CanvasFixed is false it is only the
+	// layout's bounding box and the SVG grows to fit everything; when true
+	// (a map page, a fixed picture size) anything past it is clipped and
+	// the checks say so.
+	Canvas      geom.Rect
+	CanvasFixed bool
+
+	Nodes  []*Node
+	Edges  []*Edge
+	Lines  []*Line
+	Groups []*Group
+	Areas  []*Area
+	Layers []Layer // drawing order, bottom first; "" is the implicit first layer
+
+	// Styles are named styles that elements refer to by Class. A style
+	// with Legend text appears in the legend when something uses it.
+	Styles map[string]Style
+	// Default applies under every class and inline style.
+	Default Style
+
+	Legend     Legend
+	Assertions []Assertion
+	Extra      Props
+}
+
+// New returns an empty scene.
+func New(name string) *Scene {
+	return &Scene{Name: name, Styles: map[string]Style{}, Extra: Props{}}
+}
+
+// Node is a box, station, shape or point.
+type Node struct {
+	ID     string
+	Shape  Shape
+	Label  *Label // drawn inside the shape (centred); nil for none
+	XLabel *Label // drawn outside the shape, placed by the label solver
+	Class  string
+	Style  Style
+	Layer  string
+
+	// Pos is the centre, Size the width and height of the shape.
+	// Positioned says Pos is meaningful (set by a layout or by the source).
+	Pos        geom.Point
+	Size       geom.Point
+	Positioned bool
+	// Pinned nodes keep the position they came with ("fixed positions"
+	// from the user, Visio or draw.io); layouts must not move them.
+	Pinned bool
+	// Geo is a geographic position for maps (input to a map layout, not a
+	// drawing position).
+	Geo *GeoPos
+
+	Ports []Port
+	Extra Props
+}
+
+// GeoPos is a WGS84 position.
+type GeoPos struct{ Lat, Lon float64 }
+
+// Bounds is the node's box.
+func (n *Node) Bounds() geom.Rect { return geom.Centered(n.Pos, n.Size.X, n.Size.Y) }
+
+// Port is a named attachment point on a node. Side is the compass side
+// ("" centre); At, when Set, is a position relative to the node box
+// (0,0 top-left .. 1,1 bottom-right), as Visio connection points have.
+type Port struct {
+	Name  string
+	Side  Compass
+	At    geom.Point
+	AtSet bool
+}
+
+// Edge joins two nodes.
+type Edge struct {
+	ID       string
+	From, To string // node IDs
+	// FromPort and ToPort name a port, optionally with a compass side
+	// ("p1", "p1:n", "s").
+	FromPort, ToPort string
+	// Line is the ID of the Line this edge is a piece of ("" none).
+	Line string
+
+	Label     *Label // along the middle of the route
+	HeadLabel *Label // near the To end
+	TailLabel *Label // near the From end
+
+	Class string
+	Style Style
+	Layer string
+
+	// Route is the drawn path as cubic Bézier control points (start + 3
+	// per segment); empty until laid out, then drawn as a straight line.
+	Route geom.Bezier
+	// HeadEnd and TailEnd, when set, are the tips of the arrowheads where
+	// the route stops short of the node to leave room for them (as
+	// Graphviz does). Unset, an arrowhead ends at the route's end.
+	HeadEnd, TailEnd *geom.Point
+	Extra            Props
+}
+
+// Line is a named route over several nodes: a metro or bus line, a flow,
+// a corridor. Its geometry is the route of its edges, so "node on line"
+// and "line not via node" mean the same for a DOT edge chain and a map.
+type Line struct {
+	ID    string
+	Label string // legend text; "" keeps it out of the legend
+	Class string
+	Style Style
+	Stops []string // node IDs in order
+	Extra Props
+}
+
+// Group gathers nodes: a cluster, swimlane, hub capsule or region.
+type Group struct {
+	ID      string
+	Kind    string // "cluster", "subgraph" (invisible), "lane", "hub", "region"
+	Label   *Label
+	Members []string // node IDs directly in this group
+	Groups  []string // IDs of groups nested directly inside
+	Class   string
+	Style   Style
+	Layer   string
+	// Bounds is the drawn box, once laid out.
+	Bounds geom.Rect
+	Extra  Props
+}
+
+// Visible reports whether the group is drawn.
+func (g *Group) Visible() bool { return g.Kind != "subgraph" }
+
+// Area is a filled region: water, land, a park.
+type Area struct {
+	ID    string
+	Name  string
+	Kind  string // "water", "land", …; free text, styles key on it
+	Rings []geom.Polygon
+	Label *Label
+	Class string
+	Style Style
+	Layer string
+	// LabelCost is how much a label covering this area costs the solver,
+	// per unit of covered fraction; 0 means the solver's default.
+	// Negative values attract labels (a water name on water).
+	LabelCost float64
+	Extra     Props
+}
+
+// Bounds is the bounding box of all rings.
+func (a *Area) Bounds() geom.Rect {
+	var r geom.Rect
+	for _, ring := range a.Rings {
+		r = r.Union(ring.Bounds())
+	}
+	return r
+}
+
+// Contains reports whether p is inside the area (even–odd over all rings).
+func (a *Area) Contains(p geom.Point) bool {
+	in := false
+	for _, ring := range a.Rings {
+		if ring.Contains(p) {
+			in = !in
+		}
+	}
+	return in
+}
+
+// Layer is one drawing layer.
+type Layer struct {
+	Name   string
+	Hidden bool
+}
+
+// Legend says whether and where the legend is drawn. Its entries are
+// generated from the styles and lines in use (see LegendEntries).
+type Legend struct {
+	Show   bool
+	Title  string
+	Corner Compass // NE, NW, SE or SW; default SE
+	// Box is where the legend is drawn, set by label.Solve.
+	Box geom.Rect
+}
+
+// Assertion is a claim written in the source and checked whenever the
+// scene is drawn: "on:red:Rossio", "not-via:red:Rossio", "exists:Cacilhas",
+// "connects:hub_baixa". Kind is the part before the first colon.
+type Assertion struct {
+	Kind   string
+	Args   []string
+	Source string // the text as written
+}
+
+// ParseAssertion splits "kind:arg:arg" into an Assertion. Spaces around
+// parts are trimmed.
+func ParseAssertion(s string) Assertion {
+	s = strings.TrimSpace(s)
+	parts := strings.Split(s, ":")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return Assertion{Kind: parts[0], Args: parts[1:], Source: s}
+}
+
+// ParseAssertions reads a list separated by semicolons or newlines.
+func ParseAssertions(s string) []Assertion {
+	var out []Assertion
+	for _, part := range strings.FieldsFunc(s, func(r rune) bool { return r == ';' || r == '\n' }) {
+		if strings.TrimSpace(part) != "" {
+			out = append(out, ParseAssertion(part))
+		}
+	}
+	return out
+}
+
+// Props keeps what a format says that the model has no field for, keyed
+// "format:name" (e.g. "dot:penwidth"), so writers can give it back.
+type Props map[string]string
+
+// Keys returns the keys in sorted order.
+func (p Props) Keys() []string {
+	keys := make([]string, 0, len(p))
+	for k := range p {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// Node returns the node with the given ID, or nil.
+func (s *Scene) Node(id string) *Node {
+	for _, n := range s.Nodes {
+		if n.ID == id {
+			return n
+		}
+	}
+	return nil
+}
+
+// Edge returns the edge with the given ID, or nil.
+func (s *Scene) Edge(id string) *Edge {
+	for _, e := range s.Edges {
+		if e.ID == id {
+			return e
+		}
+	}
+	return nil
+}
+
+// Line returns the line with the given ID, or nil.
+func (s *Scene) Line(id string) *Line {
+	for _, l := range s.Lines {
+		if l.ID == id {
+			return l
+		}
+	}
+	return nil
+}
+
+// Group returns the group with the given ID, or nil.
+func (s *Scene) Group(id string) *Group {
+	for _, g := range s.Groups {
+		if g.ID == id {
+			return g
+		}
+	}
+	return nil
+}
+
+// Area returns the area with the given ID or name, or nil.
+func (s *Scene) Area(id string) *Area {
+	for _, a := range s.Areas {
+		if a.ID == id || a.Name == id {
+			return a
+		}
+	}
+	return nil
+}
+
+// AllMembers returns the node IDs in g and in every group nested in it,
+// without duplicates, in first-seen order.
+func (s *Scene) AllMembers(g *Group) []string {
+	seen := map[string]bool{}
+	var out []string
+	var walk func(g *Group, depth int)
+	walk = func(g *Group, depth int) {
+		if depth > len(s.Groups) {
+			return // a cycle in bad input
+		}
+		for _, m := range g.Members {
+			if !seen[m] {
+				seen[m] = true
+				out = append(out, m)
+			}
+		}
+		for _, id := range g.Groups {
+			if c := s.Group(id); c != nil {
+				walk(c, depth+1)
+			}
+		}
+	}
+	walk(g, 0)
+	return out
+}
+
+// LineEdges returns the edges of a line, in scene order.
+func (s *Scene) LineEdges(id string) []*Edge {
+	var out []*Edge
+	for _, e := range s.Edges {
+		if e.Line == id {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// EdgePath is the edge's drawn path as a polyline: its flattened Route,
+// or, when it has none, a straight line between the node centres cut
+// back to where it leaves each node's box.
+func (s *Scene) EdgePath(e *Edge) geom.Polyline {
+	if len(e.Route) > 0 {
+		return e.Route.Flatten(8)
+	}
+	a, b := s.Node(e.From), s.Node(e.To)
+	if a == nil || b == nil || !a.Positioned || !b.Positioned {
+		return nil
+	}
+	return geom.Polyline{exitPoint(a, b.Pos), exitPoint(b, a.Pos)}
+}
+
+// exitPoint is where the line from n's centre towards q leaves n's box.
+func exitPoint(n *Node, q geom.Point) geom.Point {
+	d := q.Sub(n.Pos)
+	if d.Len() == 0 {
+		return n.Pos
+	}
+	t := math.Inf(1)
+	if d.X != 0 {
+		t = math.Min(t, n.Size.X/2/math.Abs(d.X))
+	}
+	if d.Y != 0 {
+		t = math.Min(t, n.Size.Y/2/math.Abs(d.Y))
+	}
+	return n.Pos.Add(d.Scale(math.Min(t, 1)))
+}
+
+// Laidout reports whether every node has a position.
+func (s *Scene) Laidout() bool {
+	for _, n := range s.Nodes {
+		if !n.Positioned {
+			return false
+		}
+	}
+	return true
+}
+
+// Bounds is the box holding every positioned node, edge route, group,
+// area and placed label.
+func (s *Scene) Bounds() geom.Rect {
+	var r geom.Rect
+	for _, n := range s.Nodes {
+		if n.Positioned {
+			r = r.Union(n.Bounds())
+		}
+	}
+	for _, e := range s.Edges {
+		if p := s.EdgePath(e); len(p) > 0 {
+			r = r.Union(p.Bounds())
+		}
+	}
+	for _, g := range s.Groups {
+		if g.Visible() && !g.Bounds.Empty() {
+			r = r.Union(g.Bounds)
+		}
+	}
+	for _, a := range s.Areas {
+		r = r.Union(a.Bounds())
+	}
+	for _, l := range s.Labels() {
+		if l.Label.Placed {
+			r = r.Union(l.Label.Box)
+		}
+	}
+	if !s.Legend.Box.Empty() {
+		r = r.Union(s.Legend.Box)
+	}
+	return r
+}

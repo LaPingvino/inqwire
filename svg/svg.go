@@ -1,0 +1,469 @@
+// Package svg writes a laid-out scene as SVG. Text stays real <text>
+// (never paths), so a consumer such as InQuire's SVG renderer can see,
+// measure and check the labels. The output is deterministic: the same
+// scene always gives the same bytes.
+package svg
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// Options tune the output.
+type Options struct {
+	Margin     float64 // around the drawing when the canvas is not fixed; default 4
+	Background string  // CSS colour of a full-size background rectangle; "" none
+}
+
+// Render writes s as an SVG document. Labels must have been measured and
+// placed (label.Solve) for text to appear where the checks saw it.
+func Render(w io.Writer, s *scene.Scene, opt Options) error {
+	r := &renderer{s: s}
+	r.render(opt)
+	_, err := w.Write(r.buf.Bytes())
+	return err
+}
+
+// Bytes is Render into a byte slice.
+func Bytes(s *scene.Scene, opt Options) []byte {
+	var b bytes.Buffer
+	_ = Render(&b, s, opt)
+	return b.Bytes()
+}
+
+type renderer struct {
+	s   *scene.Scene
+	buf bytes.Buffer
+}
+
+func (r *renderer) printf(format string, a ...any) { fmt.Fprintf(&r.buf, format, a...) }
+
+// num formats a coordinate: two decimals at most, no trailing zeros, no
+// "-0".
+func num(f float64) string {
+	f = math.Round(f*100) / 100
+	if f == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+func esc(s string) string {
+	var b strings.Builder
+	for _, c := range s {
+		switch c {
+		case '&':
+			b.WriteString("&amp;")
+		case '<':
+			b.WriteString("&lt;")
+		case '>':
+			b.WriteString("&gt;")
+		case '"':
+			b.WriteString("&quot;")
+		default:
+			b.WriteRune(c)
+		}
+	}
+	return b.String()
+}
+
+// id makes an XML-safe id from an element ID.
+func id(prefix, s string) string {
+	var b strings.Builder
+	b.WriteString(prefix)
+	for _, c := range s {
+		if c < 128 && (c == '-' || c == '_' || c == '.' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+			b.WriteRune(c)
+		} else {
+			fmt.Fprintf(&b, "_%x_", c)
+		}
+	}
+	return b.String()
+}
+
+func (r *renderer) render(opt Options) {
+	s := r.s
+	view := s.Canvas
+	if !s.CanvasFixed {
+		m := opt.Margin
+		if m <= 0 {
+			m = 4
+		}
+		view = s.Bounds().Union(s.Canvas).Inset(-m)
+	}
+	if view.Empty() {
+		view = geom.R(0, 0, 1, 1)
+	}
+	r.printf(`<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s">`+"\n",
+		num(view.W()), num(view.H()), num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
+	if s.Name != "" {
+		r.printf("<title>%s</title>\n", esc(s.Name))
+	}
+	if s.CanvasFixed {
+		r.printf(`<defs><clipPath id="canvas"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath></defs>`+"\n",
+			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
+		r.printf(`<g clip-path="url(#canvas)">` + "\n")
+	}
+	if opt.Background != "" {
+		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`+"\n",
+			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()), esc(opt.Background))
+	}
+	labels := s.Labels()
+	for _, layer := range r.layers() {
+		if layer.Hidden {
+			continue
+		}
+		if layer.Name != "" {
+			r.printf(`<g id="%s">`+"\n", id("layer-", layer.Name))
+		}
+		for _, a := range s.Areas {
+			if a.Layer == layer.Name {
+				r.area(a)
+			}
+		}
+		for _, g := range s.Groups {
+			if g.Layer == layer.Name && g.Visible() && !g.Bounds.Empty() {
+				r.group(g)
+			}
+		}
+		for _, e := range s.Edges {
+			if e.Layer == layer.Name {
+				r.edge(e)
+			}
+		}
+		for _, n := range s.Nodes {
+			if n.Layer == layer.Name && n.Positioned {
+				r.node(n)
+			}
+		}
+		for _, l := range labels {
+			if l.Layer == layer.Name && l.Label.Placed {
+				r.text(l.Label, l.Style, l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.AreaName)
+			}
+		}
+		if layer.Name != "" {
+			r.printf("</g>\n")
+		}
+	}
+	r.legend()
+	if s.CanvasFixed {
+		r.printf("</g>\n")
+	}
+	r.printf("</svg>\n")
+}
+
+// layers is the drawing order: "" first, then the declared layers, then
+// layers used but not declared, in order of first use.
+func (r *renderer) layers() []scene.Layer {
+	out := []scene.Layer{{}}
+	seen := map[string]bool{"": true}
+	for _, l := range r.s.Layers {
+		if !seen[l.Name] {
+			seen[l.Name] = true
+			out = append(out, l)
+		} else if l.Name == "" {
+			out[0].Hidden = l.Hidden
+		}
+	}
+	use := func(name string) {
+		if !seen[name] {
+			seen[name] = true
+			out = append(out, scene.Layer{Name: name})
+		}
+	}
+	for _, a := range r.s.Areas {
+		use(a.Layer)
+	}
+	for _, g := range r.s.Groups {
+		use(g.Layer)
+	}
+	for _, e := range r.s.Edges {
+		use(e.Layer)
+	}
+	for _, n := range r.s.Nodes {
+		use(n.Layer)
+	}
+	return out
+}
+
+func or(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
+}
+
+// paint writes stroke, fill and dash attributes.
+func (r *renderer) paint(st scene.Style, stroke, fill string, width float64) {
+	r.printf(` fill="%s" stroke="%s"`, esc(or(st.Fill, fill)), esc(or(st.Stroke, stroke)))
+	if st.StrokeWidth > 0 {
+		width = st.StrokeWidth
+	}
+	if width != 1 {
+		r.printf(` stroke-width="%s"`, num(width))
+	}
+	if len(st.Dash) > 0 {
+		parts := make([]string, len(st.Dash))
+		for i, d := range st.Dash {
+			parts[i] = num(d)
+		}
+		r.printf(` stroke-dasharray="%s"`, strings.Join(parts, " "))
+	}
+}
+
+// areaFill is the default fill by area kind.
+func areaFill(kind string) string {
+	switch kind {
+	case "water":
+		return "#cfe3f3"
+	case "land":
+		return "#f2efe9"
+	case "park":
+		return "#d8ecd0"
+	}
+	return "#eeeeee"
+}
+
+func (r *renderer) area(a *scene.Area) {
+	st := r.s.Resolve(a.Class, a.Style)
+	var d strings.Builder
+	for _, ring := range a.Rings {
+		for i, p := range ring {
+			if i == 0 {
+				d.WriteString("M")
+			} else {
+				d.WriteString(" L")
+			}
+			d.WriteString(num(p.X) + "," + num(p.Y))
+		}
+		if len(ring) > 0 {
+			d.WriteString(" Z ")
+		}
+	}
+	r.printf(`<path id="%s" d="%s" fill-rule="evenodd"`, id("area-", a.ID), strings.TrimSpace(d.String()))
+	r.paint(st, "none", areaFill(a.Kind), 1)
+	r.printf("/>\n")
+}
+
+func (r *renderer) group(g *scene.Group) {
+	st := r.s.Resolve(g.Class, g.Style)
+	b := g.Bounds
+	rx := ""
+	if g.Kind == "hub" {
+		rx = fmt.Sprintf(` rx="%s"`, num(math.Min(b.W(), b.H())/2))
+	}
+	r.printf(`<rect id="%s" x="%s" y="%s" width="%s" height="%s"%s`, id("group-", g.ID),
+		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()), rx)
+	r.paint(st, "black", "none", 1)
+	r.printf("/>\n")
+}
+
+func (r *renderer) edge(e *scene.Edge) {
+	path := r.s.EdgePath(e)
+	if len(path) < 2 {
+		return
+	}
+	st := r.s.EdgeStyle(e)
+	var d strings.Builder
+	if len(e.Route) >= 4 && (len(e.Route)-1)%3 == 0 {
+		fmt.Fprintf(&d, "M%s,%s", num(e.Route[0].X), num(e.Route[0].Y))
+		for i := 1; i+2 < len(e.Route); i += 3 {
+			fmt.Fprintf(&d, " C%s,%s %s,%s %s,%s", num(e.Route[i].X), num(e.Route[i].Y),
+				num(e.Route[i+1].X), num(e.Route[i+1].Y), num(e.Route[i+2].X), num(e.Route[i+2].Y))
+		}
+	} else {
+		for i, p := range path {
+			if i == 0 {
+				fmt.Fprintf(&d, "M%s,%s", num(p.X), num(p.Y))
+			} else {
+				fmt.Fprintf(&d, " L%s,%s", num(p.X), num(p.Y))
+			}
+		}
+	}
+	r.printf(`<path id="%s" d="%s"`, id("edge-", e.ID), d.String())
+	r.paint(scene.Style{Stroke: st.Stroke, StrokeWidth: st.StrokeWidth, Dash: st.Dash}, "black", "none", 1)
+	r.printf("/>\n")
+	head := st.Arrow
+	if head == "" {
+		if r.s.Directed {
+			head = "normal"
+		} else {
+			head = "none"
+		}
+	}
+	color := or(st.Stroke, "black")
+	if head != "none" {
+		end := path[len(path)-1]
+		tip := end
+		if e.HeadEnd != nil {
+			tip = *e.HeadEnd
+		}
+		r.arrow(head, path[len(path)-2], end, tip, color)
+	}
+	if st.ArrowTail != "" && st.ArrowTail != "none" {
+		tip := path[0]
+		if e.TailEnd != nil {
+			tip = *e.TailEnd
+		}
+		r.arrow(st.ArrowTail, path[1], path[0], tip, color)
+	}
+}
+
+// arrow draws an arrowhead ending at tip. When tip is beyond end (the
+// route stopped short), the head spans end..tip; otherwise it is 10pt
+// long, pointing along from→end.
+func (r *renderer) arrow(kind string, from, end, tip geom.Point, color string) {
+	dir := tip.Sub(end)
+	length := dir.Len()
+	if length < 1 {
+		dir = end.Sub(from)
+		length = 10
+		if dir.Len() == 0 {
+			return
+		}
+	}
+	u := dir.Scale(1 / dir.Len())
+	base := tip.Sub(u.Scale(length))
+	n := geom.Pt(-u.Y, u.X).Scale(length * 0.35)
+	switch kind {
+	case "dot":
+		c := tip.Sub(u.Scale(length / 2))
+		r.printf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`+"\n", num(c.X), num(c.Y), num(length/2), esc(color))
+	case "open", "vee":
+		a, b := base.Add(n), base.Sub(n)
+		r.printf(`<polyline points="%s,%s %s,%s %s,%s" fill="none" stroke="%s"/>`+"\n",
+			num(a.X), num(a.Y), num(tip.X), num(tip.Y), num(b.X), num(b.Y), esc(color))
+	default:
+		a, b := base.Add(n), base.Sub(n)
+		r.printf(`<polygon points="%s,%s %s,%s %s,%s" fill="%s" stroke="%s"/>`+"\n",
+			num(tip.X), num(tip.Y), num(a.X), num(a.Y), num(b.X), num(b.Y), esc(color), esc(color))
+	}
+}
+
+func (r *renderer) node(n *scene.Node) {
+	st := r.s.Resolve(n.Class, n.Style)
+	b := n.Bounds()
+	c := n.Pos
+	nid := id("node-", n.ID)
+	switch n.Shape {
+	case scene.Plain:
+		return
+	case scene.Ellipse:
+		r.printf(`<ellipse id="%s" cx="%s" cy="%s" rx="%s" ry="%s"`, nid, num(c.X), num(c.Y), num(b.W()/2), num(b.H()/2))
+		r.paint(st, "black", "none", 1)
+	case scene.Circle, scene.DoubleCircle:
+		rad := math.Min(b.W(), b.H()) / 2
+		if n.Shape == scene.DoubleCircle {
+			r.printf(`<circle cx="%s" cy="%s" r="%s"`, num(c.X), num(c.Y), num(rad))
+			r.paint(st, "black", "none", 1)
+			r.printf("/>\n")
+			rad -= 4
+		}
+		r.printf(`<circle id="%s" cx="%s" cy="%s" r="%s"`, nid, num(c.X), num(c.Y), num(rad))
+		r.paint(st, "black", "none", 1)
+	case scene.Point:
+		r.printf(`<circle id="%s" cx="%s" cy="%s" r="%s"`, nid, num(c.X), num(c.Y), num(math.Min(b.W(), b.H())/2))
+		r.paint(st, "black", "black", 1)
+	case scene.Diamond:
+		r.printf(`<polygon id="%s" points="%s,%s %s,%s %s,%s %s,%s"`, nid,
+			num(c.X), num(b.Min.Y), num(b.Max.X), num(c.Y), num(c.X), num(b.Max.Y), num(b.Min.X), num(c.Y))
+		r.paint(st, "black", "none", 1)
+	default:
+		rx := ""
+		switch n.Shape {
+		case scene.RoundBox:
+			rx = ` rx="6"`
+		case scene.Capsule:
+			rx = fmt.Sprintf(` rx="%s"`, num(math.Min(b.W(), b.H())/2))
+		}
+		r.printf(`<rect id="%s" x="%s" y="%s" width="%s" height="%s"%s`, nid,
+			num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()), rx)
+		r.paint(st, "black", "none", 1)
+	}
+	r.printf("/>\n")
+}
+
+// text writes a placed label. Inside labels are centred; outside labels
+// are anchored on the side facing their anchor, so a real font that is
+// a little wider or narrower than the measurement grows away from it.
+func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
+	f := label.FontOf(st)
+	anchor, x := "middle", l.Box.Center().X
+	if !centred {
+		switch l.Dir {
+		case scene.E, scene.NE, scene.SE:
+			anchor, x = "start", l.Box.Min.X
+		case scene.W, scene.NW, scene.SW:
+			anchor, x = "end", l.Box.Max.X
+		}
+	}
+	r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s"`, num(x), num(l.Box.Min.Y+l.Ascent), esc(f.Family), num(f.Size))
+	if f.Bold {
+		r.printf(` font-weight="bold"`)
+	}
+	if f.Italic {
+		r.printf(` font-style="italic"`)
+	}
+	if anchor != "start" {
+		r.printf(` text-anchor="%s"`, anchor)
+	}
+	r.printf(` fill="%s">`, esc(or(st.FontColor, "black")))
+	lines := l.Lines()
+	if len(lines) == 1 {
+		r.printf("%s</text>\n", esc(lines[0]))
+		return
+	}
+	for i, line := range lines {
+		r.printf(`<tspan x="%s" y="%s">%s</tspan>`, num(x), num(l.Box.Min.Y+l.Ascent+float64(i)*l.LineHeight), esc(line))
+	}
+	r.printf("</text>\n")
+}
+
+func (r *renderer) legend() {
+	s := r.s
+	b := s.Legend.Box
+	if b.Empty() {
+		return
+	}
+	f := label.LegendFont(s)
+	row := f.Size * 1.2 * 1.15
+	r.printf(`<g id="legend">` + "\n")
+	r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="white" stroke="#888"/>`+"\n",
+		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()))
+	y := b.Min.Y + label.LegendPad
+	ascent := 0.77 * f.Size
+	if s.Legend.Title != "" {
+		r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="bold">%s</text>`+"\n",
+			num(b.Min.X+label.LegendPad), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size), esc(s.Legend.Title))
+		y += row
+	}
+	for _, e := range s.LegendEntries() {
+		x := b.Min.X + label.LegendPad
+		mid := y + row/2
+		if e.Kind == "line" {
+			r.printf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(x), num(mid), num(x+label.LegendSwatch), num(mid))
+			st := e.Style
+			if st.StrokeWidth == 0 {
+				st.StrokeWidth = 2
+			}
+			r.paint(scene.Style{Stroke: st.Stroke, StrokeWidth: st.StrokeWidth, Dash: st.Dash}, "black", "none", 1)
+		} else {
+			r.printf(`<rect x="%s" y="%s" width="%s" height="%s"`, num(x), num(mid-row*0.3), num(label.LegendSwatch), num(row*0.6))
+			r.paint(e.Style, "black", "#dddddd", 1)
+		}
+		r.printf("/>\n")
+		r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" fill="%s">%s</text>`+"\n",
+			num(x+label.LegendSwatch+label.LegendGap), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
+			esc(or(e.Style.FontColor, "black")), esc(e.Text))
+		y += row
+	}
+	r.printf("</g>\n")
+}

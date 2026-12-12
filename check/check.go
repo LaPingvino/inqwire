@@ -1,0 +1,263 @@
+// Package check finds what is wrong with a laid-out scene: geometric
+// problems (labels that overlap or are clipped, a label far from its
+// anchor, an edge through a label) and assertions written in the source
+// that do not hold. Problems have the shape of InQuire's check.Problem:
+// a stable code, a severity, a subject and a message, so InQuire can pass
+// them on with page and picture and its [check] profiles can raise or
+// silence them. Every code is listed in Codes.
+package check
+
+import (
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// Severity of a problem.
+const (
+	Error   = "error"
+	Warning = "warning"
+	Info    = "info"
+)
+
+// Problem is one finding. Subject names what it is about, by name (a
+// label's text, a node or edge ID), never by coordinates.
+type Problem struct {
+	Severity string `json:"severity"`
+	Code     string `json:"code"`
+	Subject  string `json:"subject,omitempty"`
+	Message  string `json:"message"`
+}
+
+func (p Problem) String() string {
+	a := p.Subject
+	if a != "" {
+		a += ": "
+	}
+	return fmt.Sprintf("%s %s %s%s", p.Severity, p.Code, a, p.Message)
+}
+
+// Codes.
+const (
+	CodeLabelOverlap     = "label_overlap"
+	CodeLabelOverNode    = "label_over_node"
+	CodeLabelOverflow    = "label_overflow"
+	CodeLabelClipped     = "label_clipped"
+	CodeLabelFar         = "label_far"
+	CodeLabelUnplaced    = "label_unplaced"
+	CodeEdgeThroughLabel = "edge_through_label"
+	CodeEdgeThroughNode  = "edge_through_node"
+	CodeNodeOverlap      = "node_overlap"
+	CodeNodeClipped      = "node_clipped"
+	CodeNotLaidOut       = "not_laid_out"
+	CodeAssertFailed     = "assert_failed"
+	CodeAssertUnknown    = "assert_unknown"
+	CodeAssertInvalid    = "assert_invalid"
+)
+
+// CodeInfo is a problem code: its usual severity and what it means.
+type CodeInfo struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	Means    string `json:"means"`
+}
+
+// Codes lists every code, sorted.
+var Codes = sortCodes([]CodeInfo{
+	{CodeLabelOverlap, Error, "two labels overlap"},
+	{CodeLabelOverNode, Warning, "a label covers a node it does not belong in"},
+	{CodeLabelOverflow, Warning, "a label is bigger than the node it is drawn inside"},
+	{CodeLabelClipped, Error, "a label runs past the edge of a fixed canvas"},
+	{CodeLabelFar, Warning, "a label is far from what it labels"},
+	{CodeLabelUnplaced, Error, "the label solver found no free position for a label"},
+	{CodeEdgeThroughLabel, Warning, "an edge or line runs through a label"},
+	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
+	{CodeNodeOverlap, Warning, "two nodes overlap"},
+	{CodeNodeClipped, Error, "a node lies past the edge of a fixed canvas"},
+	{CodeNotLaidOut, Error, "the scene has nodes without positions; geometric checks were skipped"},
+	{CodeAssertFailed, Error, "an assertion written in the source does not hold"},
+	{CodeAssertUnknown, Error, "an assertion of a kind InqWire does not know"},
+	{CodeAssertInvalid, Error, "an assertion names something that does not exist or has the wrong arguments"},
+})
+
+func sortCodes(cs []CodeInfo) []CodeInfo {
+	sort.Slice(cs, func(i, j int) bool { return cs[i].Code < cs[j].Code })
+	return cs
+}
+
+// Options tune Run.
+type Options struct {
+	// Unplaced is the solver's list of labels it could not place.
+	Unplaced []label.Unplaced
+	// FarFactor: a movable label more than FarFactor font sizes from its
+	// anchor is "far"; default 2.5.
+	FarFactor float64
+}
+
+// Failed reports whether any problem is an error.
+func Failed(ps []Problem) bool {
+	for _, p := range ps {
+		if p.Severity == Error {
+			return true
+		}
+	}
+	return false
+}
+
+// Run checks a laid-out scene whose labels are placed and returns the
+// problems in a stable order: by code, then subject, then message.
+func Run(s *scene.Scene, opt Options) []Problem {
+	c := &checker{s: s, opt: opt}
+	if c.opt.FarFactor <= 0 {
+		c.opt.FarFactor = 2.5
+	}
+	if s.Laidout() {
+		c.geometry()
+	} else {
+		c.add(Error, CodeNotLaidOut, "", "nodes have no positions; run a layout first")
+	}
+	for _, u := range opt.Unplaced {
+		c.add(Error, CodeLabelUnplaced, u.Name, "no free position (still collides with %s)", u.Reason)
+	}
+	c.assertions()
+	sort.SliceStable(c.out, func(i, j int) bool {
+		a, b := c.out[i], c.out[j]
+		if a.Code != b.Code {
+			return a.Code < b.Code
+		}
+		if a.Subject != b.Subject {
+			return a.Subject < b.Subject
+		}
+		return a.Message < b.Message
+	})
+	return c.out
+}
+
+type checker struct {
+	s   *scene.Scene
+	opt Options
+	out []Problem
+}
+
+func (c *checker) add(sev, code, subject, format string, a ...any) {
+	c.out = append(c.out, Problem{Severity: sev, Code: code, Subject: subject, Message: fmt.Sprintf(format, a...)})
+}
+
+// core is the part of a node's box an edge must not cross: the box for
+// boxes, the inscribed box for round shapes, less a point of tolerance.
+func core(n *scene.Node) geom.Rect {
+	b := n.Bounds()
+	switch n.Shape {
+	case scene.Ellipse, scene.Circle, scene.DoubleCircle, scene.Point, scene.Diamond, scene.Capsule:
+		b = geom.Centered(n.Pos, b.W()*0.7, b.H()*0.7)
+	}
+	return b.Inset(1)
+}
+
+func (c *checker) geometry() {
+	s := c.s
+	var placed []scene.LabelRef
+	for _, l := range s.Labels() {
+		if l.Label.Placed {
+			placed = append(placed, l)
+		}
+	}
+	// Labels against labels.
+	for i, a := range placed {
+		for _, b := range placed[i+1:] {
+			ov := a.Label.Box.Overlap(b.Label.Box)
+			if ov <= 0 {
+				continue
+			}
+			if ov/math.Max(math.Min(a.Label.Box.Area(), b.Label.Box.Area()), 1) > 0.02 {
+				c.add(Error, CodeLabelOverlap, a.Name(), "overlaps the label %q (%s)", b.Name(), b.Owner())
+			}
+		}
+	}
+	// Labels against nodes, edges and the canvas.
+	paths := make([]geom.Polyline, len(s.Edges))
+	for i, e := range s.Edges {
+		paths[i] = s.EdgePath(e)
+	}
+	for _, l := range placed {
+		box := l.Label.Box
+		if l.Kind == scene.NodeInside {
+			nb := l.Node.Bounds()
+			if l.Node.Shape != scene.Plain && (box.W() > nb.W()+0.5 || box.H() > nb.H()+0.5) {
+				c.add(Warning, CodeLabelOverflow, l.Name(), "is %s×%s pt, node %s is %s×%s pt",
+					f1(box.W()), f1(box.H()), l.Node.ID, f1(nb.W()), f1(nb.H()))
+			}
+		} else {
+			for _, n := range s.Nodes {
+				if ov := n.Bounds().Overlap(box); ov > 0 && ov/math.Max(box.Area(), 1) > 0.02 {
+					c.add(Warning, CodeLabelOverNode, l.Name(), "covers node %s", n.ID)
+				}
+			}
+		}
+		for i, p := range paths {
+			if p.LengthIn(box.Inset(0.5)) > 1 {
+				c.add(Warning, CodeEdgeThroughLabel, l.Name(), "edge %s runs through it", s.Edges[i].ID)
+			}
+		}
+		if s.CanvasFixed && !s.Canvas.ContainsRect(box) {
+			c.add(Error, CodeLabelClipped, l.Name(), "runs %s pt past the canvas edge", f1(outside(s.Canvas, box)))
+		}
+		if l.Kind.Movable() {
+			if d := c.anchorDist(l); d > c.opt.FarFactor*label.FontOf(l.Style).Size {
+				c.add(Warning, CodeLabelFar, l.Name(), "is %s pt from %s", f1(d), l.Owner())
+			}
+		}
+	}
+	// Nodes.
+	for i, a := range s.Nodes {
+		for _, b := range s.Nodes[i+1:] {
+			if a.Bounds().Overlap(b.Bounds()) > 1 {
+				c.add(Warning, CodeNodeOverlap, a.ID, "overlaps node %s", b.ID)
+			}
+		}
+		if s.CanvasFixed && !s.Canvas.ContainsRect(a.Bounds()) {
+			c.add(Error, CodeNodeClipped, a.ID, "runs %s pt past the canvas edge", f1(outside(s.Canvas, a.Bounds())))
+		}
+	}
+	for i, e := range s.Edges {
+		for _, n := range s.Nodes {
+			if n.ID == e.From || n.ID == e.To {
+				continue
+			}
+			if paths[i].LengthIn(core(n)) > 1 {
+				c.add(Warning, CodeEdgeThroughNode, e.ID, "runs through node %s", n.ID)
+			}
+		}
+	}
+}
+
+// anchorDist is the gap between a movable label and its anchor.
+func (c *checker) anchorDist(l scene.LabelRef) float64 {
+	box := l.Label.Box
+	if l.Node != nil {
+		return l.Node.Bounds().Gap(box)
+	}
+	p := c.s.EdgePath(l.Edge)
+	if len(p) == 0 {
+		return 0
+	}
+	if p.LengthIn(box) > 0 {
+		return 0
+	}
+	best := math.Inf(1)
+	for _, q := range p {
+		best = math.Min(best, box.DistToPoint(q))
+	}
+	return best
+}
+
+// outside is the furthest s reaches past r.
+func outside(r, s geom.Rect) float64 {
+	return math.Max(math.Max(r.Min.X-s.Min.X, s.Max.X-r.Max.X), math.Max(math.Max(r.Min.Y-s.Min.Y, s.Max.Y-r.Max.Y), 0))
+}
+
+func f1(f float64) string { return fmt.Sprintf("%.1f", f) }
