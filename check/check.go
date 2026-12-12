@@ -216,6 +216,16 @@ func (c *checker) why(r scene.LabelRef) string {
 	return "; its preferred place is taken by " + strings.Join(by, ", ")
 }
 
+// whyLabel is why for the label l, found among the scene's labels.
+func (c *checker) whyLabel(l *scene.Label) string {
+	for _, r := range c.s.Labels() {
+		if r.Label == l {
+			return c.why(r)
+		}
+	}
+	return ""
+}
+
 // whyMax is how many things in a label's way a problem names.
 const whyMax = 4
 

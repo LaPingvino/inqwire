@@ -454,3 +454,25 @@ func TestFerriesKeepThePeninsula(t *testing.T) {
 		}
 	}
 }
+
+// A name away from its own place says, in the problem about it, what
+// took that place.
+func TestProblemsSayWhatTookThePlace(t *testing.T) {
+	src, err := os.ReadFile("testdata/maps/lisbon-suburban-ferries.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := maplang.Draw(src, maplang.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range d.Problems {
+		if p.Code == check.CodeWaterOverLabel && p.Subject == "Algés pier" {
+			if !strings.Contains(p.Message, "its preferred place is taken by label ") {
+				t.Errorf("does not say what took its place: %s", p)
+			}
+			return
+		}
+	}
+	t.Error("no water_over_label for Algés pier")
+}

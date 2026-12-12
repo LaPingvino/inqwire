@@ -274,11 +274,13 @@ about (`area_label_off`). `inqwire codes` lists every code.
 **Why a name is where it is.** When a name is not where it would be
 alone on the map (its preferred side, on its own feature, by its
 point), the problems about its place say what is in the way there: a
-failed `area:` or `water:` assertion, `label_far`, `water_over_label` and
-`area_label_off` end with "its preferred place is taken by label Seixal,
+failed `area:`, `water:` or `terminus:` assertion, `label_far`,
+`water_over_label` and `area_label_off` end with "its preferred place is taken by label Seixal,
 edge ferry-seixal.1" (labels first, then lines, stations, hubs, the
 legend, the canvas edge; four at most, and how many more), and
-`label_offset_moved` names them too. Move or shorten what is named, or
+`label_offset_moved` names them too. A feature's name off its feature
+with nothing in its way says that no place on it within reach has room
+for the whole name. Move or shorten what is named, or
 give the name a `prefer` or an `at` where it has room.
 
 **A line through a name** (`edge_through_label`) means its centre line

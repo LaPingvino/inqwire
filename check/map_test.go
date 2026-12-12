@@ -274,3 +274,32 @@ func TestAreaLabelOffSaysWhy(t *testing.T) {
 		t.Error("a feature's name at sea is not reported without an assertion")
 	}
 }
+
+// With nothing in its way, a name off its feature says it had no room
+// there; a terminus name floating says what took its place.
+func TestOffAndFloatingSayWhy(t *testing.T) {
+	s := mapScene()
+	placeAll(s)
+	place(s.Area("cape").Label, 200, 200)
+	found := false
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeAreaLabelOff && strings.Contains(p.Message, "nowhere on it within reach") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("a name off its feature with nothing in its way does not say it had no room")
+	}
+	place(s.Node("c").XLabel, 250, 10)
+	s.Assertions = scene.ParseAssertions("terminus:r:C")
+	opt := check.Options{Displaced: []label.Displaced{{Name: "C", Owner: "node c", By: []string{"label B"}}}}
+	for _, p := range check.Run(s, opt) {
+		if p.Code == check.CodeAssertFailed && strings.Contains(p.Message, "floats") {
+			if !strings.Contains(p.Message, "taken by label B") {
+				t.Errorf("does not say what took its place: %s", p)
+			}
+			return
+		}
+	}
+	t.Error("terminus:r:C holds with its name floating")
+}

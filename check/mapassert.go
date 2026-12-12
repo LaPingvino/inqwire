@@ -116,7 +116,7 @@ func (c *checker) terminus(a scene.Assertion, laid bool, bad, fail report) {
 		fail("the name of %s is not placed", a.Args[1])
 	default:
 		if d := anchor.Gap(lab.Box); d > c.opt.FarFactor*label.FontOf(st).Size {
-			fail("the name of %s floats %s pt from its station", a.Args[1], f1(d))
+			fail("the name of %s floats %s pt from its station%s", a.Args[1], f1(d), c.whyLabel(lab))
 		}
 	}
 }
@@ -313,8 +313,17 @@ func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
 		fail("the name of %s runs past the canvas edge", a.Args[0])
 	}
 	if off, ok := label.OffArea(c.s, ar); ok && off > 0.5 {
-		fail("the name of %s %s%s", a.Args[0], offWords(ar, home, off), c.why(areaRef(ar)))
+		fail("the name of %s %s%s", a.Args[0], offWords(ar, home, off), c.whyOff(ar))
 	}
+}
+
+// whyOff says why an area's name lies off its area: what took its
+// place, or that it has none there.
+func (c *checker) whyOff(a *scene.Area) string {
+	if w := c.why(areaRef(a)); w != "" {
+		return w
+	}
+	return "; nowhere on it within reach has room for the whole name"
 }
 
 // offWords says where an area's name lies that is off fraction off its
@@ -343,7 +352,7 @@ func (c *checker) areaLabels() {
 			continue
 		}
 		r := areaRef(ar)
-		c.add(Info, CodeAreaLabelOff, r.Name(), "its name %s%s", offWords(ar, c.home(ar), off), c.why(r))
+		c.add(Info, CodeAreaLabelOff, r.Name(), "its name %s%s", offWords(ar, c.home(ar), off), c.whyOff(ar))
 	}
 }
 

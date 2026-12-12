@@ -507,7 +507,28 @@ schematic maps are therefore probed for the label solver alone. Making
 the climb's neighbourhoods and the warp local is a layout change for
 another round.
 
+Two choices are made on whole-map scores: the factor a crowded centre
+grows by (`GrowFactors`, by problem count) and the legend's place (by
+total cost). An addition that adds a problem anywhere can change
+either and so move everything; the probes add none, so they do not
+exercise this. (A station pinned by `pos` in Toronto's enlarged centre
+moved the factor from 3.6 to 2.5.)
+
+Names in a dense core still give way in chains: a station added half a
+font size from other names moves names up to 100 pt away in Prague and
+Toronto, each moved by the one before it. The probes keep three font
+sizes of room, where nothing moves beyond six; with less room they
+fail, which is how they were seen to bite.
+
+With his ferries, Cacilhas's name moved 50 pt (the line through it is
+now `fertagus.5`, not `ferry-seixal.1`), and on the set the anchored
+area names of `aml`, `interurban` and Toronto moved (15 to 62 pt) to
+places now offered wholly on their areas; three names in `mts` moved 7
+to 9 pt with the new `lat0`. The problems are the same. His tenth map
+draws with three warnings, all lines through names (Barreiro, Cacilhas,
+Cais do Sodré): the dense centre he reported himself.
+
 ## Open for Joop
 
-- Nothing blocking. Muĉjo's spec of the MTS map is a fixture now; his Lisbon suburban
-  coordinates are the next candidate.
+- Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written
+  and with his ferries.

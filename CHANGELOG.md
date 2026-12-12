@@ -9,9 +9,9 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 ### Added
 
 - `label.Result.Displaced`: labels placed away from their own best
-  place, with what is in the way there. A failed `area:` or `water:`
-  assertion, `label_far` and `water_over_label` end with what took the
-  name's place; `label_offset_moved` names it instead of "lines or areas
+  place, with what is in the way there. A failed `area:`, `water:` or
+  `terminus:` assertion, `label_far` and `water_over_label` end with
+  what took the name's place; `label_offset_moved` names it instead of "lines or areas
   there cost more".
 - The note `area_label_off`: a feature's name mostly off its feature,
   when no assertion asks about it.
