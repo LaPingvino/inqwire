@@ -179,7 +179,7 @@ A label is **unplaced** when its final spot still collides hard (a node, a fixed
 a fixed canvas edge, ambiguity, or more than 2 % overlap with another label). Of two overlapping
 labels only one is named: the one also hitting something fixed, else the one with fewer free
 candidates. Unplaced labels are still drawn at their best spot (nothing vanishes silently) and
-reported: `Cacilhas: no free position (still collides with nearer to node Romeira)`.
+reported: `Cacilhas: no free position (still collides with the room of node Romeira (nearer to it than to its own))`.
 
 ### Checks
 
@@ -366,9 +366,15 @@ metro (radial, three lines crossing in a triangle) and the Toronto
 streetcar (a grid of ten lines). TestSet draws them all and keeps the
 problems in problems.txt; `go run ./internal/sheet -o DIR` draws a
 contact sheet at pocket size (cells 300 px wide). Every change below was
-judged on the sheet before and after. At the start the set had 8 errors
-and 24 warnings; now 5 errors and 11 warnings, all in the two outside
-networks, which nobody tuned (Muzeum and Českomoravská in Prague, the
+judged on the sheet before and after. At the start the eleven maps had
+8 errors and 20 warnings; now 5 errors and 11 warnings, all in the two
+outside networks, which nobody tuned. Part of the drop is a new
+measure, not a better map: of the 13 `edge_through_label` warnings 7
+remain and 8 grazes are now the note `edge_touches_label`, and
+`label_far` (2) is gone because names are no longer placed far (the new
+`label_ambiguous` warns twice). Really fixed: three errors (the
+assertion, two unplaced names), three label gaps, and his nine maps
+clean (Muzeum and Českomoravská in Prague, the
 Broadview/Kingston Road knot in Toronto, are dense at 300 px).
 
 ### What changed, and why it is general
@@ -413,9 +419,11 @@ differently.
 
 ### Not done
 
-The MTS north-west water is his ring: thirteen points, and the shore
-west of Cacilhas really is near level in them; a finer ring draws a
-finer shore. The Universidade arm is long and flat because the line is
+The MTS north-west water slab is his ring: its first point lies on its
+own west edge, closing a northern lobe from 38.72° to 38.76° that
+covers the north bank (Lisbon) as water, and the south shore has
+thirteen points. A ring along the north bank would draw land there; no
+rule should second-guess a ring. The Universidade arm is long and flat because the line is
 (2.3 km west, 300 m from level); `expand.outer` shortens outskirts for a
 map that wants it, but no rule bends a straight line for looks. His
 hand maps use 21 pt type on a 760 pt page; his specs 9 to 10 pt, so at

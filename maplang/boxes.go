@@ -16,7 +16,7 @@ const BoxGap = 14.0
 // others in rows, columns per row (row given, or the next with room),
 // each row centred, the block centred on the canvas less the margin,
 // every flowed box as wide as the widest text needs (no wider than its
-// column).
+// column), wider when its own text needs it and its row has room.
 func placeBoxes(m *Map) {
 	s := m.Scene
 	cols := m.Columns
@@ -85,8 +85,11 @@ func placeBoxes(m *Map) {
 		bs := rows[r]
 		ws := make([]float64, len(bs))
 		rowW := BoxGap * float64(len(bs)-1)
+		// A box whose text needs more than the common width may take
+		// its share of the row (all of it when alone).
+		share := (inner.W() - BoxGap*float64(len(bs)-1)) / float64(len(bs))
 		for k, b := range bs {
-			ws[k] = width
+			ws[k] = math.Max(width, math.Min(need[b.ID].X, share))
 			if b.Size.X > 0 {
 				ws[k] = b.Size.X
 			}

@@ -705,7 +705,7 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 			// its own node's centre than any other node's.
 			c.static += sv.w.Ambiguity
 			if c.hard == "" {
-				c.hard = "nearer to node " + n.ID
+				c.hard = "the room of node " + n.ID + " (nearer to it than to its own)"
 			}
 		}
 		if ov := n.Bounds().Overlap(b); ov > 0 {

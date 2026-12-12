@@ -116,7 +116,7 @@ A line through it, water under it or a name close by do not move it (you
 asked for that spot). When it is moved, the name is placed as if there
 were no offset, and the note `label_offset_moved` says what blocked it
 (`Alameda: placed away from its offset: there it would collide with
-nearer to node arroios`).
+the room of node arroios (nearer to it than to its own)`).
 
 A name goes at most 2.4 font sizes from its station, whatever its
 height (a sublabel no longer sends it further out).
