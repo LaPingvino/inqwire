@@ -11,10 +11,12 @@ import (
 	"github.com/LaPingvino/inqwire/scene"
 )
 
-// Write turns a map back into the map language. Reading what it writes
-// gives the same scene and layout options; writing that again gives the
-// same bytes. Defaults are left out; assertions go back to the line,
-// station or hub they name first, where that is shorter.
+// Write turns a map, as read, back into the map language. Reading what
+// it writes gives the same scene and layout options; writing that again
+// gives the same bytes. Defaults are left out; assertions go back to the
+// line, station or hub they name first, where that is shorter. Write a
+// map before laying it out: a pinned station that has been laid out is
+// written with its drawing position.
 func Write(m *Map) []byte {
 	w := &writer{m: m, s: m.Scene}
 	w.write()
@@ -28,6 +30,9 @@ type writer struct {
 	// asserts left to write at map level, and those taken by a table.
 	byLine, byStation, byHub map[string][]string
 	mapLevel                 []string
+	// implicit maps the stations a line made up to the name it used,
+	// which is written back in the line instead of a station table.
+	implicit map[string]string
 }
 
 func (w *writer) p(format string, a ...any) { fmt.Fprintf(&w.buf, format, a...) }
@@ -100,8 +105,15 @@ func (w *writer) write() {
 	w.sortAsserts()
 	w.mapTable()
 	w.styles()
+	implicit := map[string]string{}
+	for _, im := range w.m.Implicit {
+		implicit[im.Station] = im.Name
+	}
+	w.implicit = implicit
 	for _, n := range w.s.Nodes {
-		w.station(n)
+		if _, ok := implicit[n.ID]; !ok {
+			w.station(n)
+		}
 	}
 	for _, l := range w.s.Lines {
 		w.line(l)
@@ -291,18 +303,14 @@ func (w *writer) inHub(id string) bool {
 	return false
 }
 
-// labelFields writes name and label for an element whose label text is
-// name plus an optional sublabel line.
-func (w *writer) labelFields(l *scene.Label, hidden bool) {
-	if l == nil {
-		if hidden {
-			w.p("label = false\n")
-		}
-		return
-	}
+// labelParts are the fields of a label table beyond the name: text
+// (when the first line is not the name), prefer, sublabel, offset.
+func labelParts(l *scene.Label, name string) []string {
 	lines := strings.SplitN(l.Text, "\n", 2)
-	w.p("name = %s\n", quote(lines[0]))
 	var parts []string
+	if lines[0] != name {
+		parts = append(parts, "text = "+quote(lines[0]))
+	}
 	if len(l.Hint.Prefer) > 0 || (l.Hint.Dir != "" && l.Hint.Dir != scene.C) {
 		var ps []string
 		if l.Hint.Dir != "" && l.Hint.Dir != scene.C {
@@ -319,7 +327,21 @@ func (w *writer) labelFields(l *scene.Label, hidden bool) {
 	if l.Hint.HasOffset {
 		parts = append(parts, fmt.Sprintf("offset = [%s, %s]", num(l.Hint.Offset.X), num(l.Hint.Offset.Y)))
 	}
-	if len(parts) > 0 {
+	return parts
+}
+
+// labelFields writes name and label for an element whose label text is
+// name plus an optional sublabel line.
+func (w *writer) labelFields(l *scene.Label, hidden bool) {
+	if l == nil {
+		if hidden {
+			w.p("label = false\n")
+		}
+		return
+	}
+	name := strings.SplitN(l.Text, "\n", 2)[0]
+	w.p("name = %s\n", quote(name))
+	if parts := labelParts(l, name); len(parts) > 0 {
 		w.p("label = { %s }\n", strings.Join(parts, ", "))
 	}
 }
@@ -330,9 +352,10 @@ func (w *writer) station(n *scene.Node) {
 	if n.Geo != nil {
 		w.p("at = %s\n", geoPair(*n.Geo))
 	}
-	if n.Pinned && n.Positioned && n.Geo == nil {
+	switch {
+	case n.Pinned && n.Positioned:
 		w.p("pos = [%s, %s]\n", num(n.Pos.X), num(n.Pos.Y))
-	} else if n.Pinned {
+	case n.Pinned:
 		w.p("pin = true\n")
 	}
 	if len(n.Modes) > 0 {
@@ -369,6 +392,9 @@ func (w *writer) line(l *scene.Line) {
 	w.style(l.Style)
 	q := make([]string, len(l.Stops))
 	for i, st := range l.Stops {
+		if name, ok := w.implicit[st]; ok {
+			st = name
+		}
 		q[i] = quote(st)
 	}
 	w.list("stations", q, 6)
@@ -385,18 +411,11 @@ func (w *writer) hub(g *scene.Group) {
 		if len(lines) == 2 {
 			w.p("sublabel = %s\n", quote(lines[1]))
 		}
-		var parts []string
-		if len(g.Label.Hint.Prefer) > 0 {
-			var ps []string
-			for _, d := range g.Label.Hint.Prefer {
-				ps = append(ps, string(d))
-			}
-			parts = append(parts, "prefer = "+strList(ps))
-		}
-		if g.Label.Hint.HasOffset {
-			parts = append(parts, fmt.Sprintf("offset = [%s, %s]", num(g.Label.Hint.Offset.X), num(g.Label.Hint.Offset.Y)))
-		}
-		if len(parts) > 0 {
+		// The sublabel has its own key on a hub; the rest of the table
+		// as for stations.
+		l := *g.Label
+		l.Text = lines[0]
+		if parts := labelParts(&l, lines[0]); len(parts) > 0 {
 			w.p("label = { %s }\n", strings.Join(parts, ", "))
 		}
 	}
@@ -440,10 +459,10 @@ func (w *writer) areaBody(a *scene.Area) {
 	switch {
 	case a.Label == nil && a.Name != "":
 		w.p("label = false\n")
-	case a.Label != nil && a.Label.Hint.HasOffset:
-		w.p("label = { text = %s, offset = [%s, %s] }\n", quote(a.Label.Text), num(a.Label.Hint.Offset.X), num(a.Label.Hint.Offset.Y))
-	case a.Label != nil && a.Label.Text != a.Name:
-		w.p("label = %s\n", quote(a.Label.Text))
+	case a.Label != nil:
+		if parts := labelParts(a.Label, a.Name); len(parts) > 0 {
+			w.p("label = { %s }\n", strings.Join(parts, ", "))
+		}
 	}
 	if a.GeoAnchor != nil {
 		w.p("at = %s\n", geoPair(*a.GeoAnchor))

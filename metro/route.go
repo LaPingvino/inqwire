@@ -74,7 +74,8 @@ func sign(f float64) float64 {
 // bestCorner picks the corner for link k: the lines over it should turn
 // as little as possible at both ends, given the directions of their
 // neighbouring links; the route should not pass another station; a tie
-// goes to the diagonal-first corner.
+// goes to the diagonal-first corner. A corner that would send the link
+// out of a station along another link costs extra.
 func (l *layout) bestCorner(k int) []geom.Point {
 	lk := l.links[k]
 	a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
@@ -98,6 +99,18 @@ func (l *layout) bestCorner(k int) []geom.Point {
 			}
 			if geom.SegmentDist(a, c, vt.pos) < l.grid*0.35 || geom.SegmentDist(c, b, vt.pos) < l.grid*0.35 {
 				cost += 10
+			}
+		}
+		// Two links leaving a station the same way would be drawn on top
+		// of each other.
+		for j, o := range l.links {
+			if j == k || len(o.route) < 2 || o.ferry {
+				continue
+			}
+			for _, end := range [][2]geom.Point{{a, c}, {b, c}} {
+				if dir, ok := o.leaving(end[0]); ok && angleBetween(dir, end[1].Sub(end[0])) < 0.01 {
+					cost += 5
+				}
 			}
 		}
 		if cost < bestCost-1e-9 {
@@ -424,4 +437,17 @@ func toBezier(p []geom.Point, r float64) geom.Bezier {
 		cur = b
 	}
 	return line(out, cur, p[len(p)-1])
+}
+
+// leaving is the direction the link's route leaves p in, when p is one
+// of its ends.
+func (lk *link) leaving(p geom.Point) (geom.Point, bool) {
+	r := lk.route
+	switch {
+	case r[0].Dist(p) < 0.01:
+		return r[1].Sub(r[0]), true
+	case r[len(r)-1].Dist(p) < 0.01:
+		return r[len(r)-2].Sub(r[len(r)-1]), true
+	}
+	return geom.Point{}, false
 }

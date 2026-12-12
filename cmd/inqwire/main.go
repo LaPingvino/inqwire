@@ -111,7 +111,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
 			return 2
 		}
-		d = drawing{scene: md.Scene, problems: md.Problems, unplaced: md.Solve.Unplaced, m: md.Map}
+		d = drawing{scene: md.Scene, problems: md.Problems, unplaced: md.Solve.Unplaced, isMap: true}
 	} else {
 		gd, err := gv.Draw(context.Background(), src, gv.Options{Engine: *engine})
 		if err != nil {
@@ -153,11 +153,17 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case ".dot", ".gv":
 		data = dot.Bytes(d.scene, dot.Options{Positions: true})
 	case ".toml":
-		if d.m == nil {
+		if !d.isMap {
 			_, _ = fmt.Fprintln(stderr, "inqwire: only a map can be written as .toml")
 			return 2
 		}
-		data = maplang.Write(d.m)
+		// The map as read, not as laid out.
+		m, err := maplang.Read(src)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
+			return 2
+		}
+		data = maplang.Write(m)
 	default:
 		data = svg.Bytes(d.scene, svg.Options{Background: "white"})
 	}
@@ -181,7 +187,7 @@ type drawing struct {
 	scene    *scene.Scene
 	problems []check.Problem
 	unplaced []label.Unplaced
-	m        *maplang.Map // set for maps
+	isMap    bool
 }
 
 func writeJSON(stdout, stderr io.Writer, v any) int {

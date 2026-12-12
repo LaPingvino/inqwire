@@ -138,3 +138,69 @@ stations = ["a", "Bee Halt", "c"]
 		t.Errorf("Bee Halt should lie between a and c: %v %v %v", a, b, c)
 	}
 }
+
+// exampleFromDocs is the complete example in docs/MAPS.md.
+func exampleFromDocs(t *testing.T) []byte {
+	t.Helper()
+	doc, err := os.ReadFile("../docs/MAPS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(doc)
+	i := strings.Index(s, "## A complete example")
+	if i < 0 {
+		t.Fatal("docs/MAPS.md has no complete example")
+	}
+	s = s[i:]
+	start := strings.Index(s, "```toml\n")
+	end := strings.Index(s[start+8:], "```")
+	if start < 0 || end < 0 {
+		t.Fatal("the example is not a toml block")
+	}
+	return []byte(s[start+8 : start+8+end])
+}
+
+// The reference's example reads, round-trips and draws with every
+// assertion holding, so reference and reader cannot drift apart.
+func TestDocsExample(t *testing.T) {
+	src := exampleFromDocs(t)
+	m1, err := maplang.Read(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := maplang.Write(m1)
+	m2, err := maplang.Read(out)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if !reflect.DeepEqual(m1.Scene, m2.Scene) || !reflect.DeepEqual(m1.Layout, m2.Layout) || !reflect.DeepEqual(m1.Implicit, m2.Implicit) {
+		t.Errorf("round trip changed the map:\n%s", out)
+		for i := range m1.Scene.Areas {
+			if !reflect.DeepEqual(m1.Scene.Areas[i], m2.Scene.Areas[i]) {
+				t.Errorf("area %s: %+v vs %+v", m1.Scene.Areas[i].ID, m1.Scene.Areas[i], m2.Scene.Areas[i])
+			}
+		}
+		for i := range m1.Scene.Nodes {
+			if !reflect.DeepEqual(m1.Scene.Nodes[i], m2.Scene.Nodes[i]) {
+				t.Errorf("node %s: %+v vs %+v", m1.Scene.Nodes[i].ID, m1.Scene.Nodes[i], m2.Scene.Nodes[i])
+			}
+		}
+	}
+	if !bytes.Equal(out, maplang.Write(m2)) {
+		t.Error("writing twice gives different bytes")
+	}
+	d, err := maplang.Draw(src, maplang.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	implicit := false
+	for _, p := range d.Problems {
+		if strings.HasPrefix(p.Code, "assert_") {
+			t.Errorf("%s", p)
+		}
+		implicit = implicit || (p.Code == "station_undefined" && p.Subject == "Halfway")
+	}
+	if !implicit {
+		t.Error("Halfway, named only in a line, should be reported")
+	}
+}

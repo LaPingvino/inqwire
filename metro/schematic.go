@@ -102,16 +102,33 @@ func (l *layout) schematic(res *Result) {
 		if len(idx) > 4 {
 			idx = idx[:4]
 		}
-		sc.near[v] = idx
+		sc.near[v] = append(sc.near[v], idx...)
+		for _, u := range idx {
+			sc.near[u] = append(sc.near[u], v)
+		}
+	}
+	// Symmetric, without repeats: a pair's smoothness is one term that
+	// both its stations see.
+	for v := range sc.near {
+		sort.Ints(sc.near[v])
+		out := sc.near[v][:0]
+		for i, u := range sc.near[v] {
+			if i == 0 || u != sc.near[v][i-1] {
+				out = append(out, u)
+			}
+		}
+		sc.near[v] = out
 	}
 	sc.snap()
 	res.BendsBefore = sc.bends()
-	res.Moves = sc.climb()
+	res.Moves, res.Rounds = sc.climb()
 	res.Bends = sc.bends()
 	total := 0.0
 	for v, vt := range l.verts {
 		vt.pos = sc.pos[v]
-		total += sc.pos[v].Dist(l.p0[v]) / sc.g
+		d := sc.pos[v].Dist(l.p0[v]) / sc.g
+		total += d
+		res.MaxDisplacement = math.Max(res.MaxDisplacement, d)
 	}
 	if n > 0 {
 		res.Displacement = total / float64(n)
@@ -293,25 +310,48 @@ func (sc *schem) turnCost(t [3]int) float64 {
 
 // vertCost is everything in the cost that depends on v's position;
 // ok is false when a hard rule breaks.
-func (sc *schem) vertCost(v int) (float64, bool) {
+func (sc *schem) vertCost(v int) (float64, bool) { return sc.setCost([]int{v}) }
+
+// setCost is every term of the cost that depends on the positions of
+// the stations in set, each counted once, so that single moves and chain
+// moves lower one and the same total and the climb must end.
+func (sc *schem) setCost(set []int) (float64, bool) {
+	in := map[int]bool{}
+	for _, v := range set {
+		in[v] = true
+	}
 	c := 0.0
-	for _, k := range sc.adj[v] {
-		lc, ok := sc.linkCost(k)
-		if !ok {
-			return 0, false
+	links := map[int]bool{}
+	trips := map[[3]int]bool{}
+	for _, v := range set {
+		for _, k := range sc.adj[v] {
+			if links[k] {
+				continue
+			}
+			links[k] = true
+			lc, ok := sc.linkCost(k)
+			if !ok {
+				return 0, false
+			}
+			c += lc
 		}
-		c += lc
+		for _, t := range sc.trip[v] {
+			if !trips[t] {
+				trips[t] = true
+				c += sc.turnCost(t)
+			}
+		}
+		dv := sc.pos[v].Sub(sc.l.p0[v])
+		c += wDisplace * sq(dv.Len()/sc.g)
+		for _, u := range sc.near[v] {
+			if in[u] && u < v {
+				continue // counted from u
+			}
+			du := sc.pos[u].Sub(sc.l.p0[u])
+			c += wSmooth * sq(dv.Sub(du).Len()/sc.g)
+		}
 	}
-	for _, t := range sc.trip[v] {
-		c += sc.turnCost(t)
-	}
-	c += wOnLink * float64(sc.onLinks(v))
-	dv := sc.pos[v].Sub(sc.l.p0[v])
-	c += wDisplace * sq(dv.Len()/sc.g)
-	for _, u := range sc.near[v] {
-		du := sc.pos[u].Sub(sc.l.p0[u])
-		c += wSmooth * sq(dv.Sub(du).Len()/sc.g)
-	}
+	c += wOnLink * float64(sc.onLinks(in))
 	return c, true
 }
 
@@ -343,25 +383,23 @@ func (sc *schem) legal(v int, crossBefore int) bool {
 	return sc.crossings(v) <= crossBefore
 }
 
-// onLinks counts the stations lying on a link they are not an end of,
-// where v is the station or an end of the link.
-func (sc *schem) onLinks(v int) int {
+// onLinks counts the pairs of a station and a link it lies on without
+// being an end of it, where the station or an end of the link is in
+// the set.
+func (sc *schem) onLinks(in map[int]bool) int {
 	n := 0
-	p := sc.pos[v]
 	near := sc.g * 0.45
 	for _, lk := range sc.l.links {
 		if lk.ferry {
 			continue
 		}
 		a, b := sc.pos[lk.a], sc.pos[lk.b]
-		if lk.a != v && lk.b != v {
-			if geom.SegmentDist(a, b, p) < near {
-				n++
-			}
-			continue
-		}
+		ends := in[lk.a] || in[lk.b]
 		for u := range sc.pos {
-			if u != lk.a && u != lk.b && geom.SegmentDist(a, b, sc.pos[u]) < near {
+			if u == lk.a || u == lk.b || (!ends && !in[u]) {
+				continue
+			}
+			if geom.SegmentDist(a, b, sc.pos[u]) < near {
 				n++
 			}
 		}
@@ -400,10 +438,12 @@ func segmentsCross(a, b, c, d geom.Point) bool {
 	return d1*d2 <= 0 && d3*d4 <= 0
 }
 
-// climb runs the optimisation rounds; it returns the number of moves.
-func (sc *schem) climb() int {
+// climb runs the optimisation rounds; it returns the number of moves
+// and of rounds.
+func (sc *schem) climb() (int, int) {
 	moves := 0
-	for round := 0; round < maxRounds; round++ {
+	round := 0
+	for ; round < maxRounds; round++ {
 		moved := 0
 		for v, vt := range sc.l.verts {
 			if vt.pinned {
@@ -444,7 +484,7 @@ func (sc *schem) climb() int {
 			break
 		}
 	}
-	return moves
+	return moves, round + 1
 }
 
 // chains are the runs of stations with exactly two links between
@@ -508,17 +548,7 @@ func (sc *schem) other(k, v int) int {
 func (sc *schem) chainMoves() int {
 	moves := 0
 	for _, ch := range sc.chains() {
-		cost := func() (float64, bool) {
-			t := 0.0
-			for _, v := range ch {
-				c, ok := sc.vertCost(v)
-				if !ok {
-					return 0, false
-				}
-				t += c
-			}
-			return t, true
-		}
+		cost := func() (float64, bool) { return sc.setCost(ch) }
 		cross := func() int {
 			n := 0
 			for _, v := range ch {

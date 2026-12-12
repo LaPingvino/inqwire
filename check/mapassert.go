@@ -238,6 +238,15 @@ func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
 	if ar.Anchor != nil && !canvas.Contains(*ar.Anchor) {
 		fail("the place of %s lies off the canvas", a.Args[0])
 	}
+	if ar.Anchor != nil && home != ar {
+		if in := home.Contains(*ar.Anchor); in != (ar.Kind == home.Kind) {
+			side := "on the " + home.Kind
+			if in {
+				side = "off the " + home.Kind
+			}
+			fail("the place of %s is no longer %s: the drawn shore has gone over it", a.Args[0], side)
+		}
+	}
 	l := ar.Label
 	switch {
 	case l == nil:

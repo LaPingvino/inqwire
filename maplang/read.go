@@ -26,6 +26,15 @@ import (
 type Map struct {
 	Scene  *scene.Scene
 	Layout metro.Options
+	// Implicit lists, per line, the stations a line named that have no
+	// table of their own (a typo, or a station placed between its
+	// neighbours on purpose); Draw reports each as a warning.
+	Implicit []Implicit
+}
+
+// Implicit is a station made up from a name in a line.
+type Implicit struct {
+	Line, Station, Name string
 }
 
 // Defaults.
@@ -664,6 +673,12 @@ func styleOf(t *table) (scene.Style, error) {
 // labelOf reads label = "text" | false | { text, prefer, sublabel, offset }.
 // It returns nil for label = false; name is the default text.
 func labelOf(where, name string, v any, has bool) (*scene.Label, error) {
+	return labelOfText(where, name, v, has, false)
+}
+
+// labelOfText is labelOf; allowText lets the label's text differ from
+// the name (areas, whose name is kept apart from the label).
+func labelOfText(where, name string, v any, has, allowText bool) (*scene.Label, error) {
 	l := &scene.Label{Text: name}
 	sub := ""
 	if has {
@@ -673,6 +688,9 @@ func labelOf(where, name string, v any, has bool) (*scene.Label, error) {
 				return nil, nil
 			}
 		case string:
+			if !allowText {
+				return nil, &Error{where, "the text shown is the name; give name, or label = { prefer, sublabel, offset }"}
+			}
 			l.Text = x
 		default:
 			t, err := newTable(where, v)
@@ -682,6 +700,9 @@ func labelOf(where, name string, v any, has bool) (*scene.Label, error) {
 			text, err := t.str("text")
 			if err != nil {
 				return nil, err
+			}
+			if text != "" && !allowText {
+				return nil, &Error{where + ".text", "the text shown is the name; set name instead"}
 			}
 			if text != "" {
 				l.Text = text
@@ -908,13 +929,17 @@ func (r *reader) readLine(section, id string, v any) error {
 		return &Error{where, "a line needs at least two stations"}
 	}
 	for i, ref := range stops {
+		known := len(s.Nodes)
 		n := r.station(ref)
+		if len(s.Nodes) > known {
+			r.m.Implicit = append(r.m.Implicit, Implicit{Line: id, Station: n.ID, Name: ref})
+		}
 		l.Stops = append(l.Stops, n.ID)
 		if i > 0 {
 			if n.ID == l.Stops[i-1] {
 				return &Error{where, fmt.Sprintf("%s follows itself", ref)}
 			}
-			s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s:%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
+			s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
 		}
 	}
 	asserts, err := t.strs("assert")
@@ -1080,10 +1105,10 @@ func (r *reader) areaBody(where, id, kind string, t *table) (*scene.Area, error)
 		return nil, err
 	}
 	lv, _, has := t.get("label")
-	if a.Label, err = labelOf(where+".label", a.Name, lv, has); err != nil {
+	if a.Label, err = labelOfText(where+".label", a.Name, lv, has, true); err != nil {
 		return nil, err
 	}
-	if v, _, ok := t.get("ring", "coastline"); ok {
+	if v, _, ok := t.get("ring"); ok {
 		ring, err := ringOf(where+".ring", v)
 		if err != nil {
 			return nil, err

@@ -198,3 +198,29 @@ func TestDeterministic(t *testing.T) {
 		}
 	}
 }
+
+// The climb ends well before its cap, and the shape is kept: no station
+// strays far from its projected place, and no line is straightened out
+// of its general direction (each line's first-to-last direction stays
+// within 30° of the geographic one).
+func TestShapeKept(t *testing.T) {
+	geo, _ := lisbon(t, false)
+	sch, res := lisbon(t, true)
+	if res.Rounds >= 40 {
+		t.Errorf("the climb hit its cap of rounds (%d moves)", res.Moves)
+	}
+	if res.MaxDisplacement > 2.5 || res.Displacement > 1 {
+		t.Errorf("stations strayed: mean %.2f, max %.2f grid", res.Displacement, res.MaxDisplacement)
+	}
+	for _, l := range sch.Lines {
+		if l.Mode == "ferry" || len(l.Stops) < 4 {
+			continue
+		}
+		a, b := l.Stops[0], l.Stops[len(l.Stops)-1]
+		d1 := sch.Node(b).Pos.Sub(sch.Node(a).Pos)
+		d0 := geo.Node(b).Pos.Sub(geo.Node(a).Pos)
+		if ang := angle(d0, d1); ang > 30 {
+			t.Errorf("line %s turned %.0f° overall", l.ID, ang)
+		}
+	}
+}

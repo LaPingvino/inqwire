@@ -57,6 +57,7 @@ const (
 	CodeAssertFailed     = "assert_failed"
 	CodeAssertUnknown    = "assert_unknown"
 	CodeAssertInvalid    = "assert_invalid"
+	CodeStationUndefined = "station_undefined"
 )
 
 // CodeInfo is a problem code: its usual severity and what it means.
@@ -82,6 +83,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeAssertFailed, Error, "an assertion written in the source does not hold"},
 	{CodeAssertUnknown, Error, "an assertion of a kind InqWire does not know"},
 	{CodeAssertInvalid, Error, "an assertion names something that does not exist or has the wrong arguments"},
+	{CodeStationUndefined, Warning, "a map line names a station that has no table of its own (a typo?); it was placed between its neighbours"},
 })
 
 func sortCodes(cs []CodeInfo) []CodeInfo {
@@ -96,6 +98,9 @@ type Options struct {
 	// FarFactor: a movable label more than FarFactor font sizes from its
 	// anchor is "far"; default 2.5.
 	FarFactor float64
+	// Extra are problems found before the checks (by a reader), sorted in
+	// with the rest.
+	Extra []Problem
 }
 
 // Failed reports whether any problem is an error.
@@ -124,6 +129,7 @@ func Run(s *scene.Scene, opt Options) []Problem {
 		c.add(Error, CodeLabelUnplaced, u.Name, "no free position (still collides with %s)", u.Reason)
 	}
 	c.assertions()
+	c.out = append(c.out, opt.Extra...)
 	sort.SliceStable(c.out, func(i, j int) bool {
 		a, b := c.out[i], c.out[j]
 		if a.Code != b.Code {
@@ -227,10 +233,21 @@ func (c *checker) geometry() {
 			c.add(Error, CodeNodeClipped, a.ID, "runs %s pt past the canvas edge", f1(outside(s.Canvas, a.Bounds())))
 		}
 	}
+	hubOf := map[string]string{}
+	for _, g := range s.Groups {
+		if g.Kind == "hub" {
+			for _, m := range s.AllMembers(g) {
+				hubOf[m] = g.ID
+			}
+		}
+	}
 	for i, e := range s.Edges {
 		for _, n := range s.Nodes {
 			if n.ID == e.From || n.ID == e.To {
 				continue
+			}
+			if h := hubOf[n.ID]; h != "" && (hubOf[e.From] == h || hubOf[e.To] == h) {
+				continue // a line crossing its own hub's capsule
 			}
 			if paths[i].LengthIn(core(n)) > 1 {
 				c.add(Warning, CodeEdgeThroughNode, e.ID, "runs through node %s", n.ID)

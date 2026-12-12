@@ -44,6 +44,10 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 	d.Solve = label.Solve(m.Scene, opt.Measurer, opt.Solve)
 	co := opt.Check
 	co.Unplaced = d.Solve.Unplaced
+	for _, im := range m.Implicit {
+		co.Extra = append(co.Extra, check.Problem{Severity: check.Warning, Code: check.CodeStationUndefined,
+			Subject: im.Name, Message: "line " + im.Line + " names it, but it has no [station] table; it was placed between its neighbours"})
+	}
 	d.Problems = check.Run(m.Scene, co)
 	return d, nil
 }

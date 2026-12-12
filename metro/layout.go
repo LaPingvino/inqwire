@@ -3,6 +3,7 @@ package metro
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
@@ -16,10 +17,11 @@ type Result struct {
 	// after the schematic optimisation (each stop-to-stop link that is not
 	// at a multiple of 45° needs one).
 	BendsBefore, Bends int
-	Moves              int // station moves the optimisation made
-	// Displacement is the mean distance a station moved from its
-	// projected position, in grid units.
-	Displacement float64
+	Moves              int // station and chain moves the optimisation made
+	Rounds             int // optimisation rounds run (at most 40)
+	// Displacement and MaxDisplacement are the mean and the largest
+	// distance a station moved from its projected position, in grid units.
+	Displacement, MaxDisplacement float64
 }
 
 // Earth radius in kilometres (equirectangular projection).
@@ -390,7 +392,17 @@ func (l *layout) place() {
 		axis := l.hubAxis(v)
 		k := len(v.nodes)
 		step := hubStep(v.nodes)
-		for i, nd := range v.nodes {
+		// Members in their geographic order along the capsule.
+		nodes := append([]*scene.Node(nil), v.nodes...)
+		along := func(nd *scene.Node) float64 {
+			p, ok := l.km[nd.ID]
+			if !ok {
+				return 0
+			}
+			return p.X*axis.X + p.Y*axis.Y
+		}
+		sort.SliceStable(nodes, func(i, j int) bool { return along(nodes[i]) < along(nodes[j]) })
+		for i, nd := range nodes {
 			off := (float64(i) - float64(k-1)/2) * step
 			nd.Pos = v.pos.Add(axis.Scale(off))
 			nd.Positioned = true
