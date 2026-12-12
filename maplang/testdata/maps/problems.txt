@@ -1,0 +1,19 @@
+aml.toml
+amp.toml
+cp-porto.toml
+  warning edge_through_label Ermesinde
+cp.toml
+interurban.toml
+lisbon-metro.toml
+lisbon-suburban.toml
+  warning edge_through_label Cais do Sodré
+  warning edge_through_label Terreiro do Paço
+  warning label_far Entrecampos
+  warning label_gap Belém
+  info water_over_label Algés pier
+  info water_over_label Belém pier
+  info water_over_label Cacilhas
+  info water_over_label Santa Apolónia
+  info water_over_label Terreiro do Paço
+mts.toml
+porto.toml

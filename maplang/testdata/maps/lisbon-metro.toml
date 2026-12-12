@@ -1,0 +1,329 @@
+# Lisbon Metro in InqWire map language. Real station coordinates
+# (Metropolitano de Lisboa station list via Wikipedia; Baixa-Chiado,
+# Alameda, Encarnacao approx. corrected). Hubs/termini/interchanges
+# labelled, other stations ticks (label = false), as the hand map.
+[map]
+title = "Lisbon Metro"
+width = 560
+height = 600
+margin = 34
+grid = 20
+expand = { centre = "baixa-chiado", factor = 2.2, radius = 2.5 }
+font = { family = "Jost, sans-serif", size = 9 }
+legend = { title = "Lisbon Metro", corner = "nw" }
+assert = ["legend", "water:Rio Tejo", "water:Mar da Palha",
+  "exists:Jardim Zoológico", "on:azul:Jardim Zoológico"]
+
+[station.reboleira]
+name = "Reboleira"
+at = [-9.22472, 38.75222]
+modes = ["rail"]
+label = { prefer = ["n", "nw"], sublabel = "CP Sintra" }
+
+[station.amadora-este]
+name = "Amadora Este"
+at = [-9.21806, 38.75778]
+label = false
+
+[station.alfornelos]
+name = "Alfornelos"
+at = [-9.20500, 38.76028]
+label = false
+
+[station.pontinha]
+name = "Pontinha"
+at = [-9.19667, 38.76139]
+label = { prefer = ["n", "ne"] }
+
+[station.carnide]
+name = "Carnide"
+at = [-9.19250, 38.75861]
+label = false
+
+[station.colegio-militar]
+name = "Colégio Militar/Luz"
+at = [-9.18861, 38.75250]
+label = { prefer = ["w", "sw"] }
+
+[station.alto-dos-moinhos]
+name = "Alto dos Moinhos"
+at = [-9.17944, 38.74944]
+label = false
+
+[station.laranjeiras]
+name = "Laranjeiras"
+at = [-9.17194, 38.74806]
+label = false
+
+[station.jardim-zoologico]
+name = "Jardim Zoológico"
+at = [-9.16861, 38.74194]
+modes = ["rail"]
+label = { prefer = ["w", "nw"], sublabel = "= Sete Rios · CP · Fertagus" }
+assert = ["only:azul,rail"]
+
+[station.praca-de-espanha]
+name = "Praça de Espanha"
+at = [-9.15944, 38.73722]
+label = false
+
+[station.sao-sebastiao]
+name = "São Sebastião"
+at = [-9.15361, 38.73417]
+label = { prefer = ["w", "sw"] }
+assert = ["only:azul,vermelha"]
+
+[station.parque]
+name = "Parque"
+at = [-9.15000, 38.72917]
+label = false
+
+[station.marques-de-pombal]
+name = "Marquês de Pombal"
+at = [-9.14917, 38.72417]
+label = { prefer = ["w", "nw"] }
+assert = ["only:azul,amarela"]
+
+[station.avenida]
+name = "Avenida"
+at = [-9.14583, 38.72000]
+label = false
+
+[station.restauradores]
+name = "Restauradores"
+at = [-9.14139, 38.71500]
+label = false
+
+[station.baixa-chiado]
+name = "Baixa-Chiado"
+at = [-9.14000, 38.71000]
+label = { prefer = ["w", "sw"] }
+assert = ["only:azul,verde"]
+
+[station.terreiro-do-paco]
+name = "Terreiro do Paço"
+at = [-9.13528, 38.70639]
+modes = ["ferry"]
+label = { prefer = ["s", "se"], sublabel = "ferry Barreiro" }
+
+[station.santa-apolonia]
+name = "Santa Apolónia"
+at = [-9.12333, 38.71250]
+modes = ["rail"]
+label = { prefer = ["n", "ne"], sublabel = "CP" }
+
+[station.odivelas]
+name = "Odivelas"
+at = [-9.17278, 38.79306]
+label = { prefer = ["n", "ne"] }
+
+[station.senhor-roubado]
+name = "Senhor Roubado"
+at = [-9.17111, 38.78556]
+label = false
+
+[station.ameixoeira]
+name = "Ameixoeira"
+at = [-9.16000, 38.77917]
+label = false
+
+[station.lumiar]
+name = "Lumiar"
+at = [-9.15972, 38.77278]
+label = false
+
+[station.quinta-das-conchas]
+name = "Quinta das Conchas"
+at = [-9.15556, 38.76694]
+label = false
+
+[station.campo-grande]
+name = "Campo Grande"
+at = [-9.15778, 38.76000]
+label = { prefer = ["e", "ne"] }
+assert = ["only:amarela,verde"]
+
+[station.cidade-universitaria]
+name = "Cidade Universitária"
+at = [-9.15861, 38.75167]
+label = false
+
+[station.entre-campos]
+name = "Entre Campos"  # Metro spelling; CP station is Entrecampos
+at = [-9.14861, 38.74778]
+modes = ["rail"]
+label = { prefer = ["e", "ne"], sublabel = "CP · Fertagus" }
+
+[station.campo-pequeno]
+name = "Campo Pequeno"
+at = [-9.14667, 38.74139]
+label = false
+
+[station.saldanha]
+name = "Saldanha"
+at = [-9.14500, 38.73500]
+label = { prefer = ["n", "ne"] }
+assert = ["only:amarela,vermelha"]
+
+[station.picoas]
+name = "Picoas"
+at = [-9.14694, 38.73083]
+label = false
+
+[station.rato]
+name = "Rato"
+at = [-9.15556, 38.71972]
+label = { prefer = ["w", "sw"] }
+
+[station.telheiras]
+name = "Telheiras"
+at = [-9.16500, 38.76056]
+label = { prefer = ["n", "nw"] }
+
+[station.alvalade]
+name = "Alvalade"
+at = [-9.14389, 38.75333]
+label = false
+
+[station.roma]
+name = "Roma"
+at = [-9.14139, 38.74889]
+modes = ["rail"]
+label = { prefer = ["e", "ne"], sublabel = "CP Roma-Areeiro" }
+
+[station.areeiro]
+name = "Areeiro"
+at = [-9.13417, 38.74222]
+label = { prefer = ["e", "se"] }
+
+[station.alameda]
+name = "Alameda"
+at = [-9.13389, 38.73333]
+label = { prefer = ["se"], offset = [18, 12] }
+assert = ["only:verde,vermelha"]
+
+[station.arroios]
+name = "Arroios"
+at = [-9.13389, 38.73306]
+label = false
+
+[station.anjos]
+name = "Anjos"
+at = [-9.13472, 38.72611]
+label = false
+
+[station.intendente]
+name = "Intendente"
+at = [-9.13500, 38.72250]
+label = false
+
+[station.martim-moniz]
+name = "Martim Moniz"
+at = [-9.13556, 38.71694]
+label = false
+
+[station.rossio]
+name = "Rossio"
+at = [-9.13806, 38.71361]
+modes = ["rail"]
+label = { prefer = ["w", "sw"], sublabel = "CP Sintra" }
+
+[station.cais-do-sodre]
+name = "Cais do Sodré"
+at = [-9.14250, 38.70528]
+modes = ["rail", "ferry"]
+label = { prefer = ["w", "sw"], sublabel = "CP Cascais · ferry" }
+assert = ["only:verde,rail,ferry"]
+
+[station.olaias]
+name = "Olaias"
+at = [-9.12389, 38.73917]
+label = false
+
+[station.bela-vista]
+name = "Bela Vista"
+at = [-9.11694, 38.74667]
+label = false
+
+[station.chelas]
+name = "Chelas"
+at = [-9.11361, 38.75417]
+label = false
+
+[station.olivais]
+name = "Olivais"
+at = [-9.11222, 38.76000]
+label = false
+
+[station.cabo-ruivo]
+name = "Cabo Ruivo"
+at = [-9.10389, 38.76250]
+label = false
+
+[station.oriente]
+name = "Oriente"
+at = [-9.10028, 38.76722]
+modes = ["rail"]
+label = { prefer = ["w", "nw"], sublabel = "CP" }
+
+[station.moscavide]
+name = "Moscavide"
+at = [-9.10250, 38.77500]
+label = false
+
+[station.encarnacao]
+name = "Encarnação"
+at = [-9.11472, 38.77833]
+label = false
+
+[station.aeroporto]
+name = "Aeroporto"
+at = [-9.12861, 38.76861]
+label = { prefer = ["n", "ne"] }
+
+[line.azul]
+name = "Azul"
+mode = "metro"
+colour = "#0075BE"
+width = 4
+stations = ["reboleira", "amadora-este", "alfornelos", "pontinha", "carnide", "colegio-militar", "alto-dos-moinhos", "laranjeiras", "jardim-zoologico", "praca-de-espanha", "sao-sebastiao", "parque", "marques-de-pombal", "avenida", "restauradores", "baixa-chiado", "terreiro-do-paco", "santa-apolonia"]
+assert = ["terminus:Reboleira", "terminus:Santa Apolónia"]
+
+[line.amarela]
+name = "Amarela"
+mode = "metro"
+colour = "#E8A000"
+width = 4
+stations = ["odivelas", "senhor-roubado", "ameixoeira", "lumiar", "quinta-das-conchas", "campo-grande", "cidade-universitaria", "entre-campos", "campo-pequeno", "saldanha", "picoas", "marques-de-pombal", "rato"]
+assert = ["terminus:Odivelas", "terminus:Rato"]
+
+[line.verde]
+name = "Verde"
+mode = "metro"
+colour = "#00A651"
+width = 4
+stations = ["telheiras", "campo-grande", "alvalade", "roma", "areeiro", "alameda", "arroios", "anjos", "intendente", "martim-moniz", "rossio", "baixa-chiado", "cais-do-sodre"]
+assert = ["terminus:Telheiras", "terminus:Cais do Sodré", "on:Roma"]
+
+[line.vermelha]
+name = "Vermelha"
+mode = "metro"
+colour = "#E30613"
+width = 4
+stations = ["sao-sebastiao", "saldanha", "alameda", "olaias", "bela-vista", "chelas", "olivais", "cabo-ruivo", "oriente", "moscavide", "encarnacao", "aeroporto"]
+assert = ["terminus:São Sebastião", "terminus:Aeroporto", "on:Oriente"]
+
+# Tagus shore south/east of the centre (north-shore points from
+# make_maps_geo.py suburban water ring), closed off-canvas south/east.
+[water.tejo]
+name = "Rio Tejo"
+at = [-9.200, 38.694]
+ring = [
+  [-9.300, 38.686], [-9.240, 38.690], [-9.205, 38.688], [-9.175, 38.694],
+  [-9.150, 38.699], [-9.132, 38.702], [-9.118, 38.708], [-9.104, 38.722],
+  [-9.094, 38.748], [-9.060, 38.760], [-9.060, 38.660], [-9.300, 38.660],
+]
+
+[water.tejo.feature.mar-da-palha]
+name = "Mar da Palha"
+at = [-9.105, 38.694]

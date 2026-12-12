@@ -1,0 +1,178 @@
+# MTS light metro in InqWire map language (docs/MAPS.md, inqwire main 804f195).
+# Corrected 2026-12-12 for InqWire v0.1.0 retry. Topology + coordinates +
+# colours from official MTS GTFS (mts.pt/imt/MTS-20240129.zip): central
+# triangle Bento Goncalves-Cova da Piedade-Ramalha; L1 via Cova (no Pragal),
+# L2 Pragal-Ramalha-Cova-Corroios, L3 via Ramalha+Pragal (no Cova).
+[map]
+title = "MTS light metro"
+width = 560
+height = 700
+margin = 28
+font = { family = "Jost, sans-serif", size = 9 }
+legend = { title = "MTS", corner = "nw" }
+assert = ["legend", "water:Rio Tejo", "exists:Cacilhas", "exists:Pragal"]
+
+[station.cacilhas]
+name = "Cacilhas"
+at = [-9.147383, 38.68755]
+modes = ["ferry"]
+label = { prefer = ["e", "se"], sublabel = "ferry · MTS only" }
+assert = ["only:tram,ferry"]
+
+[station.sao-joao-baptista]
+name = "S. João Baptista"
+at = [-9.157616, 38.679487]
+label = { prefer = ["w", "sw"] }
+
+[station.25-abril]
+name = "25 de Abril"
+at = [-9.149702, 38.684353]
+label = { prefer = ["e", "ne"] }
+
+[station.gil-vicente]
+name = "Gil Vicente"
+at = [-9.152278, 38.682497]
+label = { prefer = ["w", "sw"] }
+
+[station.almada]
+name = "Almada"
+at = [-9.164275, 38.676626]
+label = { prefer = ["e", "se"] }
+
+[station.bento-goncalves]
+name = "Bento Gonçalves"
+at = [-9.166615, 38.673331]
+label = { prefer = ["w", "sw"] }
+
+[station.ramalha]
+name = "Ramalha"
+at = [-9.170148, 38.66895]
+label = { prefer = ["e", "se"] }
+
+[station.cova-da-piedade]
+name = "Cova da Piedade"
+at = [-9.164807, 38.6677]
+label = { prefer = ["w", "sw"] }
+
+[station.pragal-mts]
+at = [-9.179982, 38.666227]
+modes = ["bus"]
+
+[station.pragal-fertagus]
+at = [-9.179982, 38.666227]
+
+[station.monte-de-caparica]
+name = "Monte de Caparica"
+at = [-9.200286, 38.664534]
+label = { prefer = ["n", "ne"] }
+
+[station.fomega]
+name = "Fomega"
+at = [-9.193992, 38.665531]
+label = { prefer = ["n", "nw"] }
+
+[station.boa-esperanca]
+name = "Boa Esperança"
+at = [-9.190353, 38.663951]
+label = { prefer = ["n", "nw"] }
+
+[station.universidade]
+name = "Universidade"
+at = [-9.207173, 38.663622]
+label = { prefer = ["s", "sw"] }
+
+[station.parque-da-paz]
+name = "Parque da Paz"
+at = [-9.16001, 38.664363]
+label = { prefer = ["e", "ne"] }
+
+[station.antonio-gedeao]
+name = "António Gedeão"
+at = [-9.157317, 38.660526]
+label = { prefer = ["w", "sw"] }
+
+[station.laranjeiro]
+name = "Laranjeiro"
+at = [-9.154379, 38.655838]
+label = { prefer = ["e", "se"] }
+
+[station.santo-amaro]
+name = "Santo Amaro"
+at = [-9.153127, 38.648527]
+label = { prefer = ["e", "se"] }
+
+[station.casa-do-povo]
+name = "Casa do Povo"
+at = [-9.151785, 38.642494]
+label = { prefer = ["w", "sw"] }
+
+[station.corroios-mts]
+at = [-9.150989, 38.637121]
+
+[station.corroios-fertagus]
+at = [-9.150989, 38.637121]
+
+[station.cais-do-sodre]
+name = "Cais do Sodré"
+at = [-9.144, 38.706]
+label = { prefer = ["e", "ne"] }
+
+[line.mts1]
+name = "1 Cacilhas–Corroios"
+mode = "tram"
+colour = "#00A3E8"
+width = 3
+stations = ["cacilhas", "25-abril", "gil-vicente", "sao-joao-baptista", "almada", "bento-goncalves", "cova-da-piedade", "parque-da-paz", "antonio-gedeao", "laranjeiro", "santo-amaro", "casa-do-povo", "corroios-mts"]
+assert = ["terminus:Cacilhas"]
+
+[line.mts2]
+name = "2 Pragal–Corroios"
+mode = "tram"
+colour = "#FBCD01"
+width = 2
+stations = ["pragal-mts", "ramalha", "cova-da-piedade", "parque-da-paz", "antonio-gedeao", "laranjeiro", "santo-amaro", "casa-do-povo", "corroios-mts"]
+
+[line.mts3]
+name = "3 Cacilhas–Universidade"
+mode = "tram"
+colour = "#BBCF16"
+width = 2
+stations = ["cacilhas", "25-abril", "gil-vicente", "sao-joao-baptista", "almada", "bento-goncalves", "ramalha", "pragal-mts", "boa-esperanca", "fomega", "monte-de-caparica", "universidade"]
+assert = ["terminus:Universidade", "not-via:Corroios"]
+
+[line.fertagus]
+name = "Fertagus"
+context = "badge"
+colour = "#8E0045"
+width = 2
+stations = ["pragal-fertagus", "corroios-fertagus"]
+
+[ferry.cacilhas]
+name = "Ferry"
+stations = ["cais-do-sodre", "cacilhas"]
+
+[hub.pragal]
+name = "Pragal"
+sublabel = "Fertagus · MTS · CMet"
+capsule = "horizontal"
+stations = ["pragal-mts", "pragal-fertagus"]
+assert = ["connects"]
+
+[hub.corroios]
+name = "Corroios"
+sublabel = "Fertagus"
+capsule = "horizontal"
+stations = ["corroios-mts", "corroios-fertagus"]
+assert = ["connects"]
+
+# Tagus south shore around Almada/Cacilhas, simplified from guide water ring
+# (make_maps_geo.py): broad estuary north, Almada shore, Caparica west.
+[water.tejo]
+name = "Rio Tejo"
+at = [-9.190, 38.705]
+ring = [
+  [-9.260, 38.720], [-9.180, 38.715], [-9.120, 38.712], [-9.090, 38.720],
+  [-9.090, 38.760], [-9.260, 38.760],
+  [-9.260, 38.690], [-9.220, 38.676], [-9.190, 38.682], [-9.165, 38.686],
+  [-9.150, 38.699], [-9.132, 38.702], [-9.118, 38.708],
+]

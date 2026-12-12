@@ -1,0 +1,349 @@
+# CP national rail in InqWire map language. Coordinates and line shapes
+# from make_maps_geo.py CP section (real city/station coords, coast ring);
+# main stations labelled, intermediate junctions unlabelled ticks.
+# Schematic layout: separates Tunes/Albufeira and Braga/Guimaraes, which
+# overlap geographically at this size; coast stays recognisable.
+[map]
+title = "CP national rail"
+width = 520
+height = 800
+margin = 30
+layout = "schematic"
+font = { family = "Jost, sans-serif", size = 10 }
+legend = { title = "CP", corner = "sw" }
+assert = ["area:Portugal", "exists:Entroncamento", "exists:Pinhal Novo"]
+
+[style.land]
+fill = "#F4F7FA"
+colour = "#B9C9D6"
+width = 1
+
+[station.lisboa]
+name = "Lisboa"
+at = [-9.14, 38.71]
+label = { prefer = ["w", "sw"] }
+
+[station.santarem]
+at = [-8.69, 39.24]
+label = false
+
+[station.entroncamento]
+name = "Entroncamento"
+at = [-8.47, 39.46]
+label = { prefer = ["e", "ne"] }
+
+[station.coimbra]
+name = "Coimbra"
+at = [-8.43, 40.21]
+label = { prefer = ["e", "se"] }
+
+[station.pampilhosa]
+at = [-8.56, 40.38]
+label = false
+
+[station.aveiro]
+name = "Aveiro"
+at = [-8.64, 40.64]
+label = { prefer = ["w", "sw"] }
+
+[station.porto]
+name = "Porto"
+at = [-8.61, 41.15]
+label = { prefer = ["w", "sw"] }
+
+[station.ermesinde]
+at = [-8.56, 41.21]
+label = false
+
+[station.trofa]
+at = [-8.48, 41.42]
+label = false
+
+[station.braga]
+name = "Braga"
+at = [-8.43, 41.55]
+label = { prefer = ["w", "nw"] }
+
+[station.santo-tirso]
+at = [-8.4, 41.37]
+label = false
+
+[station.guimaraes]
+name = "Guimarães"
+at = [-8.29, 41.44]
+label = { prefer = ["e", "ne"] }
+
+[station.nine]
+at = [-8.62, 41.53]
+label = false
+
+[station.viana]
+at = [-8.83, 41.69]
+label = false
+
+[station.valenca]
+at = [-8.64, 42.03]
+label = false
+
+[station.vigo]
+name = "Vigo (ES)"
+at = [-8.72, 42.24]
+label = { prefer = ["e", "ne"] }
+
+[station.marco]
+at = [-8.2, 41.18]
+label = false
+
+[station.regua]
+at = [-7.79, 41.16]
+label = false
+
+[station.pocinho]
+name = "Pocinho"
+at = [-7.12, 41.13]
+label = { prefer = ["e", "ne"] }
+
+[station.mangualde]
+at = [-8.0, 40.55]
+label = false
+
+[station.nelas]
+at = [-7.76, 40.6]
+label = false
+
+[station.guarda]
+name = "Guarda"
+at = [-7.27, 40.54]
+label = { prefer = ["n", "nw"] }
+
+[station.vilar-formoso]
+name = "Vilar Formoso"
+at = [-6.83, 40.61]
+label = { prefer = ["e", "ne"] }
+
+[station.castelo-branco]
+at = [-7.49, 39.82]
+label = false
+
+[station.covilha]
+name = "Covilhã"
+at = [-7.5, 40.28]
+label = { prefer = ["e", "se"] }
+
+[station.cacem]
+at = [-9.323, 38.777]
+label = false
+
+[station.torres-vedras]
+at = [-9.26, 39.09]
+label = false
+
+[station.caldas]
+name = "Caldas da Rainha"
+at = [-9.13, 39.4]
+label = { prefer = ["w", "sw"] }
+
+[station.leiria]
+at = [-8.95, 39.62]
+label = false
+
+[station.leiria-city]
+at = [-8.81, 39.75]
+label = false
+
+[station.figueira]
+name = "Figueira da Foz"
+at = [-8.87, 40.15]
+label = { prefer = ["w", "sw"] }
+
+[station.alfarelos]
+at = [-8.57, 40.16]
+label = false
+
+[station.pinhal-novo]
+name = "Pinhal Novo"
+at = [-8.91, 38.63]
+label = { prefer = ["w", "sw"] }
+
+[station.vendas-novas]
+at = [-8.4, 38.55]
+label = false
+
+[station.casa-branca]
+at = [-8.15, 38.35]
+label = false
+
+[station.evora]
+name = "Évora"
+at = [-7.91, 38.57]
+label = { prefer = ["n", "ne"] }
+
+[station.elvas]
+name = "Elvas"
+at = [-7.16, 38.88]
+label = { prefer = ["n", "ne"] }
+
+[station.beja]
+name = "Beja"
+at = [-7.86, 38.02]
+label = { prefer = ["e", "se"] }
+
+[station.messines]
+at = [-8.35, 37.85]
+label = false
+
+[station.tunes]
+name = "Tunes"
+at = [-8.25, 37.17]
+label = { prefer = ["w", "nw"] }
+
+[station.albufeira]
+name = "Albufeira"
+at = [-8.2, 37.13]
+label = { prefer = ["e", "ne"] }
+
+[station.faro]
+name = "Faro"
+at = [-7.93, 37.02]
+label = { prefer = ["s", "se"] }
+
+[station.portimao]
+at = [-8.53, 37.14]
+label = false
+
+[station.lagos]
+name = "Lagos"
+at = [-8.67, 37.1]
+label = { prefer = ["s", "sw"] }
+
+[line.norte]
+name = "CP lines — main stations"
+colour = "#007A33"
+width = 3
+stations = ["lisboa", "santarem", "entroncamento", "coimbra", "pampilhosa", "aveiro", "porto"]
+assert = ["on:Entroncamento", "terminus:Porto"]
+
+[line.braga]
+name = "Braga"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["porto", "ermesinde", "trofa", "braga"]
+assert = ["terminus:Braga"]
+
+[line.guimaraes]
+name = "Guimarães"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["porto", "ermesinde", "santo-tirso", "guimaraes"]
+assert = ["terminus:Guimarães", "not-via:Braga"]
+
+[line.minho]
+name = "Minho: Vigo"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["porto", "nine", "viana", "valenca", "vigo"]
+assert = ["terminus:Vigo (ES)"]
+
+[line.douro]
+name = "Douro: Pocinho"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["porto", "marco", "regua", "pocinho"]
+assert = ["terminus:Pocinho"]
+
+[line.beira-alta]
+name = "Beira Alta: Vilar Formoso"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["pampilhosa", "mangualde", "nelas", "guarda", "vilar-formoso"]
+assert = ["terminus:Vilar Formoso", "on:Guarda"]
+
+[line.beira-baixa]
+name = "Beira Baixa: Guarda via Covilhã"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["entroncamento", "castelo-branco", "covilha", "guarda"]
+assert = ["terminus:Guarda", "on:Covilhã"]
+
+[line.oeste]
+name = "Oeste: Caldas–Figueira–Coimbra"
+legend = false
+colour = "#007A33"
+width = 2
+stations = ["lisboa", "cacem", "torres-vedras", "caldas", "leiria", "leiria-city", "figueira", "alfarelos", "coimbra"]
+assert = ["terminus:Coimbra", "on:Caldas da Rainha", "on:Figueira da Foz"]
+
+[line.alentejo]
+name = "Alentejo: Évora–Elvas"
+legend = false
+colour = "#007A33"
+width = 2.5
+stations = ["lisboa", "pinhal-novo", "vendas-novas", "casa-branca", "evora", "elvas"]
+assert = ["on:Pinhal Novo", "terminus:Elvas", "not-via:Beja"]
+
+[line.beja-line]
+name = "Beja"
+legend = false
+colour = "#007A33"
+width = 2
+stations = ["casa-branca", "beja"]
+assert = ["terminus:Beja", "not-via:Albufeira"]
+
+[line.sul]
+name = "Sul: Albufeira–Faro"
+legend = false
+colour = "#007A33"
+width = 3
+stations = ["lisboa", "pinhal-novo", "messines", "tunes", "albufeira", "faro"]
+assert = ["on:Pinhal Novo", "on:Albufeira", "terminus:Faro", "not-via:Beja"]
+
+[line.lagos-line]
+name = "Lagos"
+legend = false
+colour = "#007A33"
+width = 2
+stations = ["tunes", "portimao", "lagos"]
+assert = ["terminus:Lagos"]
+
+[area.portugal]
+kind = "land"
+name = "Portugal"
+at = [-8.05, 39.05]
+ring = [
+  [-8.87, 41.87],
+  [-8.83, 41.69],
+  [-8.72, 41.35],
+  [-8.68, 41.15],
+  [-8.75, 40.64],
+  [-8.87, 40.15],
+  [-9.07, 39.6],
+  [-9.38, 39.36],
+  [-9.42, 39.0],
+  [-9.5, 38.78],
+  [-9.33, 38.7],
+  [-9.14, 38.71],
+  [-8.89, 38.52],
+  [-8.87, 37.95],
+  [-8.94, 37.01],
+  [-8.67, 37.1],
+  [-7.93, 37.02],
+  [-7.42, 37.19],
+  [-7.45, 37.8],
+  [-7.16, 38.88],
+  [-7.3, 39.4],
+  [-7.49, 39.82],
+  [-7.27, 40.54],
+  [-6.78, 40.72],
+  [-6.95, 41.05],
+  [-6.76, 41.81],
+  [-7.47, 41.74],
+  [-8.2, 42.0],
+  [-8.64, 42.03],
+  [-8.87, 41.87],
+]

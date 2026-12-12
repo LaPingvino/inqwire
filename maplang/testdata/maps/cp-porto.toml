@@ -1,0 +1,169 @@
+# CP Porto suburban in InqWire map language (docs/MAPS.md, inqwire v0.1.0).
+# Stations/topology from maps/cp-porto.toml (old xy spec); coords approx real.
+# Sao Bento-Campanha-Ermesinde trunk; Braga/Guimaraes split at Lousado
+# (neither via the other); Marco via Ermesinde/Valongo; Aveiro south via
+# Gaia/Espinho; Leixoes branch Campanha-Contumil-Leca do Balio, limited.
+[map]
+title = "CP Porto suburban"
+width = 720
+height = 920
+margin = 32
+expand = { centre = "campanha", factor = 2.2, radius = 5 }
+font = { family = "Jost, sans-serif", size = 10 }
+simplify = 10
+legend = { title = "Services", corner = "sw" }
+assert = ["legend", "water:Rio Douro"]
+
+[style.limited]
+colour = "#007A33"
+dash = [6, 4]
+legend = "Limited service"
+
+[station.sao-bento]
+name = "São Bento"
+at = [-8.6105, 41.1448]
+label = { prefer = ["w", "nw"], sublabel = "Metro D" }
+assert = ["only:braga,guimaraes,marco,aveiro"]
+
+[station.campanha]
+name = "Campanhã"
+at = [-8.5858, 41.1487]
+label = { prefer = ["e", "se"], sublabel = "Metro A B C E F" }
+assert = ["only:braga,guimaraes,marco,aveiro,leixoes"]
+
+[station.ermesinde]
+name = "Ermesinde"
+at = [-8.555, 41.213]
+label = { prefer = ["ne", "e"] }
+assert = ["only:braga,guimaraes,marco"]
+
+[station.trofa]
+name = "Trofa"
+at = [-8.559, 41.339]
+label = { prefer = ["w", "nw"] }
+
+[station.lousado]
+name = "Lousado"
+at = [-8.527, 41.383]
+label = { prefer = ["e", "ne"] }
+assert = ["only:braga,guimaraes"]
+
+[station.nine]
+name = "Nine"
+at = [-8.535, 41.446]
+label = { prefer = ["w", "nw"] }
+
+[station.braga]
+name = "Braga"
+at = [-8.434, 41.548]
+label = { prefer = ["e", "ne"] }
+
+[station.santo-tirso]
+name = "Santo Tirso"
+at = [-8.479, 41.345]
+label = { prefer = ["e", "ne"] }
+
+[station.guimaraes]
+name = "Guimarães"
+at = [-8.295, 41.442]
+label = { prefer = ["e", "ne", "n"] }
+
+[station.valongo]
+name = "Valongo"
+at = [-8.498, 41.189]
+label = { prefer = ["s", "se"] }
+
+[station.penafiel]
+name = "Penafiel"
+at = [-8.285, 41.207]
+label = { prefer = ["s", "se"] }
+
+[station.marco]
+name = "Marco de Canaveses"
+at = [-8.146, 41.185]
+label = { prefer = ["n", "ne", "e"], sublabel = "Douro line → Régua / Pocinho" }
+
+[station.gaia]
+name = "Vila Nova de Gaia"
+at = [-8.605, 41.124]
+label = { prefer = ["e", "se"] }
+
+[station.espinho]
+name = "Espinho"
+at = [-8.641, 41.005]
+label = { prefer = ["w", "sw"], sublabel = "Vouga line" }
+
+[station.ovar]
+name = "Ovar"
+at = [-8.625, 40.863]
+label = { prefer = ["e", "se"] }
+
+[station.aveiro]
+name = "Aveiro"
+at = [-8.644, 40.643]
+label = { prefer = ["e", "se"] }
+
+[station.contumil]
+name = "Contumil"
+at = [-8.578, 41.166]
+label = { prefer = ["n", "ne"] }
+
+[station.leca-do-balio]
+name = "Leça do Balio"
+at = [-8.638, 41.214]
+label = { prefer = ["n", "nw", "w"] }
+
+[line.braga]
+name = "Braga"
+mode = "rail"
+colour = "#007A33"
+width = 3
+stations = ["sao-bento", "campanha", "ermesinde", "trofa", "lousado", "nine", "braga"]
+assert = ["terminus:Braga", "terminus:São Bento", "on:Lousado", "on:Ermesinde", "not-via:Guimarães"]
+
+[line.guimaraes]
+name = "Guimarães"
+mode = "rail"
+colour = "#007A33"
+width = 3
+stations = ["sao-bento", "campanha", "ermesinde", "trofa", "lousado", "santo-tirso", "guimaraes"]
+assert = ["terminus:Guimarães", "on:Lousado", "on:Santo Tirso", "not-via:Braga", "not-via:Nine"]
+
+[line.marco]
+name = "Marco de Canaveses"
+mode = "rail"
+colour = "#007A33"
+width = 3
+stations = ["sao-bento", "campanha", "ermesinde", "valongo", "penafiel", "marco"]
+assert = ["terminus:Marco de Canaveses", "on:Ermesinde", "on:Valongo", "not-via:Lousado"]
+
+[line.aveiro]
+name = "Aveiro"
+mode = "rail"
+colour = "#007A33"
+width = 3
+stations = ["sao-bento", "campanha", "gaia", "espinho", "ovar", "aveiro"]
+assert = ["terminus:Aveiro", "on:Vila Nova de Gaia", "on:Espinho", "not-via:Ermesinde"]
+
+[line.leixoes]
+name = "Leixões (limited)"
+mode = "rail"
+class = "limited"
+colour = "#007A33"
+width = 2
+dash = [6, 4]
+stations = ["campanha", "contumil", "leca-do-balio"]
+assert = ["terminus:Leça do Balio", "terminus:Campanhã", "on:Contumil", "not-via:São Bento"]
+
+# Rio Douro between Porto (Sao Bento/Campanha, north bank) and Gaia
+# (south bank), running east past Marco (north bank). Band exaggerated
+# for legibility at suburban scale.
+[water.douro]
+name = "Rio Douro"
+at = [-8.700, 41.138]
+ring = [
+  [-8.760, 41.145], [-8.660, 41.143], [-8.610, 41.142], [-8.560, 41.146],
+  [-8.450, 41.155], [-8.300, 41.162], [-8.050, 41.170],
+  [-8.050, 41.158], [-8.300, 41.150], [-8.450, 41.143], [-8.560, 41.134],
+  [-8.610, 41.133], [-8.660, 41.132], [-8.760, 41.133],
+]

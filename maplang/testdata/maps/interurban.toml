@@ -1,0 +1,234 @@
+# Interurban buses in InqWire map language. Cities/routes from
+# make_maps2.py interurban section; real city coordinates (the hand map
+# used rough page positions). Corridors combine the hand map's edge list:
+# Lisboa-Santarem-Coimbra-Aveiro-Porto is one corridor, so Santarem sits
+# on the Lisboa-Coimbra corridor as drawn there.
+[map]
+title = "Interurban buses"
+width = 520
+height = 800
+margin = 34
+layout = "geographic"
+font = { family = "Jost, sans-serif", size = 10 }
+legend = { title = "Interurban", corner = "se" }
+assert = ["area:Portugal", "exists:Santarém"]
+
+[style.land]
+fill = "#F4F7FA"
+colour = "#B9C9D6"
+width = 1
+
+[station.lisboa]
+name = "Lisboa Oriente/Sete Rios"
+at = [-9.1, 38.77]
+label = { prefer = ["w", "sw"] }
+
+[station.porto]
+name = "Porto Campanhã"
+at = [-8.586, 41.149]
+label = { prefer = ["w", "nw"] }
+
+[station.coimbra]
+name = "Coimbra"
+at = [-8.43, 40.21]
+label = { prefer = ["e", "se"] }
+
+[station.braga]
+name = "Braga"
+at = [-8.43, 41.55]
+label = { prefer = ["e", "ne"] }
+
+[station.aveiro]
+name = "Aveiro"
+at = [-8.64, 40.64]
+label = { prefer = ["w", "sw"] }
+
+[station.viseu]
+name = "Viseu"
+at = [-7.91, 40.66]
+label = { prefer = ["n", "ne"] }
+
+[station.guarda]
+name = "Guarda"
+at = [-7.27, 40.54]
+label = { prefer = ["e", "ne"] }
+
+[station.castelo-branco]
+name = "Castelo Branco"
+at = [-7.49, 39.82]
+label = { prefer = ["e", "se"] }
+
+[station.evora]
+name = "Évora"
+at = [-7.91, 38.57]
+label = { prefer = ["e", "ne"] }
+
+[station.faro]
+name = "Faro"
+at = [-7.93, 37.02]
+label = { prefer = ["s", "se"] }
+
+[station.lagos]
+name = "Lagos"
+at = [-8.67, 37.1]
+label = { prefer = ["s", "sw"] }
+
+[station.leiria]
+name = "Leiria"
+at = [-8.81, 39.75]
+label = { prefer = ["w", "sw"] }
+
+[station.santarem]
+name = "Santarém"
+at = [-8.69, 39.24]
+label = { prefer = ["se", "s"] }
+
+[station.vila-real]
+name = "Vila Real"
+at = [-7.74, 41.3]
+label = { prefer = ["e", "ne"] }
+
+[station.braganca]
+name = "Bragança"
+at = [-6.76, 41.81]
+label = { prefer = ["e", "ne"] }
+
+[station.beja]
+name = "Beja"
+at = [-7.86, 38.02]
+label = { prefer = ["e", "se"] }
+
+[station.montemor]
+at = [-8.22, 38.65]
+label = false
+
+[station.ourique]
+at = [-8.17, 37.88]
+label = false
+
+[station.abrantes]
+at = [-8.20, 39.46]
+label = false
+
+[line.lisboa-porto]
+name = "Main interurban corridors"
+mode = "bus"
+colour = "#C61D23"
+width = 3
+stations = ["lisboa", "santarem", "coimbra", "aveiro", "porto"]
+assert = ["on:Santarém", "on:Coimbra", "terminus:Porto Campanhã"]
+
+[line.lisboa-evora]
+name = "Lisboa–Évora"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["lisboa", "montemor", "evora"]
+
+[line.lisboa-faro]
+name = "Lisboa–Faro"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["lisboa", "ourique", "faro"]
+assert = ["not-via:Beja"]
+
+[line.lisboa-leiria]
+name = "Lisboa–Leiria"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["lisboa", "leiria"]
+
+[line.porto-braga]
+name = "Porto–Braga"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["porto", "braga"]
+assert = ["terminus:Braga"]
+
+[line.porto-braganca]
+name = "Porto–Vila Real–Bragança"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["porto", "vila-real", "braganca"]
+assert = ["terminus:Bragança"]
+
+[line.coimbra-guarda]
+name = "Coimbra–Viseu–Guarda"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["coimbra", "viseu", "guarda"]
+assert = ["terminus:Guarda"]
+
+[line.lisboa-castelo-branco]
+name = "Lisboa–Castelo Branco"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["lisboa", "abrantes", "castelo-branco"]
+
+[line.evora-faro]
+name = "Évora–Beja–Faro"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["evora", "beja", "faro"]
+assert = ["on:Beja"]
+
+[line.faro-lagos]
+name = "Faro–Lagos"
+legend = false
+mode = "bus"
+colour = "#C61D23"
+width = 2.5
+stations = ["faro", "lagos"]
+assert = ["terminus:Lagos"]
+
+[area.portugal]
+kind = "land"
+name = "Portugal"
+at = [-8.55, 38.15]
+ring = [
+  [-8.87, 41.87],
+  [-8.83, 41.69],
+  [-8.72, 41.35],
+  [-8.68, 41.15],
+  [-8.75, 40.64],
+  [-8.87, 40.15],
+  [-9.07, 39.6],
+  [-9.38, 39.36],
+  [-9.42, 39.0],
+  [-9.5, 38.78],
+  [-9.33, 38.7],
+  [-9.14, 38.71],
+  [-8.89, 38.52],
+  [-8.87, 37.95],
+  [-8.94, 37.01],
+  [-8.67, 37.1],
+  [-7.93, 37.02],
+  [-7.42, 37.19],
+  [-7.45, 37.8],
+  [-7.16, 38.88],
+  [-7.3, 39.4],
+  [-7.49, 39.82],
+  [-7.27, 40.54],
+  [-6.78, 40.72],
+  [-6.95, 41.05],
+  [-6.76, 41.81],
+  [-7.47, 41.74],
+  [-8.2, 42.0],
+  [-8.64, 42.03],
+  [-8.87, 41.87],
+]

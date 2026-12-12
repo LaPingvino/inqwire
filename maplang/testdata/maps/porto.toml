@@ -1,0 +1,193 @@
+# Porto Metro in InqWire map language (docs/MAPS.md, inqwire v0.1.0).
+# Key hubs only, coords from make_maps_geo.py Porto section (approx real).
+# Topology verified: A Senhor de Matosinhos-Dragao, B Povoa-Dragao,
+# C ISMAI-Campanha (NOT Dragao), D Hosp. Sao Joao-Santo Ovidio (crosses
+# Douro), E Aeroporto-Dragao (Aeroporto is E-only; B joins at Verdes),
+# F Senhora da Hora-Fanzeres via Campanha AND Dragao.
+# Shared trunk Senhora da Hora-Campanha: A/B/C/E/F; Campanha-Dragao: A/B/E/F.
+[map]
+title = "Porto Metro"
+width = 680
+height = 900
+margin = 32
+expand = { centre = "trindade", factor = 1.9, radius = 3.5 }
+font = { family = "Jost, sans-serif", size = 10 }
+simplify = 8
+legend = { title = "Lines", corner = "sw" }
+assert = ["legend", "water:Rio Douro"]
+
+[station.senhor-de-matosinhos]
+name = "Senhor de Matosinhos"
+at = [-8.679, 41.184]
+label = { prefer = ["w", "nw", "sw"] }
+
+[station.matosinhos-sul]
+at = [-8.665, 41.187]
+label = false
+
+[station.povoa]
+name = "Póvoa de Varzim"
+at = [-8.760, 41.381]
+label = { prefer = ["n", "ne", "e"] }
+
+[station.vila-do-conde]
+name = "Vila do Conde"
+at = [-8.720, 41.320]
+label = { prefer = ["w", "nw"] }
+
+[station.b-north]
+at = [-8.680, 41.260]
+label = false
+
+[station.aeroporto]
+name = "Aeroporto"
+at = [-8.660, 41.237]
+label = { prefer = ["w", "nw"] }
+assert = ["only:e"]
+
+[station.crestins]
+at = [-8.652, 41.226]
+label = false
+
+[station.verdes]
+name = "Verdes"
+at = [-8.648, 41.214]
+label = { prefer = ["e", "ne"] }
+assert = ["only:b,e"]
+
+[station.ismai]
+name = "ISMAI / Maia"
+at = [-8.615, 41.266]
+label = { prefer = ["e", "ne"] }
+
+[station.c-north]
+at = [-8.620, 41.230]
+label = false
+
+[station.c-south]
+at = [-8.640, 41.200]
+label = false
+
+[station.senhora-da-hora]
+name = "Senhora da Hora"
+at = [-8.654, 41.189]
+label = { prefer = ["w", "nw"] }
+assert = ["only:a,b,c,e,f"]
+
+[station.casa-da-musica]
+name = "Casa da Música"
+at = [-8.630, 41.158]
+label = { prefer = ["w", "sw"] }
+
+[station.trindade]
+name = "Trindade"
+at = [-8.610, 41.152]
+label = { prefer = ["n", "ne"] }
+assert = ["only:a,b,c,d,e,f"]
+
+[station.campanha]
+name = "Campanhã"
+at = [-8.586, 41.149]
+label = { prefer = ["s", "se"], sublabel = "CP" }
+assert = ["only:a,b,c,e,f"]
+
+[station.dragao]
+name = "Estádio do Dragão"
+at = [-8.584, 41.162]
+label = { prefer = ["e", "ne"] }
+assert = ["only:a,b,e,f"]
+
+[station.rio-tinto]
+name = "Rio Tinto"
+at = [-8.562, 41.170]
+label = { prefer = ["n", "ne"] }
+
+[station.fanzeres]
+name = "Fânzeres"
+at = [-8.540, 41.165]
+label = { prefer = ["e", "se", "s"] }
+
+[station.hosp-sao-joao]
+name = "Hosp. São João"
+at = [-8.600, 41.184]
+label = { prefer = ["e", "ne"] }
+
+[station.polo]
+at = [-8.605, 41.165]
+label = false
+
+[station.sao-bento]
+name = "São Bento"
+at = [-8.611, 41.144]
+label = { prefer = ["e", "ne"], sublabel = "CP" }
+assert = ["only:d"]
+
+[station.jardim-do-morro]
+name = "Jardim do Morro (Gaia)"
+at = [-8.609, 41.136]
+label = { prefer = ["w", "sw"] }
+
+[station.santo-ovidio]
+name = "Santo Ovídio (Gaia)"
+at = [-8.597, 41.121]
+label = { prefer = ["e", "se"] }
+
+[line.a]
+name = "A Matosinhos–Dragão"
+mode = "metro"
+colour = "#0075BE"
+width = 3
+stations = ["senhor-de-matosinhos", "matosinhos-sul", "senhora-da-hora", "casa-da-musica", "trindade", "campanha", "dragao"]
+assert = ["terminus:Senhor de Matosinhos", "terminus:dragao", "on:Campanhã"]
+
+[line.b]
+name = "B Póvoa–Dragão"
+mode = "metro"
+colour = "#E30613"
+width = 3
+stations = ["povoa", "vila-do-conde", "b-north", "verdes", "senhora-da-hora", "casa-da-musica", "trindade", "campanha", "dragao"]
+assert = ["terminus:Póvoa de Varzim", "terminus:dragao", "not-via:Aeroporto", "on:Verdes"]
+
+[line.c]
+name = "C ISMAI–Campanhã"
+mode = "metro"
+colour = "#8CC63F"
+width = 3
+stations = ["ismai", "c-north", "c-south", "senhora-da-hora", "casa-da-musica", "trindade", "campanha"]
+assert = ["terminus:ISMAI / Maia", "terminus:Campanhã", "not-via:dragao"]
+
+[line.d]
+name = "D Hosp. São João–Santo Ovídio"
+mode = "metro"
+colour = "#E8A000"
+width = 3
+stations = ["hosp-sao-joao", "polo", "trindade", "sao-bento", "jardim-do-morro", "santo-ovidio"]
+assert = ["terminus:Hosp. São João", "terminus:Santo Ovídio (Gaia)", "on:Trindade", "on:São Bento"]
+
+[line.e]
+name = "E Aeroporto–Dragão"
+mode = "metro"
+colour = "#6F2C91"
+width = 3
+stations = ["aeroporto", "crestins", "verdes", "senhora-da-hora", "casa-da-musica", "trindade", "campanha", "dragao"]
+assert = ["terminus:Aeroporto", "terminus:dragao", "on:Verdes"]
+
+[line.f]
+name = "F Senhora da Hora–Fânzeres"
+mode = "metro"
+colour = "#E87722"
+width = 3
+stations = ["senhora-da-hora", "casa-da-musica", "trindade", "campanha", "dragao", "rio-tinto", "fanzeres"]
+assert = ["terminus:Senhora da Hora", "terminus:Fânzeres", "on:Campanhã", "on:dragao"]
+
+# Rio Douro band: north shore Porto, south shore Gaia; D crosses it
+# between Sao Bento (41.144, north) and Jardim do Morro (41.136, south).
+[water.douro]
+name = "Rio Douro"
+at = [-8.720, 41.1375]
+ring = [
+  [-8.810, 41.142], [-8.720, 41.141], [-8.650, 41.1405], [-8.610, 41.1415],
+  [-8.580, 41.144], [-8.530, 41.150], [-8.490, 41.156],
+  [-8.490, 41.146], [-8.530, 41.141], [-8.580, 41.136], [-8.610, 41.138],
+  [-8.650, 41.135], [-8.720, 41.134], [-8.810, 41.134],
+]
