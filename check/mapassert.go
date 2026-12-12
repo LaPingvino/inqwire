@@ -1,6 +1,7 @@
 package check
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
@@ -154,6 +155,10 @@ func (c *checker) only(a scene.Assertion, bad, fail report) {
 		bad("wants only:NODE:A,B,…")
 		return
 	}
+	if msg := c.unknownNames(a.Args[0], a.Args[1]); msg != "" {
+		bad("%s", msg)
+		return
+	}
 	at := map[string]bool{}
 	for _, n := range ns {
 		at[n.ID] = true
@@ -176,6 +181,67 @@ func (c *checker) only(a scene.Assertion, bad, fail report) {
 			fail("%s is served by %s%s", a.Args[0], l.ID, mode)
 		}
 	}
+}
+
+// unknownNames checks the names of an only assertion against the map:
+// each must be a line ID, a mode or a class some line has, or a mode a
+// station declares. For a name that is none but seems to mean some
+// lines (a network name, "mts", for lines mts1, mts2 and mts3), it
+// suggests their modes ("tram"). "" otherwise.
+func (c *checker) unknownNames(node, list string) string {
+	known := map[string]bool{}
+	for _, l := range c.s.Lines {
+		known[l.ID] = true
+		if l.Mode != "" {
+			known[l.Mode] = true
+		}
+		for _, cl := range strings.Fields(l.Class) {
+			known[cl] = true
+		}
+	}
+	for _, n := range c.s.Nodes {
+		for _, m := range n.Modes {
+			known[m] = true
+		}
+	}
+	var suggest, unknown []string
+	var lines []string
+	seen := map[string]bool{}
+	for _, x := range strings.Split(list, ",") {
+		if x = strings.TrimSpace(x); x == "" {
+			continue
+		}
+		if known[x] {
+			if !seen[x] {
+				seen[x] = true
+				suggest = append(suggest, x)
+			}
+			continue
+		}
+		unknown = append(unknown, fmt.Sprintf("%q", x))
+		lx := strings.ToLower(x)
+		for _, l := range c.s.Lines {
+			if !strings.HasPrefix(strings.ToLower(l.ID), lx) && !strings.Contains(strings.ToLower(l.Label), lx) {
+				continue
+			}
+			lines = append(lines, l.ID)
+			if m := l.Mode; m != "" && !seen[m] {
+				seen[m] = true
+				suggest = append(suggest, m)
+			}
+		}
+	}
+	if len(unknown) == 0 || len(lines) == 0 {
+		// A mode nothing on this map has is still a fair claim (only
+		// tram, where the rail line then fails it).
+		return ""
+	}
+	meant := "line " + lines[0] + " looks"
+	if len(lines) > 1 {
+		meant = "lines " + strings.Join(lines, ", ") + " look"
+	}
+	return fmt.Sprintf("%s: no line, mode or class of that name (only takes line IDs, modes and classes); %s meant: did you mean only:%s:%s?",
+		strings.Join(unknown, ", "), meant, node, strings.Join(suggest, ","))
 }
 
 // home is where an area's name belongs: the area itself when it has

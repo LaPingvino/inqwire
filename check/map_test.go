@@ -175,3 +175,17 @@ func TestWaterOverStation(t *testing.T) {
 		}
 	}
 }
+
+// A network name where only takes modes: the message says which mode.
+func TestOnlySuggestsMode(t *testing.T) {
+	s := mapScene()
+	s.Lines = append(s.Lines, &scene.Line{ID: "mts1", Label: "MTS 1", Mode: "tram", Stops: []string{"a", "c"}})
+	s.Nodes[0].Modes = []string{"ferry"}
+	ps := run(s, "only:a:mts,ferry")
+	if len(ps) != 1 || ps[0].Code != check.CodeAssertInvalid || !strings.Contains(ps[0].Message, "did you mean only:a:tram,ferry?") {
+		t.Errorf("got %v", ps)
+	}
+	if ps := run(s, "only:a:tram,ferry,rail"); len(ps) != 0 {
+		t.Errorf("known names: %v", ps)
+	}
+}
