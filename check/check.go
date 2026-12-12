@@ -44,6 +44,7 @@ func (p Problem) String() string {
 // Codes.
 const (
 	CodeLabelOverlap     = "label_overlap"
+	CodeLabelGap         = "label_gap"
 	CodeLabelOverNode    = "label_over_node"
 	CodeLabelOverflow    = "label_overflow"
 	CodeLabelClipped     = "label_clipped"
@@ -70,6 +71,7 @@ type CodeInfo struct {
 // Codes lists every code, sorted.
 var Codes = sortCodes([]CodeInfo{
 	{CodeLabelOverlap, Error, "two labels overlap"},
+	{CodeLabelGap, Warning, "two labels are so close that they read as one (less than label.GapEm font sizes apart)"},
 	{CodeLabelOverNode, Warning, "a label covers a node it does not belong in"},
 	{CodeLabelOverflow, Warning, "a label is bigger than the node it is drawn inside"},
 	{CodeLabelClipped, Error, "a label runs past the edge of a fixed canvas"},
@@ -177,6 +179,11 @@ func (c *checker) geometry() {
 		for _, b := range placed[i+1:] {
 			ov := a.Label.Box.Overlap(b.Label.Box)
 			if ov <= 0 {
+				fs := math.Min(label.FontOf(a.Style).Size, label.FontOf(b.Style).Size)
+				if g := a.Label.Box.Gap(b.Label.Box); g < label.MinGap(fs)-0.05 {
+					c.add(Warning, CodeLabelGap, a.Name(), "is %s pt from the label %q (%s); keep at least %s pt",
+						f1(g), b.Name(), b.Owner(), f1(label.MinGap(fs)))
+				}
 				continue
 			}
 			if ov/math.Max(math.Min(a.Label.Box.Area(), b.Label.Box.Area()), 1) > 0.02 {

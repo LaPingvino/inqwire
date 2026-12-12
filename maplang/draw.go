@@ -10,7 +10,7 @@ import (
 
 // Options tune Draw.
 type Options struct {
-	Measurer text.Measurer // nil: text.Rough
+	Measurer text.Measurer // nil: text.Default
 	Solve    label.Options
 	Check    check.Options
 }

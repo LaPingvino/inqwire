@@ -14,12 +14,19 @@ type Label struct {
 	// than Text has (a long name on two lines); "" draws Text. Size,
 	// Ascent and LineHeight describe the drawn text.
 	Wrap string
+	// Sub is a second, smaller line under the text (a map's sublabel:
+	// "ferry · MTS only" under "Cacilhas"), drawn lighter and a little
+	// apart so that it reads as a note on the name, never as part of it.
+	Sub string
 
 	// Set by measurement (label.Measure): the text block's size, the
 	// first line's ascent and the distance between baselines.
 	Size       geom.Point
 	Ascent     float64
 	LineHeight float64
+	// SubTop is the distance from the box's top to the sublabel's
+	// baseline, SubSize its font size; zero without a sublabel.
+	SubTop, SubSize float64
 
 	// Set by placement (the solver, or centring for inside labels).
 	Box    geom.Rect

@@ -95,7 +95,7 @@ func TestReadScopesAndLookups(t *testing.T) {
 	if n := s.Node("pragal"); n == nil || n.XLabel != nil {
 		t.Error("a hub member without a name has no label of its own")
 	}
-	if n := s.Node("cacilhas"); n == nil || n.XLabel.Text != "Cacilhas\nferry · MTS only" || len(n.XLabel.Hint.Prefer) != 2 {
+	if n := s.Node("cacilhas"); n == nil || n.XLabel.Text != "Cacilhas" || n.XLabel.Sub != "ferry · MTS only" || len(n.XLabel.Hint.Prefer) != 2 {
 		t.Errorf("Cacilhas' label: %+v", n.XLabel)
 	}
 	if n := s.Node("oriente"); !strings.Contains(n.Class, "interchange") {

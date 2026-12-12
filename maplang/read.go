@@ -736,9 +736,7 @@ func labelOfText(where, name string, v any, has, allowText bool) (*scene.Label, 
 	if strings.Contains(l.Text, "\n") {
 		return nil, &Error{where, "a name is one line; put a second line in sublabel"}
 	}
-	if sub != "" {
-		l.Text += "\n" + sub
-	}
+	l.Sub = sub
 	if l.Text == "" {
 		return nil, nil
 	}
@@ -980,7 +978,7 @@ func (r *reader) readHub(id string, v any) error {
 		return err
 	}
 	if sub != "" && g.Label != nil {
-		g.Label.Text += "\n" + sub
+		g.Label.Sub = sub
 	}
 	if g.Orient, err = t.str("capsule", "orient"); err != nil {
 		return err

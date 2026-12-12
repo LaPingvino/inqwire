@@ -25,7 +25,7 @@ var Engines = []string{"dot", "neato", "fdp", "sfdp", "circo", "twopi", "osage",
 // Options tune Layout and Draw.
 type Options struct {
 	Engine   string        // one of Engines; "" for dot, or the graph's own layout attribute
-	Measurer text.Measurer // nil for text.Rough
+	Measurer text.Measurer // nil for text.Default
 	Solve    label.Options // passed to the label solver by Draw
 }
 

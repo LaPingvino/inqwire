@@ -54,7 +54,7 @@ func TestRealText(t *testing.T) {
 	s := fixture.Diagram()
 	label.Solve(s, nil, label.Options{})
 	out := svg.Bytes(s, svg.Options{})
-	for _, want := range []string{">Parse</text>", "<tspan", ">source</tspan>", ">tokens</text>", "Input or output</text>", "Front end</text>"} {
+	for _, want := range []string{">Parse</text>", ">source</text>", ">tokens</text>", "Input or output</text>", "Front end</text>"} {
 		if !bytes.Contains(out, []byte(want)) {
 			t.Errorf("output lacks %q", want)
 		}

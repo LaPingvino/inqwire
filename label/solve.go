@@ -27,7 +27,7 @@ type Weights struct {
 	Consistency  float64 // neighbouring labels on different sides, per 180°
 	Ambiguity    float64 // a node label nearer to another node than its own
 	Wrap         float64 // a label broken over two lines
-	Clearance    float64 // two labels nearer than a quarter of the font size, per fraction
+	Clearance    float64 // two labels nearer than the minimum gap (MinGap), when touching
 	AreaOff      float64 // an area name, per fraction of it off its area (or, for land, on water)
 }
 
@@ -36,7 +36,7 @@ var DefaultWeights = Weights{
 	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
 	Distance: 1.5, Preference: 0.4, Hint: 1, Consistency: 1.5, Ambiguity: 30,
-	Wrap: 1.2, AreaOff: 40, Clearance: 6,
+	Wrap: 1.2, AreaOff: 40, Clearance: 15,
 }
 
 // Options tune Solve.
@@ -77,9 +77,8 @@ type cand struct {
 // variant is one way to set a label's text: as written, or broken over
 // two lines.
 type variant struct {
-	wrap               string // "" for the text as written
-	size               geom.Point
-	ascent, lineHeight float64
+	wrap string // "" for the text as written
+	block
 }
 
 type item struct {
@@ -110,7 +109,7 @@ type solver struct {
 	fixedL  []scene.LabelRef
 }
 
-// Solve measures every label (nil Measurer: text.Rough), places the fixed
+// Solve measures every label (nil Measurer: text.Default), places the fixed
 // ones and then places the labels beside nodes and hub capsules, along
 // edges, and area names, each tried as written and, where it helps, on
 // two lines: a greedy pass, hardest label first, then a local search of
@@ -130,7 +129,7 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		}
 	}()
 	if m == nil {
-		m = text.Rough{}
+		m = text.Default
 	}
 	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide}
 	if opt.Weights != nil {
@@ -168,7 +167,8 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		l := it.ref.Label
 		l.Box, l.Dir, l.Placed = c.box, c.dir, true
 		v := it.vars[c.wrap]
-		l.Wrap, l.Size, l.Ascent, l.LineHeight = v.wrap, v.size, v.ascent, v.lineHeight
+		l.Wrap = v.wrap
+		v.set(l)
 	}
 	for i, it := range sv.items {
 		if why := sv.blame(i); why != "" {
@@ -274,7 +274,7 @@ var nodePreference = map[scene.Compass]float64{
 // the space or hyphen where the lines come out most even.
 func (sv *solver) variants(r scene.LabelRef) []variant {
 	l := r.Label
-	out := []variant{{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight}}
+	out := []variant{{block: block{size: l.Size, ascent: l.Ascent, lineHeight: l.LineHeight, subTop: l.SubTop, subSize: l.SubSize}}}
 	if !r.Kind.Beside() && r.Kind != scene.AreaName {
 		return out
 	}
@@ -306,11 +306,11 @@ func (sv *solver) variants(r scene.LabelRef) []variant {
 		return out
 	}
 	wrapped := strings.Join(append([]string{best}, lines[1:]...), "\n")
-	m := text.MeasureLines(sv.m, strings.Split(wrapped, "\n"), f)
-	if m.Width >= l.Size.X-0.5 {
+	b := measureBlock(sv.m, strings.Split(wrapped, "\n"), l.Sub, f)
+	if b.size.X >= l.Size.X-0.5 {
 		return out
 	}
-	return append(out, variant{wrap: wrapped, size: geom.Pt(m.Width, m.Height), ascent: m.Ascent, lineHeight: m.LineHeight})
+	return append(out, variant{wrap: wrapped, block: b})
 }
 
 // sideOrder is the preference rank of each compass side for a label
@@ -602,6 +602,7 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		}
 	}
 	for _, f := range sv.fixedL {
+		c.static += gapCost(f.Label.Box, b, math.Min(it.fs, FontOf(f.Style).Size), sv.w.Clearance)
 		if ov := f.Label.Box.Overlap(b); ov > 0 {
 			fr := ov / math.Min(area, math.Max(f.Label.Box.Area(), 1))
 			c.static += fr * sv.w.LabelOverlap
@@ -611,6 +612,7 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		}
 	}
 	if lb := sv.s.Legend.Box; !lb.Empty() {
+		c.static += gapCost(lb, b, it.fs, sv.w.Clearance)
 		if ov := lb.Overlap(b); ov > 0 {
 			c.static += ov / area * sv.w.LabelOverlap
 			if c.hard == "" {
@@ -669,12 +671,31 @@ func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 	if ov := ba.Overlap(bb); ov > 0 {
 		cost += ov / small * sv.w.LabelOverlap
 	}
-	// Clearance: labels that touch read as one ("Cais doBaixa-Chiado").
-	pad := math.Min(a.fs, b.fs) / 4
-	if ov := ba.Inset(-pad).Overlap(bb); ov > 0 {
-		cost += ov / small * sv.w.Clearance
-	}
+	// Clearance: labels nearer than the minimum gap read as one ("Boa
+	// EsperançaFomega"); the nearer, the dearer, whatever their size.
+	cost += gapCost(ba, bb, math.Min(a.fs, b.fs), sv.w.Clearance)
 	return cost
+}
+
+// GapEm is the least space between two labels, in font sizes (of the
+// smaller one): wider than a word space, so two names side by side never
+// read as one, and wider than the space between the lines of one label,
+// so two names one above the other never read as a two-line name. The
+// check label_gap uses the same measure.
+const GapEm = 0.5
+
+// MinGap is the least space between labels in font size fs, in points.
+func MinGap(fs float64) float64 { return GapEm * fs }
+
+// gapCost is the clearance cost of two boxes: weight when they touch,
+// falling to nothing at the minimum gap.
+func gapCost(a, b geom.Rect, fs, weight float64) float64 {
+	least := MinGap(fs)
+	g := a.Gap(b)
+	if g >= least {
+		return 0
+	}
+	return weight * (1 - g/least)
 }
 
 // sideCost is the consistency cost between neighbours on sides da, db.

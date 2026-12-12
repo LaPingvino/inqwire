@@ -15,7 +15,8 @@
 <polygon id="node-ok" points="80,200 135,230 80,260 25,230" fill="none" stroke="black"/>
 <rect id="node-out" x="210" y="212" width="100" height="36" fill="#eef" stroke="black"/>
 <ellipse id="node-err" cx="80" cy="330" rx="50" ry="20" fill="none" stroke="black"/>
-<text x="80" y="35.38" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black"><tspan x="80" y="35.38">Read the</tspan><tspan x="80" y="52.18">source</tspan></text>
+<text x="80" y="35.38" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Read the</text>
+<text x="80" y="52.18" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">source</text>
 <text x="80" y="133.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Parse</text>
 <text x="80" y="233.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Valid?</text>
 <text x="260" y="233.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Write SVG</text>
@@ -25,8 +26,8 @@
 <text x="77" y="288.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="end" fill="black">no</text>
 <text x="80" y="16.78" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">Front end</text>
 <g id="legend">
-<rect x="190.34" y="356" width="119.66" height="28.42" fill="white" stroke="#888"/>
-<rect x="196.34" y="365.28" width="24" height="9.85" fill="#eef" stroke="black"/>
-<text x="226.34" y="373.42" font-family="Helvetica, Arial, sans-serif" font-size="11.9" fill="black">Input or output</text>
+<rect x="178.18" y="356" width="131.82" height="28.42" fill="white" stroke="#888"/>
+<rect x="184.18" y="365.28" width="24" height="9.85" fill="#eef" stroke="black"/>
+<text x="214.18" y="373.42" font-family="Helvetica, Arial, sans-serif" font-size="11.9" fill="black">Input or output</text>
 </g>
 </svg>

@@ -29,17 +29,60 @@ func FontOf(st scene.Style) text.Font {
 }
 
 // Measure sets Size, Ascent and LineHeight on every label in the scene.
-// A nil Measurer means text.Rough.
+// A nil Measurer means text.Default (real font widths).
 func Measure(s *scene.Scene, m text.Measurer) {
 	if m == nil {
-		m = text.Rough{}
+		m = text.Default
 	}
 	for _, r := range s.Labels() {
-		b := text.MeasureLines(m, r.Label.Lines(), FontOf(r.Style))
-		r.Label.Size = geom.Pt(b.Width, b.Height)
-		r.Label.Ascent = b.Ascent
-		r.Label.LineHeight = b.LineHeight
+		v := measureBlock(m, r.Label.Lines(), r.Label.Sub, FontOf(r.Style))
+		v.set(r.Label)
 	}
+}
+
+// Sublabel metrics: its size relative to the name's, and the extra space
+// between the name and the sublabel, in the name's font sizes, on top of
+// the ordinary line spacing.
+const (
+	SubScale = 0.85
+	SubGap   = 0.3
+)
+
+// SubFont is the font of a sublabel under a name in font f: smaller and
+// never bold.
+func SubFont(f text.Font) text.Font {
+	f.Size *= SubScale
+	f.Bold = false
+	return f
+}
+
+// block is how a label's text is set: its size, the first baseline,
+// the line spacing and where the sublabel goes.
+type block struct {
+	size               geom.Point
+	ascent, lineHeight float64
+	subTop, subSize    float64
+}
+
+func (b block) set(l *scene.Label) {
+	l.Size, l.Ascent, l.LineHeight = b.size, b.ascent, b.lineHeight
+	l.SubTop, l.SubSize = b.subTop, b.subSize
+}
+
+// measureBlock measures name lines in font f with an optional sublabel
+// under them.
+func measureBlock(m text.Measurer, lines []string, sub string, f text.Font) block {
+	b := text.MeasureLines(m, lines, f)
+	out := block{size: geom.Pt(b.Width, b.Height), ascent: b.Ascent, lineHeight: b.LineHeight}
+	if sub == "" {
+		return out
+	}
+	sf := SubFont(f)
+	sb := text.MeasureLines(m, []string{sub}, sf)
+	out.subTop = b.Height + SubGap*f.Size + sb.Ascent
+	out.subSize = sf.Size
+	out.size = geom.Pt(max(b.Width, sb.Width), b.Height+SubGap*f.Size+sb.Height)
+	return out
 }
 
 // groupTitlePad is the space between a group's top edge and its title.
@@ -110,7 +153,7 @@ func LayoutLegend(s *scene.Scene, m text.Measurer) {
 		return
 	}
 	if m == nil {
-		m = text.Rough{}
+		m = text.Default
 	}
 	f := LegendFont(s)
 	row := f.Size * text.LineGap * 1.15

@@ -321,8 +321,8 @@ func labelParts(l *scene.Label, name string) []string {
 		}
 		parts = append(parts, "prefer = "+strList(ps))
 	}
-	if len(lines) == 2 {
-		parts = append(parts, "sublabel = "+quote(lines[1]))
+	if l.Sub != "" {
+		parts = append(parts, "sublabel = "+quote(l.Sub))
 	}
 	if l.Hint.HasOffset {
 		parts = append(parts, fmt.Sprintf("offset = [%s, %s]", num(l.Hint.Offset.X), num(l.Hint.Offset.Y)))
@@ -406,16 +406,15 @@ func (w *writer) hub(g *scene.Group) {
 	if g.Label == nil {
 		w.p("label = false\n")
 	} else {
-		lines := strings.SplitN(g.Label.Text, "\n", 2)
-		w.p("name = %s\n", quote(lines[0]))
-		if len(lines) == 2 {
-			w.p("sublabel = %s\n", quote(lines[1]))
+		w.p("name = %s\n", quote(g.Label.Text))
+		if g.Label.Sub != "" {
+			w.p("sublabel = %s\n", quote(g.Label.Sub))
 		}
 		// The sublabel has its own key on a hub; the rest of the table
 		// as for stations.
 		l := *g.Label
-		l.Text = lines[0]
-		if parts := labelParts(&l, lines[0]); len(parts) > 0 {
+		l.Sub = ""
+		if parts := labelParts(&l, l.Text); len(parts) > 0 {
 			w.p("label = { %s }\n", strings.Join(parts, ", "))
 		}
 	}

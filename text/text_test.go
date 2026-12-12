@@ -1,6 +1,9 @@
 package text
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestRough(t *testing.T) {
 	f := Font{Size: 10}
@@ -17,5 +20,26 @@ func TestRough(t *testing.T) {
 	b := MeasureLines(m, []string{"one", "two lines"}, f)
 	if b.LineHeight != 12 || b.Height != 7.7+12+2.3 {
 		t.Errorf("block %+v", b)
+	}
+}
+
+func TestMetricsWidths(t *testing.T) {
+	f := Font{Family: "Arial", Size: 10}
+	// Arial: "Hi" = H 722 + i 222 thousandths.
+	if got := (Metrics{}).Measure("Hi", f).Width; math.Abs(got-9.44) > 0.01 {
+		t.Errorf("Arial Hi = %v, want 9.44", got)
+	}
+	jost := (Metrics{}).Measure("Boa Esperança", Font{Family: "Jost", Size: 9}).Width
+	stack := (Metrics{}).Measure("Boa Esperança", Font{Family: "Jost, sans-serif", Size: 9}).Width
+	dejavu := (Metrics{}).Measure("Boa Esperança", Font{Family: "DejaVu Sans", Size: 9}).Width
+	if !(jost < stack && stack == dejavu) {
+		t.Errorf("Jost %v, Jost+sans-serif %v, DejaVu %v: the stack should measure as its widest fallback", jost, stack, dejavu)
+	}
+	if b, r := (Metrics{}).Measure("Pragal", Font{Family: "Jost", Size: 9, Bold: true}).Width,
+		(Metrics{}).Measure("Pragal", Font{Family: "Jost", Size: 9}).Width; b <= r {
+		t.Errorf("bold %v not wider than regular %v", b, r)
+	}
+	if got := Families("Futura, 'Jost'"); len(got) != 4 || got[3] != "jost" {
+		t.Errorf("Families = %v", got)
 	}
 }

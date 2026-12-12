@@ -15,6 +15,7 @@ import (
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/text"
 )
 
 // Options tune the output.
@@ -405,7 +406,25 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 			anchor, x = "end", l.Box.Max.X
 		}
 	}
-	r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s"`, num(x), num(l.Box.Min.Y+l.Ascent), esc(f.Family), num(f.Size))
+	// Each line is a <text> of its own: text pulled out of the SVG
+	// (search, a screen reader, a check) then reads "Cacilhas" and "ferry
+	// · MTS only" as two strings, never "Cacilhasferry · MTS only".
+	color := or(st.FontColor, "black")
+	for i, line := range l.DrawLines() {
+		r.textLine(x, l.Box.Min.Y+l.Ascent+float64(i)*l.LineHeight, line, f, anchor, color)
+	}
+	if l.Sub != "" {
+		sf := label.SubFont(f)
+		sf.Size = l.SubSize
+		r.textLine(x, l.Box.Min.Y+l.SubTop, l.Sub, sf, anchor, or(st.FontColor, subColour))
+	}
+}
+
+// subColour is a sublabel's colour when the style names none.
+const subColour = "#555"
+
+func (r *renderer) textLine(x, y float64, s string, f text.Font, anchor, color string) {
+	r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s"`, num(x), num(y), esc(f.Family), num(f.Size))
 	if f.Bold {
 		r.printf(` font-weight="bold"`)
 	}
@@ -415,16 +434,7 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 	if anchor != "start" {
 		r.printf(` text-anchor="%s"`, anchor)
 	}
-	r.printf(` fill="%s">`, esc(or(st.FontColor, "black")))
-	lines := l.DrawLines()
-	if len(lines) == 1 {
-		r.printf("%s</text>\n", esc(lines[0]))
-		return
-	}
-	for i, line := range lines {
-		r.printf(`<tspan x="%s" y="%s">%s</tspan>`, num(x), num(l.Box.Min.Y+l.Ascent+float64(i)*l.LineHeight), esc(line))
-	}
-	r.printf("</text>\n")
+	r.printf(` fill="%s">%s</text>`+"\n", esc(color), esc(s))
 }
 
 func (r *renderer) legend() {

@@ -122,3 +122,30 @@ func TestMapAssertionsFail(t *testing.T) {
 		})
 	}
 }
+
+func TestLabelGap(t *testing.T) {
+	s := mapScene()
+	for _, n := range s.Nodes {
+		n.XLabel = nil
+	}
+	s.Groups, s.Areas = nil, nil
+	s.Nodes[0].XLabel = &scene.Label{Text: "Boa Esperança"}
+	s.Nodes[1].XLabel = &scene.Label{Text: "Fomega"}
+	place(s.Nodes[0].XLabel, 100, 20)
+	place(s.Nodes[1].XLabel, 131, 20) // 1 pt to the right
+	var gaps []check.Problem
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeLabelGap {
+			gaps = append(gaps, p)
+		}
+	}
+	if len(gaps) != 1 {
+		t.Fatalf("want one label_gap, got %v", gaps)
+	}
+	place(s.Nodes[1].XLabel, 140, 20) // 10 pt apart: fine
+	for _, p := range check.Run(s, check.Options{}) {
+		if p.Code == check.CodeLabelGap {
+			t.Errorf("10 pt apart: %s", p)
+		}
+	}
+}
