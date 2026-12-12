@@ -117,3 +117,22 @@ func TestHubOneCapsule(t *testing.T) {
 		t.Errorf("the Pragal capsule is not drawn over the lines (capsule at %d, last line at %d)", capsule, lastLine)
 	}
 }
+
+// Without the unlabelled towns he added on the real corridors, the
+// triangle Lisboa–Évora–Faro drew Lisboa–Évora via Faro: a two-stop
+// line whose stops other lines join was a context line by default. The
+// default now needs the others' way to be nearly straight.
+func TestTriangleNoDetour(t *testing.T) {
+	src := guideMap(t, "interurban")
+	for _, r := range [][2]string{
+		{`["lisboa", "montemor", "evora"]`, `["lisboa", "evora"]`},
+		{`["lisboa", "ourique", "faro"]`, `["lisboa", "faro"]`},
+		{`["lisboa", "abrantes", "castelo-branco"]`, `["lisboa", "castelo-branco"]`},
+	} {
+		src = replaced(t, src, r[0], r[1])
+	}
+	d := drawGuide(t, src)
+	for _, p := range problemsOf(d, check.CodeLineDetour) {
+		t.Errorf("%s", p)
+	}
+}

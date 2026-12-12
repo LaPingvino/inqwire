@@ -20,6 +20,22 @@ import (
 // beside, in points: enough to clear the stations' outlines.
 const contextGap = 3.0
 
+// corridorStraight is how much longer than the straight way between
+// its stops the corridor of other lines may be for a two-stop line to be
+// drawn beside it by default. Longer, and the line is drawn as its own
+// link: Lisboa–Évora is not drawn via Faro because Lisboa–Faro and
+// Faro–Évora are lines too.
+const corridorStraight = 1.3
+
+// pathLength is the projected length of a path of links.
+func (l *layout) pathLength(path []int) float64 {
+	t := 0.0
+	for _, j := range path {
+		t += l.p0[l.links[j].a].Dist(l.p0[l.links[j].b])
+	}
+	return t
+}
+
 // corridors finds, for every link of a context line, the path of other
 // links between its ends.
 func (l *layout) corridors() {
@@ -40,6 +56,9 @@ func (l *layout) corridors() {
 		path := l.corridorPath(k)
 		if len(path) < 2 {
 			continue // nothing to run beside: an ordinary link
+		}
+		if ln.Context == "" && l.pathLength(path) > corridorStraight*l.p0[lk.a].Dist(l.p0[lk.b])+1e-6 {
+			continue // the others go round about: its own straight way is the corridor
 		}
 		lk.context = path
 	}
