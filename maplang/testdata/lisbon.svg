@@ -8,8 +8,6 @@
 <path id="area-baia-do-seixal" d="" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-atlantic" d="" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-barreiro-peninsula" d="" fill-rule="evenodd" fill="#f2efe9" stroke="none"/>
-<rect id="group-pragal" x="375.4" y="538.8" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
-<rect id="group-corroios" x="439.8" y="593.2" width="12" height="22" rx="6" fill="white" stroke="#222" stroke-width="2"/>
 <path id="edge-sintra.1" d="M228,307.2 C241.2,320.4 254.4,333.6 267.6,346.8" fill="none" stroke="#1b9e3a" stroke-width="4"/>
 <path id="edge-sintra.2" d="M267.6,346.8 C280.8,346.8 294,346.8 307.2,346.8" fill="none" stroke="#1b9e3a" stroke-width="4"/>
 <path id="edge-sintra.3" d="M307.2,346.8 C313.8,346.8 320.4,346.8 327,346.8" fill="none" stroke="#1b9e3a" stroke-width="4"/>
@@ -61,6 +59,8 @@
 <path id="edge-trafaria.2" d="M345.92,525.88 C339.32,519.28 332.72,512.68 326.12,506.08" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
 <path id="edge-alges.1" d="M347.68,524.12 C341.08,517.52 334.48,510.92 327.88,504.32" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
 <path id="edge-alges.2" d="M327,505.2 C327,492 327,478.8 327,465.6" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
+<rect id="group-pragal" x="375.4" y="538.8" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
+<rect id="group-corroios" x="439.8" y="593.2" width="12" height="22" rx="6" fill="white" stroke="#222" stroke-width="2"/>
 <circle id="node-rossio" cx="465.6" cy="445.8" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
 <circle id="node-cais-do-sodre" cx="465.6" cy="465.6" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-terreiro-do-paco" cx="485.4" cy="445.8" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
@@ -88,11 +88,7 @@
 <circle id="node-cascais" cx="188.4" cy="445.8" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
 <circle id="node-cacilhas" cx="445.8" cy="505.2" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-almada" cx="426" cy="525" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-pragal" cx="381.4" cy="544.8" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-pragal-mts" cx="391.4" cy="544.8" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-laranjeiro" cx="445.8" cy="584.4" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-corroios" cx="445.8" cy="609.2" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-corroios-mts" cx="445.8" cy="599.2" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-fogueteiro" cx="505.2" cy="604.2" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
 <circle id="node-coina" cx="564.6" cy="604.2" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
 <circle id="node-pinhal-novo" cx="723" cy="564.6" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
@@ -104,80 +100,83 @@
 <circle id="node-seixal" cx="525" cy="584.4" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
 <circle id="node-trafaria" cx="327" cy="505.2" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-porto-brandao" cx="346.8" cy="525" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<text x="458.1" y="448.23" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rossio</text>
+<text x="458.1" y="455.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rossio</text>
 <text x="473.1" y="468.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cais do Sodré</text>
-<text x="491.9" y="443.73" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Terreiro do Paço</text>
-<text x="518.37" y="417.3" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Santa Apolónia</text>
-<text x="505.2" y="362.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Roma-</text>
-<text x="505.2" y="373.53" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Areeiro</text>
+<text x="491.9" y="440.73" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Terreiro do Paço</text>
+<text x="517.5" y="410.13" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Santa</text>
+<text x="517.5" y="420.93" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Apolónia</text>
+<text x="492.76" y="362.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Roma-</text>
+<text x="492.76" y="373.53" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Areeiro</text>
 <text x="465.6" y="335.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Entrecampos</text>
-<text x="422.09" y="362.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sete Rios</text>
-<text x="379.77" y="380.16" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Campolide</text>
-<text x="354.01" y="362.23" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Benfica</text>
+<text x="406.2" y="324.93" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sete</text>
+<text x="406.2" y="335.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rios</text>
+<text x="378.9" y="376.53" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Campolide</text>
+<text x="366.6" y="323.63" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Benfica</text>
 <text x="340.63" y="338.23" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Amadora</text>
 <text x="295.7" y="327.43" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Queluz-</text>
 <text x="295.7" y="338.23" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Belas</text>
-<text x="261.1" y="349.23" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Agualva-Cacém</text>
+<text x="261.1" y="356.73" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Agualva-Cacém</text>
 <text x="220.5" y="309.63" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sintra</text>
-<text x="516.87" y="316.8" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oriente</text>
-<text x="516.87" y="277.2" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sacavém</text>
-<text x="556.47" y="217.8" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Póvoa</text>
-<text x="596.07" y="178.2" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alverca</text>
-<text x="610.7" y="131.43" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Vila Franca de Xira</text>
+<text x="516" y="321.93" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oriente</text>
+<text x="516" y="289.83" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sacavém</text>
+<text x="555.6" y="222.93" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Póvoa</text>
+<text x="595.2" y="183.33" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alverca</text>
+<text x="610.7" y="138.93" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Vila Franca de Xira</text>
 <text x="710.7" y="32.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Azambuja</text>
 <text x="421.65" y="479.03" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alcântara-</text>
 <text x="421.65" y="489.83" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Mar</text>
 <text x="352.43" y="457.9" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Belém</text>
 <text x="321.37" y="457.9" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Algés</text>
 <text x="261.97" y="457.9" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oeiras</text>
-<text x="254.3" y="487.83" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Carcavelos</text>
-<text x="195.9" y="443.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cascais</text>
+<text x="259.7" y="487.83" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Carcavelos</text>
+<text x="195.9" y="440.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cascais</text>
 <text x="453.3" y="502.46" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
 <text x="453.3" y="513.12" font-family="Helvetica, Arial, sans-serif" font-size="7.65" stroke="white" stroke-width="2.14" stroke-linejoin="round" paint-order="stroke" fill="#555">ferry · MTS only</text>
-<text x="432.5" y="527.43" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
-<text x="451.43" y="576.7" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
+<text x="432.5" y="534.93" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
+<text x="452.3" y="579.33" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
 <text x="489.06" y="595.63" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Fogueteiro</text>
-<text x="571.1" y="606.63" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Coina</text>
+<text x="571.1" y="614.13" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Coina</text>
 <text x="732" y="567.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Pinhal Novo</text>
 <text x="732" y="626.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Palmela</text>
 <text x="732" y="666.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Setúbal</text>
-<text x="591.9" y="547.23" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Barreiro</text>
-<text x="609.83" y="517.3" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Lavradio</text>
-<text x="669.23" y="517.3" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Moita</text>
-<text x="531.5" y="591.33" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Seixal</text>
+<text x="591.9" y="554.73" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Barreiro</text>
+<text x="610.7" y="519.93" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Lavradio</text>
+<text x="670.1" y="519.93" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Moita</text>
+<text x="531.5" y="594.33" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Seixal</text>
 <text x="320.5" y="507.63" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Trafaria</text>
-<text x="340.3" y="527.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Porto Brandão</text>
+<text x="334.9" y="527.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Porto Brandão</text>
 <text x="372.4" y="541.78" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
 <text x="372.4" y="553.51" font-family="Helvetica, Arial, sans-serif" font-size="8.42" text-anchor="end" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus · MTS</text>
 <text x="453.93" y="624.95" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Corroios</text>
-<text x="367.27" y="501.92" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Rio Tejo</text>
+<text x="358.71" y="496.52" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Rio</text>
+<text x="358.71" y="507.32" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Tejo</text>
 <text x="630.6" y="361.38" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Mar da Palha</text>
 <text x="546.1" y="548.9" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Baía do</text>
 <text x="546.1" y="559.7" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Seixal</text>
-<text x="221.11" y="597.98" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Atlantic Ocean</text>
-<text x="636.17" y="561.76" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">Barreiro peninsula</text>
+<text x="172.49" y="597.98" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Atlantic Ocean</text>
+<text x="645.11" y="539.55" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">Barreiro peninsula</text>
 <g id="legend">
-<rect x="6" y="553.93" width="177.48" height="140.07" fill="white" stroke="#888"/>
-<text x="12" y="571.45" font-family="Helvetica, Arial, sans-serif" font-size="14.4" font-weight="bold" fill="#111">Lisbon-like test map</text>
-<text x="12" y="589.77" font-family="Helvetica, Arial, sans-serif" font-size="7.65" font-weight="bold">Lines</text>
-<line x1="12" y1="598.27" x2="36" y2="598.27" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<text x="42" y="600.33" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sintra – Alverca</text>
-<line x1="12" y1="608.82" x2="36" y2="608.82" fill="none" stroke="#e8731c" stroke-width="4"/>
-<text x="42" y="610.89" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Azambuja</text>
-<line x1="12" y1="619.38" x2="36" y2="619.38" fill="none" stroke="#7fbf3f" stroke-width="4"/>
-<text x="42" y="621.45" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Rossio – Benfica</text>
-<line x1="12" y1="629.94" x2="36" y2="629.94" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<text x="42" y="632" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Cascais</text>
-<line x1="12" y1="640.49" x2="36" y2="640.49" fill="none" stroke="#8e0045" stroke-width="4"/>
-<text x="42" y="642.56" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Fertagus</text>
-<line x1="12" y1="651.05" x2="36" y2="651.05" fill="none" stroke="#c9a100" stroke-width="4"/>
-<text x="42" y="653.12" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sado</text>
-<line x1="12" y1="661.61" x2="36" y2="661.61" fill="none" stroke="#d4145a" stroke-width="3"/>
-<text x="42" y="663.67" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">MTS</text>
-<line x1="12" y1="672.16" x2="36" y2="672.16" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<text x="42" y="674.23" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Ferry</text>
-<line x1="12" y1="682.72" x2="36" y2="682.72" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
-<text x="42" y="684.79" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Algés boat: weekday trial</text>
+<rect x="6" y="279.97" width="177.48" height="140.07" fill="white" stroke="#888"/>
+<text x="12" y="297.49" font-family="Helvetica, Arial, sans-serif" font-size="14.4" font-weight="bold" fill="#111">Lisbon-like test map</text>
+<text x="12" y="315.81" font-family="Helvetica, Arial, sans-serif" font-size="7.65" font-weight="bold">Lines</text>
+<line x1="12" y1="324.3" x2="36" y2="324.3" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<text x="42" y="326.37" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sintra – Alverca</text>
+<line x1="12" y1="334.86" x2="36" y2="334.86" fill="none" stroke="#e8731c" stroke-width="4"/>
+<text x="42" y="336.92" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Azambuja</text>
+<line x1="12" y1="345.41" x2="36" y2="345.41" fill="none" stroke="#7fbf3f" stroke-width="4"/>
+<text x="42" y="347.48" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Rossio – Benfica</text>
+<line x1="12" y1="355.97" x2="36" y2="355.97" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<text x="42" y="358.04" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Cascais</text>
+<line x1="12" y1="366.53" x2="36" y2="366.53" fill="none" stroke="#8e0045" stroke-width="4"/>
+<text x="42" y="368.59" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Fertagus</text>
+<line x1="12" y1="377.09" x2="36" y2="377.09" fill="none" stroke="#c9a100" stroke-width="4"/>
+<text x="42" y="379.15" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sado</text>
+<line x1="12" y1="387.64" x2="36" y2="387.64" fill="none" stroke="#d4145a" stroke-width="3"/>
+<text x="42" y="389.71" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">MTS</text>
+<line x1="12" y1="398.2" x2="36" y2="398.2" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="42" y="400.27" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Ferry</text>
+<line x1="12" y1="408.76" x2="36" y2="408.76" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
+<text x="42" y="410.82" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Algés boat: weekday trial</text>
 </g>
 </g>
 </svg>

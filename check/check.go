@@ -65,6 +65,10 @@ const (
 	CodeWaterOverStation = "water_over_station"
 	CodeLineDetour       = "line_detour"
 	CodeWaterOverLabel   = "water_over_label"
+	CodeLabelMoved       = "label_offset_moved"
+	CodeEdgeTouchesLabel = "edge_touches_label"
+	CodeLegendOverlap    = "legend_overlap"
+	CodeLegendOverLine   = "legend_over_line"
 )
 
 // CodeInfo is a problem code: its usual severity and what it means.
@@ -83,7 +87,11 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelClipped, Error, "a label runs past the edge of a fixed canvas"},
 	{CodeLabelFar, Warning, "a label is far from what it labels"},
 	{CodeLabelUnplaced, Error, "the label solver found no free position for a label"},
-	{CodeEdgeThroughLabel, Warning, "an edge or line runs through a label"},
+	{CodeEdgeThroughLabel, Warning, "an edge or line's centre runs through a label's letters (the space above capitals and under letters without descenders does not count)"},
+	{CodeLegendOverlap, Error, "the legend covers a station, a hub or a label"},
+	{CodeLegendOverLine, Warning, "a line or edge runs under the legend"},
+	{CodeEdgeTouchesLabel, Info, "a line's centre misses a label's letters, but its stroke touches them"},
+	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
 	{CodeNodeOverlap, Warning, "two nodes overlap"},
 	{CodeNodeClipped, Error, "a node lies past the edge of a fixed canvas"},
@@ -109,6 +117,8 @@ func sortCodes(cs []CodeInfo) []CodeInfo {
 type Options struct {
 	// Unplaced is the solver's list of labels it could not place.
 	Unplaced []label.Unplaced
+	// Moved is the solver's list of names placed away from their offset.
+	Moved []label.Unplaced
 	// FarFactor: a movable label more than FarFactor font sizes from its
 	// anchor is "far"; default 2.5.
 	FarFactor float64
@@ -141,6 +151,9 @@ func Run(s *scene.Scene, opt Options) []Problem {
 		c.detours()
 	} else {
 		c.add(Error, CodeNotLaidOut, "", "nodes have no positions; run a layout first")
+	}
+	for _, u := range opt.Moved {
+		c.add(Info, CodeLabelMoved, u.Name, "placed away from its offset: there it would collide with %s", u.Reason)
 	}
 	for _, u := range opt.Unplaced {
 		c.add(Error, CodeLabelUnplaced, u.Name, "no free position (still collides with %s)", u.Reason)
@@ -208,8 +221,10 @@ func (c *checker) geometry() {
 	}
 	// Labels against nodes, edges and the canvas.
 	paths := make([]geom.Polyline, len(s.Edges))
+	widths := make([]float64, len(s.Edges))
 	for i, e := range s.Edges {
 		paths[i] = s.EdgePath(e)
+		widths[i] = label.StrokeOf(s, e)
 	}
 	for _, l := range placed {
 		box := l.Label.Box
@@ -226,9 +241,13 @@ func (c *checker) geometry() {
 				}
 			}
 		}
+		ink := label.Ink(l.Label, label.FontOf(l.Style).Size)
 		for i, p := range paths {
-			if p.LengthIn(box.Inset(0.5)) > 1 {
+			switch {
+			case label.LineIn(p, 0, ink) > label.LineInMin:
 				c.add(Warning, CodeEdgeThroughLabel, l.Name(), "edge %s runs through it", s.Edges[i].ID)
+			case label.LineIn(p, widths[i], ink) > label.LineInMin:
+				c.add(Info, CodeEdgeTouchesLabel, l.Name(), "edge %s touches its letters", s.Edges[i].ID)
 			}
 		}
 		if s.CanvasFixed && !s.Canvas.ContainsRect(box) {
@@ -244,6 +263,7 @@ func (c *checker) geometry() {
 			}
 		}
 	}
+	c.legendOverlap(placed, paths)
 	// Nodes.
 	for i, a := range s.Nodes {
 		for _, b := range s.Nodes[i+1:] {
@@ -277,6 +297,40 @@ func (c *checker) geometry() {
 		}
 	}
 }
+
+// legendOverlap checks the legend box like a label: it may cover no
+// station, hub or label, and no line should run under it.
+func (c *checker) legendOverlap(placed []scene.LabelRef, paths []geom.Polyline) {
+	s := c.s
+	b := s.Legend.Box
+	if b.Empty() || !s.CanvasFixed {
+		return
+	}
+	for _, n := range s.Nodes {
+		if n.Positioned && n.Bounds().Overlap(b) > 0 {
+			c.add(Error, CodeLegendOverlap, n.ID, "the legend covers it")
+		}
+	}
+	for _, g := range s.Groups {
+		if g.Kind == "hub" && g.Bounds.Overlap(b) > 0 {
+			c.add(Error, CodeLegendOverlap, g.ID, "the legend covers it")
+		}
+	}
+	for _, l := range placed {
+		if l.Label.Box.Overlap(b) > 0 {
+			c.add(Error, CodeLegendOverlap, l.Name(), "the legend covers it")
+		}
+	}
+	for i, p := range paths {
+		if p.LengthIn(b) > LineInMinLegend {
+			c.add(Warning, CodeLegendOverLine, s.Edges[i].ID, "runs under the legend")
+		}
+	}
+}
+
+// LineInMinLegend is how much of a line, in points, may pass under the
+// legend's box before it counts (its rounded corner).
+const LineInMinLegend = 1.0
 
 // anchorDist is the gap between a movable label and its anchor.
 func (c *checker) anchorDist(l scene.LabelRef) float64 {

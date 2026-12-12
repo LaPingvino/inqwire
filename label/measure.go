@@ -220,28 +220,57 @@ func HeadingHeight(s *scene.Scene, rows bool) float64 {
 }
 
 // LayoutLegend sets s.Legend.Box. On a fixed canvas the legend goes
-// inside the chosen corner; otherwise below or above the drawing, at the
-// chosen side, so it never covers anything. It does nothing when the
-// legend is off or has no entries.
+// inside it, along its edge, where it covers no station, hub or line:
+// the chosen corner when that is free, else the free place along the
+// edge nearest to it (PlaceLegend). Otherwise it goes below or above
+// the drawing, at the chosen side, so it never covers anything. It does
+// nothing when the legend is off or has no entries.
 func LayoutLegend(s *scene.Scene, m text.Measurer) {
 	s.Legend.Box = geom.Rect{}
+	w, h, ok := legendSize(s, m)
+	if !ok {
+		return
+	}
+	corner := s.Legend.Corner
+	if corner == "" {
+		corner = scene.SE
+	}
+	if s.CanvasFixed {
+		s.Legend.Box = PlaceLegend(s, w, h, corner)
+		return
+	}
+	dx, dy := corner.Vector()
+	b := s.Bounds()
+	x := b.Max.X - w
+	if dx < 0 {
+		x = b.Min.X
+	}
+	y := b.Max.Y + LegendGap
+	if dy < 0 {
+		y = b.Min.Y - h - LegendGap
+	}
+	s.Legend.Box = geom.R(x, y, w, h)
+}
+
+// legendSize is the legend box's size; ok is false when there is no
+// legend to draw.
+func legendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
 	entries := s.LegendEntries()
 	if !s.Legend.Show {
 		entries = nil
 	}
 	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" {
-		return
+		return 0, 0, false
 	}
 	if m == nil {
 		m = text.Default
 	}
 	f := LegendFont(s)
 	row := f.Size * text.LineGap * 1.15
-	w := 0.0
 	for _, e := range entries {
 		w = max(w, m.Measure(e.Text, f).Width+LegendSwatch+LegendGap)
 	}
-	h := float64(len(entries)) * row
+	h = float64(len(entries)) * row
 	if s.Legend.Heading != "" {
 		w = max(w, m.Measure(s.Legend.Heading, HeadingFont(s)).Width)
 	}
@@ -257,38 +286,5 @@ func LayoutLegend(s *scene.Scene, m text.Measurer) {
 	}
 	w += 2 * LegendPad
 	h += 2 * LegendPad
-	corner := s.Legend.Corner
-	if corner == "" {
-		corner = scene.SE
-	}
-	dx, dy := corner.Vector()
-	var b geom.Rect
-	if s.CanvasFixed {
-		b = s.Canvas
-	} else {
-		b = s.Bounds()
-	}
-	x := b.Max.X - w
-	if dx < 0 {
-		x = b.Min.X
-	}
-	var y float64
-	switch {
-	case s.CanvasFixed && dy < 0:
-		y = b.Min.Y
-	case s.CanvasFixed:
-		y = b.Max.Y - h
-	case dy < 0:
-		y = b.Min.Y - h - LegendGap
-	default:
-		y = b.Max.Y + LegendGap
-	}
-	if s.CanvasFixed {
-		x += -dx * LegendPad
-		y += -dy * LegendPad
-		if dy == 0 {
-			y -= LegendPad
-		}
-	}
-	s.Legend.Box = geom.R(x, y, w, h)
+	return w, h, true
 }

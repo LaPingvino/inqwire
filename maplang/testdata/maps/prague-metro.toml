@@ -1,0 +1,291 @@
+# Prague Metro (lines A, B, C), written on a first try as a guide author
+# would, then left alone: no label hints.
+# Source: OpenStreetMap, route=subway relations 58899 (A), 58900 (B),
+# 58898 (C) and their stop nodes, and the waterway=river ways named
+# Vltava, via the Overpass API (overpass-api.de), retrieved 2026-12-12.
+# Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# Line colours: Wikidata P465 of Q1292805 (A), Q1460442 (B), Q168571 (C),
+# retrieved 2026-12-12, CC0; they match the OSM colour tags.
+# A station is the mean of its stop positions over both directions of
+# every line calling there; Mustek, Muzeum and Florenc are one station
+# served by both lines. The Vltava is its centre line simplified to 19
+# points and widened to a 260 m band.
+
+[map]
+title = "Prague Metro"
+width = 560
+height = 600
+layout = "schematic"
+expand = { centre = "mustek", factor = 2, radius = 2 }
+font = { family = "Jost, sans-serif", size = 9 }
+legend = { title = "Metro", corner = "se" }
+assert = ["legend", "water:Vltava", "legend:a", "legend:b", "legend:c"]
+
+[station.nemocnice-motol]
+name = "Nemocnice Motol"
+at = [14.34119, 50.07529]
+
+[station.petriny]
+name = "Petřiny"
+at = [14.34507, 50.08657]
+
+[station.nadrazi-veleslavin]
+name = "Nádraží Veleslavín"
+at = [14.34848, 50.09593]
+
+[station.borislavka]
+name = "Bořislavka"
+at = [14.36292, 50.09837]
+
+[station.dejvicka]
+name = "Dejvická"
+at = [14.39320, 50.10047]
+
+[station.hradcanska]
+name = "Hradčanská"
+at = [14.40317, 50.09744]
+
+[station.malostranska]
+name = "Malostranská"
+at = [14.40931, 50.09155]
+
+[station.staromestska]
+name = "Staroměstská"
+at = [14.41766, 50.08821]
+
+[station.mustek]
+name = "Můstek"
+at = [14.42391, 50.08352]
+assert = ["only:a,b"]
+
+[station.muzeum]
+name = "Muzeum"
+at = [14.43136, 50.07987]
+assert = ["only:a,c"]
+
+[station.namesti-miru]
+name = "Náměstí Míru"
+at = [14.43976, 50.07532]
+
+[station.jiriho-z-podebrad]
+name = "Jiřího z Poděbrad"
+at = [14.45075, 50.07772]
+
+[station.zelivskeho]
+name = "Želivského"
+at = [14.47565, 50.07824]
+
+[station.strasnicka]
+name = "Strašnická"
+at = [14.49035, 50.07315]
+
+[station.skalka]
+name = "Skalka"
+at = [14.50793, 50.06844]
+
+[station.depo-hostivar]
+name = "Depo Hostivař"
+at = [14.51496, 50.07464]
+
+[station.cerny-most]
+name = "Černý Most"
+at = [14.57676, 50.10893]
+
+[station.rajska-zahrada]
+name = "Rajská zahrada"
+at = [14.56052, 50.10686]
+
+[station.hloubetin]
+name = "Hloubětín"
+at = [14.53664, 50.10667]
+
+[station.kolbenova]
+name = "Kolbenova"
+at = [14.51644, 50.11039]
+
+[station.vysocanska]
+name = "Vysočanská"
+at = [14.50127, 50.11012]
+
+[station.ceskomoravska]
+name = "Českomoravská"
+at = [14.49168, 50.10613]
+
+[station.palmovka]
+name = "Palmovka"
+at = [14.47455, 50.10391]
+
+[station.invalidovna]
+name = "Invalidovna"
+at = [14.46341, 50.09691]
+
+[station.krizikova]
+name = "Křižíkova"
+at = [14.45134, 50.09253]
+
+[station.florenc]
+name = "Florenc"
+at = [14.43841, 50.09026]
+assert = ["only:b,c"]
+
+[station.namesti-republiky]
+name = "Náměstí Republiky"
+at = [14.43060, 50.08882]
+
+[station.narodni-trida]
+name = "Národní třída"
+at = [14.42029, 50.07992]
+
+[station.karlovo-namesti]
+name = "Karlovo náměstí"
+at = [14.41693, 50.07457]
+
+[station.andel]
+name = "Anděl"
+at = [14.40384, 50.06997]
+
+[station.smichovske-nadrazi]
+name = "Smíchovské nádraží"
+at = [14.40910, 50.06117]
+
+[station.radlicka]
+name = "Radlická"
+at = [14.38774, 50.05812]
+
+[station.jinonice]
+name = "Jinonice"
+at = [14.36980, 50.05418]
+
+[station.nove-butovice]
+name = "Nové Butovice"
+at = [14.35214, 50.05085]
+
+[station.hurka]
+name = "Hůrka"
+at = [14.34279, 50.05001]
+
+[station.luziny]
+name = "Lužiny"
+at = [14.33047, 50.04450]
+
+[station.luka]
+name = "Luka"
+at = [14.32136, 50.04567]
+
+[station.stodulky]
+name = "Stodůlky"
+at = [14.30611, 50.04666]
+
+[station.zlicin]
+name = "Zličín"
+at = [14.29116, 50.05324]
+
+[station.letnany]
+name = "Letňany"
+at = [14.51621, 50.12466]
+
+[station.prosek]
+name = "Prosek"
+at = [14.49915, 50.11884]
+
+[station.strizkov]
+name = "Střížkov"
+at = [14.48955, 50.12616]
+
+[station.ladvi]
+name = "Ládví"
+at = [14.46946, 50.12663]
+
+[station.kobylisy]
+name = "Kobylisy"
+at = [14.45421, 50.12414]
+
+[station.nadrazi-holesovice]
+name = "Nádraží Holešovice"
+at = [14.44009, 50.10899]
+
+[station.vltavska]
+name = "Vltavská"
+at = [14.43851, 50.10019]
+
+[station.hlavni-nadrazi]
+name = "Hlavní nádraží"
+at = [14.43416, 50.08353]
+
+[station.i-p-pavlova]
+name = "I. P. Pavlova"
+at = [14.43031, 50.07434]
+
+[station.vysehrad]
+name = "Vyšehrad"
+at = [14.43052, 50.06314]
+
+[station.prazskeho-povstani]
+name = "Pražského povstání"
+at = [14.43332, 50.05687]
+
+[station.pankrac]
+name = "Pankrác"
+at = [14.43967, 50.05104]
+
+[station.budejovicka]
+name = "Budějovická"
+at = [14.44877, 50.04441]
+
+[station.kacerov]
+name = "Kačerov"
+at = [14.45930, 50.04185]
+
+[station.roztyly]
+name = "Roztyly"
+at = [14.47703, 50.03758]
+
+[station.chodov]
+name = "Chodov"
+at = [14.49110, 50.03161]
+
+[station.opatov]
+name = "Opatov"
+at = [14.50908, 50.02789]
+
+[station.haje]
+name = "Háje"
+at = [14.52731, 50.03084]
+
+[line.a]
+name = "Line A"
+mode = "metro"
+colour = "#75AC40"
+stations = ["nemocnice-motol", "petriny", "nadrazi-veleslavin", "borislavka", "dejvicka", "hradcanska", "malostranska", "staromestska", "mustek", "muzeum", "namesti-miru", "jiriho-z-podebrad", "zelivskeho", "strasnicka", "skalka", "depo-hostivar"]
+assert = ["terminus:Nemocnice Motol", "terminus:Depo Hostivař", "on:Můstek"]
+
+[line.b]
+name = "Line B"
+mode = "metro"
+colour = "#F5D30F"
+stations = ["cerny-most", "rajska-zahrada", "hloubetin", "kolbenova", "vysocanska", "ceskomoravska", "palmovka", "invalidovna", "krizikova", "florenc", "namesti-republiky", "mustek", "narodni-trida", "karlovo-namesti", "andel", "smichovske-nadrazi", "radlicka", "jinonice", "nove-butovice", "hurka", "luziny", "luka", "stodulky", "zlicin"]
+assert = ["terminus:Černý Most", "terminus:Zličín", "on:Národní třída"]
+
+[line.c]
+name = "Line C"
+mode = "metro"
+colour = "#E63323"
+stations = ["letnany", "prosek", "strizkov", "ladvi", "kobylisy", "nadrazi-holesovice", "vltavska", "florenc", "hlavni-nadrazi", "muzeum", "i-p-pavlova", "vysehrad", "prazskeho-povstani", "pankrac", "budejovicka", "kacerov", "roztyly", "chodov", "opatov", "haje"]
+assert = ["terminus:Letňany", "terminus:Háje", "on:I. P. Pavlova"]
+
+[water.vltava]
+name = "Vltava"
+at = [14.4400, 50.1122]
+ring = [
+  [14.39538, 50.01262], [14.39604, 50.02738], [14.40691, 50.04181], [14.41448, 50.05799],
+  [14.40926, 50.07723], [14.41134, 50.09016], [14.41714, 50.09440], [14.45174, 50.09944],
+  [14.45707, 50.10220], [14.45868, 50.10541], [14.45762, 50.10839], [14.45266, 50.11176],
+  [14.43043, 50.11046], [14.41719, 50.11324], [14.40131, 50.11369], [14.39480, 50.12203],
+  [14.39929, 50.12921], [14.39067, 50.13594], [14.39588, 50.14242], [14.39905, 50.14127],
+  [14.39424, 50.13637], [14.40286, 50.12965], [14.39844, 50.12214], [14.40312, 50.11571],
+  [14.41779, 50.11554], [14.43066, 50.11279], [14.45317, 50.11407], [14.46068, 50.10966],
+  [14.46232, 50.10529], [14.45998, 50.10079], [14.45283, 50.09722], [14.41830, 50.09219],
+  [14.41485, 50.08956], [14.41290, 50.07738], [14.41812, 50.05789], [14.41031, 50.04097],
+  [14.39957, 50.02681], [14.39902, 50.01256],
+]

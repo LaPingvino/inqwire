@@ -122,7 +122,11 @@ type LegendEntry struct {
 
 // LegendEntries lists what the legend shows: every line with a Label,
 // then every named style with Legend text that some element uses, in
-// name order. A style used only through a listed line is not repeated.
+// name order. A line uses the style named after its mode and its
+// classes, listed or not, so twelve lines kept out of the legend one by
+// one share one entry from their style ("CP lines"); the entry is drawn
+// like the first of them when the style sets no stroke of its own. A
+// style used through a listed line is not repeated.
 func (s *Scene) LegendEntries() []LegendEntry {
 	var out []LegendEntry
 	viaLine := map[string]bool{}
@@ -150,6 +154,21 @@ func (s *Scene) LegendEntries() []LegendEntry {
 			}
 		}
 	}
+	drawnBy := map[string]*Line{} // style -> first drawn line using it
+	for _, l := range s.Lines {
+		if l.Context == "badge" || len(s.LineEdges(l.ID)) == 0 {
+			continue
+		}
+		for _, c := range append([]string{l.Mode}, strings.Fields(l.Class)...) {
+			if c == "" {
+				continue
+			}
+			mark(c, "line")
+			if drawnBy[c] == nil {
+				drawnBy[c] = l
+			}
+		}
+	}
 	for _, e := range s.Edges {
 		mark(e.Class, "line")
 	}
@@ -172,7 +191,21 @@ func (s *Scene) LegendEntries() []LegendEntry {
 		if !ok || st.Legend == "" || viaLine[c] {
 			continue
 		}
-		out = append(out, LegendEntry{Text: st.Legend, Style: s.Default.Merge(st), Kind: used[c]})
+		est := s.Default.Merge(st)
+		if l := drawnBy[c]; l != nil && st.Stroke == "" {
+			ls := s.LineStyle(l)
+			est.Stroke = ls.Stroke
+			if st.StrokeWidth == 0 {
+				est.StrokeWidth = ls.StrokeWidth
+			}
+			if st.Dash == nil {
+				est.Dash = ls.Dash
+			}
+		}
+		e := LegendEntry{Text: st.Legend, Style: est, Kind: used[c]}
+		if !hasEntry(out, e) {
+			out = append(out, e)
+		}
 	}
 	return out
 }

@@ -239,5 +239,5 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 		return nil, err
 	}
 	res := label.Solve(s, opt.Measurer, opt.Solve)
-	return &Drawing{Scene: s, Solve: res, Problems: check.Run(s, check.Options{Unplaced: res.Unplaced})}, nil
+	return &Drawing{Scene: s, Solve: res, Problems: check.Run(s, check.Options{Unplaced: res.Unplaced, Moved: res.Moved})}, nil
 }

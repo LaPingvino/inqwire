@@ -1,0 +1,364 @@
+# TTC streetcar network (Toronto), a pocket map: only stops at route
+# crossings and junctions, termini, subway interchanges and a few major
+# stops are kept, in each route's real order. Written on a first try as a
+# guide author would, then left alone: no label hints.
+# Source: OpenStreetMap, route=tram relations (one direction each: 501
+# 10722108, 503 18399543, 504A 9585573, 504B 9585572, 505 11065832,
+# 506 72296, 509 9585848, 510 9586519, 511 9724235, 512 10831038) and
+# their stop nodes; the Lake Ontario shore from the ways of the Lake
+# Ontario water relation; via the Overpass API (overpass-api.de),
+# retrieved 2026-12-12.
+# Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# A station shared by routes is the mean of their stop positions there
+# (King takes the 503's Wellington Street stop at Yonge with the 504's
+# King Street one; Lansdowne the 505 and 506 stops 110 m apart).
+# The TTC draws every streetcar route in red; the route colours here are
+# the author's own, to tell the routes apart. Stations with a subway
+# interchange declare it with modes = ["subway"].
+# The lake ring is the mainland shore clipped to the map's extent and
+# simplified to 36 points without crossing itself (Leslie Street Spit
+# drawn as its outline base-tip-end), closed along the extent's edge;
+# the Toronto Islands are left out (drawn as water).
+
+[map]
+title = "Toronto streetcars"
+width = 640
+height = 480
+layout = "schematic"
+expand = { centre = "king-spadina", factor = 2, radius = 2 }
+font = { family = "Jost, sans-serif", size = 9 }
+legend = { title = "Streetcar routes", corner = "se" }
+assert = ["legend", "water:Lake Ontario", "legend:501", "legend:512"]
+
+[station.neville-park]
+name = "Neville Park"
+at = [-79.28164, 43.67390]
+
+[station.woodbine-queen]
+name = "Woodbine"
+at = [-79.30557, 43.66883]
+
+[station.queen-kingston]
+name = "Queen & Kingston Rd"
+at = [-79.31217, 43.66766]
+
+[station.queen-coxwell]
+name = "Coxwell"
+at = [-79.31641, 43.66639]
+
+[station.queen-broadview]
+name = "Queen & Broadview"
+at = [-79.34963, 43.65903]
+assert = ["only:501,503,504B"]
+
+[station.queen-yonge]
+name = "Queen"
+at = [-79.37933, 43.65163]
+modes = ["subway"]
+
+[station.osgoode]
+name = "Osgoode"
+at = [-79.38623, 43.65094]
+modes = ["subway"]
+
+[station.queen-spadina]
+name = "Queen & Spadina"
+at = [-79.39630, 43.64904]
+
+[station.queen-bathurst]
+name = "Queen & Bathurst"
+at = [-79.40384, 43.64718]
+
+[station.queen-ossington]
+name = "Ossington"
+at = [-79.41851, 43.64425]
+
+[station.queen-dufferin]
+name = "Dufferin"
+at = [-79.42841, 43.64227]
+
+[station.queen-roncesvalles]
+name = "Queen & Roncesvalles"
+at = [-79.44584, 43.63867]
+
+[station.humber]
+name = "Humber"
+at = [-79.47870, 43.63103]
+
+[station.bingham]
+name = "Bingham Loop"
+at = [-79.28481, 43.68150]
+
+[station.king-parliament]
+name = "King & Parliament"
+at = [-79.36302, 43.65287]
+
+[station.king-yonge]
+name = "King"
+at = [-79.37802, 43.64868]
+modes = ["subway"]
+
+[station.york-st]
+name = "York Street"
+at = [-79.38344, 43.64771]
+
+[station.distillery]
+name = "Distillery"
+at = [-79.35688, 43.65084]
+
+[station.st-andrew]
+name = "St Andrew"
+at = [-79.38589, 43.64745]
+modes = ["subway"]
+
+[station.king-spadina]
+name = "King & Spadina"
+at = [-79.39558, 43.64552]
+assert = ["only:504A,504B,510"]
+
+[station.king-bathurst]
+name = "King & Bathurst"
+at = [-79.40206, 43.64400]
+
+[station.king-dufferin]
+name = "King & Dufferin"
+at = [-79.42710, 43.63901]
+
+[station.roncesvalles-howard-park]
+name = "Roncesvalles & Howard Park"
+at = [-79.45086, 43.65136]
+
+[station.dundas-west]
+name = "Dundas West"
+at = [-79.45349, 43.65673]
+modes = ["subway"]
+assert = ["only:504A,505,subway"]
+
+[station.broadview-stn]
+name = "Broadview"
+at = [-79.35821, 43.67713]
+modes = ["subway"]
+
+[station.gerrard-broadview]
+name = "Gerrard & Broadview"
+at = [-79.35266, 43.66572]
+assert = ["only:504B,505,506"]
+
+[station.dundas-broadview]
+name = "Dundas & Broadview"
+at = [-79.35143, 43.66258]
+
+[station.dufferin-gate]
+name = "Dufferin Gate"
+at = [-79.42589, 43.63444]
+
+[station.dundas-yonge]
+name = "Dundas"
+at = [-79.38075, 43.65639]
+modes = ["subway"]
+
+[station.st-patrick]
+name = "St Patrick"
+at = [-79.38782, 43.65487]
+modes = ["subway"]
+
+[station.dundas-spadina]
+name = "Dundas & Spadina"
+at = [-79.39794, 43.65325]
+
+[station.dundas-bathurst]
+name = "Dundas & Bathurst"
+at = [-79.40587, 43.65222]
+
+[station.lansdowne]
+name = "Lansdowne"
+at = [-79.43965, 43.65064]
+
+[station.main-street]
+name = "Main Street"
+at = [-79.30183, 43.68885]
+modes = ["subway"]
+
+[station.gerrard-coxwell]
+name = "Gerrard & Coxwell"
+at = [-79.32008, 43.67549]
+
+[station.college-yonge]
+name = "College"
+at = [-79.38289, 43.66139]
+modes = ["subway"]
+
+[station.queens-park]
+name = "Queen's Park"
+at = [-79.39016, 43.65993]
+modes = ["subway"]
+
+[station.college-spadina]
+name = "College & Spadina"
+at = [-79.39994, 43.65822]
+
+[station.college-bathurst]
+name = "College & Bathurst"
+at = [-79.40749, 43.65640]
+
+[station.high-park]
+name = "High Park"
+at = [-79.45814, 43.64784]
+
+[station.exhibition]
+name = "Exhibition"
+at = [-79.41502, 43.63648]
+
+[station.fleet-bathurst]
+name = "Fleet & Bathurst"
+at = [-79.40014, 43.63651]
+
+[station.queens-quay-spadina]
+name = "Queens Quay & Spadina"
+at = [-79.39162, 43.63797]
+
+[station.harbourfront]
+name = "Harbourfront Centre"
+at = [-79.38156, 43.63971]
+
+[station.ferry-docks]
+name = "Ferry Docks"
+at = [-79.37702, 43.64143]
+modes = ["ferry"]
+
+[station.union]
+name = "Union"
+at = [-79.37906, 43.64565]
+modes = ["subway", "rail"]
+assert = ["only:509,510,subway,rail"]
+
+[station.spadina-stn]
+name = "Spadina"
+at = [-79.40369, 43.66723]
+modes = ["subway"]
+
+[station.bathurst-stn]
+name = "Bathurst"
+at = [-79.41131, 43.66669]
+modes = ["subway"]
+
+[station.gunns-loop]
+name = "Gunn's Loop"
+at = [-79.47182, 43.67190]
+
+[station.keele-st-clair]
+name = "Keele"
+at = [-79.46799, 43.67245]
+
+[station.st-clair-dufferin]
+name = "Dufferin"
+at = [-79.44253, 43.67805]
+
+[station.oakwood]
+name = "Oakwood"
+at = [-79.43511, 43.67971]
+
+[station.christie]
+name = "Christie"
+at = [-79.42520, 43.68180]
+
+[station.st-clair-west]
+name = "St Clair West"
+at = [-79.41568, 43.68443]
+modes = ["subway"]
+
+[station.avenue-road]
+name = "Avenue Road"
+at = [-79.40091, 43.68671]
+
+[station.st-clair]
+name = "St Clair"
+at = [-79.39289, 43.68789]
+modes = ["subway"]
+
+[line.501]
+name = "501 Queen"
+mode = "tram"
+colour = "#DA251D"
+stations = ["neville-park", "woodbine-queen", "queen-kingston", "queen-coxwell", "queen-broadview", "queen-yonge", "osgoode", "queen-spadina", "queen-bathurst", "queen-ossington", "queen-dufferin", "queen-roncesvalles", "humber"]
+assert = ["terminus:neville-park", "terminus:humber"]
+
+[line.503]
+name = "503 Kingston Rd"
+mode = "tram"
+colour = "#F28C28"
+stations = ["bingham", "queen-kingston", "queen-coxwell", "queen-broadview", "king-parliament", "king-yonge", "york-st"]
+assert = ["terminus:bingham", "terminus:york-st"]
+
+[line.504A]
+name = "504A King"
+mode = "tram"
+colour = "#1F6FB4"
+stations = ["distillery", "king-parliament", "king-yonge", "st-andrew", "king-spadina", "king-bathurst", "king-dufferin", "queen-roncesvalles", "roncesvalles-howard-park", "dundas-west"]
+assert = ["terminus:distillery", "terminus:dundas-west"]
+
+[line.504B]
+name = "504B King"
+mode = "tram"
+colour = "#5DA5DA"
+stations = ["broadview-stn", "gerrard-broadview", "dundas-broadview", "queen-broadview", "king-parliament", "king-yonge", "st-andrew", "king-spadina", "king-bathurst", "king-dufferin", "dufferin-gate"]
+assert = ["terminus:broadview-stn", "terminus:dufferin-gate"]
+
+[line.505]
+name = "505 Dundas"
+mode = "tram"
+colour = "#2E9E44"
+stations = ["broadview-stn", "gerrard-broadview", "dundas-broadview", "dundas-yonge", "st-patrick", "dundas-spadina", "dundas-bathurst", "lansdowne", "dundas-west"]
+assert = ["terminus:broadview-stn", "terminus:dundas-west"]
+
+[line.506]
+name = "506 Carlton"
+mode = "tram"
+colour = "#8C564B"
+stations = ["main-street", "gerrard-coxwell", "gerrard-broadview", "college-yonge", "queens-park", "college-spadina", "college-bathurst", "lansdowne", "roncesvalles-howard-park", "high-park"]
+assert = ["terminus:main-street", "terminus:high-park"]
+
+[line.509]
+name = "509 Harbourfront"
+mode = "tram"
+colour = "#17A2B8"
+stations = ["exhibition", "fleet-bathurst", "queens-quay-spadina", "harbourfront", "ferry-docks", "union"]
+assert = ["terminus:exhibition", "terminus:union"]
+
+[line.510]
+name = "510 Spadina"
+mode = "tram"
+colour = "#7B4FB0"
+stations = ["union", "ferry-docks", "harbourfront", "queens-quay-spadina", "king-spadina", "queen-spadina", "dundas-spadina", "college-spadina", "spadina-stn"]
+assert = ["terminus:union", "terminus:spadina-stn"]
+
+[line.511]
+name = "511 Bathurst"
+mode = "tram"
+colour = "#D6589F"
+stations = ["exhibition", "fleet-bathurst", "king-bathurst", "queen-bathurst", "dundas-bathurst", "college-bathurst", "bathurst-stn"]
+assert = ["terminus:exhibition", "terminus:bathurst-stn"]
+
+[line.512]
+name = "512 St Clair"
+mode = "tram"
+colour = "#8A8A1E"
+stations = ["gunns-loop", "keele-st-clair", "st-clair-dufferin", "oakwood", "christie", "st-clair-west", "avenue-road", "st-clair"]
+assert = ["terminus:gunns-loop", "terminus:st-clair"]
+
+[water.lake-ontario]
+name = "Lake Ontario"
+at = [-79.4400, 43.6150]
+ring = [
+  [-79.49007, 43.60503], [-79.48660, 43.60966], [-79.48543, 43.61629], [-79.48161, 43.61878],
+  [-79.47937, 43.61317], [-79.47036, 43.62517], [-79.47686, 43.62387], [-79.47458, 43.62897],
+  [-79.46799, 43.63400], [-79.45525, 43.63750], [-79.44653, 43.63625], [-79.43366, 43.63087],
+  [-79.42602, 43.62967], [-79.41388, 43.63011], [-79.41818, 43.62652], [-79.41120, 43.62736],
+  [-79.40864, 43.63307], [-79.40161, 43.63421], [-79.40232, 43.63101], [-79.39545, 43.63473],
+  [-79.39695, 43.63642], [-79.37959, 43.63805], [-79.36022, 43.64531], [-79.35071, 43.63500],
+  [-79.34703, 43.63330], [-79.33044, 43.64659], [-79.32571, 43.64668], [-79.34323, 43.61267],
+  [-79.32303, 43.62296], [-79.31639, 43.65056], [-79.31608, 43.65762], [-79.30497, 43.65686],
+  [-79.30594, 43.66079], [-79.30326, 43.66424], [-79.28025, 43.67083], [-79.26809, 43.68305],
+  [-79.26800, 43.68305], [-79.26800, 43.60500], [-79.49500, 43.60500], [-79.49500, 43.60503],
+]

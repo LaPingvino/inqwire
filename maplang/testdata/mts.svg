@@ -4,8 +4,6 @@
 <g clip-path="url(#canvas)">
 <rect x="0" y="0" width="520" height="640" fill="white"/>
 <path id="area-tejo" d="M-59.4,188.26 L-59.18,186.32 L-58.53,185.43 L-57.44,185.6 L-55.91,186.82 L-54.07,188.35 L-52.05,189.44 L-49.86,190.09 L-47.48,190.31 L31.33,190.31 L36.1,189.87 L40.5,188.56 L44.55,186.37 L48.23,183.31 L168.1,63.44 L171.78,60.37 L175.83,58.19 L180.23,56.87 L185,56.44 L569.5,56.44 L573.83,57.05 L576.92,58.91 L578.78,62 L579.4,66.34 L579.4,280.12 L578.96,284.01 L577.65,285.79 L575.47,285.46 L572.41,283.01 L465.1,175.37 L461.44,172.45 L457.46,170.72 L453.15,170.18 L448.52,170.81 L-49.81,298.55 L-54.01,299 L-57,297.91 L-58.8,295.28 L-59.4,291.1 Z" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
-<rect id="group-pragal" x="294.2" y="358.6" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
-<rect id="group-corroios" x="413" y="596.2" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
 <path id="edge-mts1.1" d="M442.74,185.34 C429.54,198.54 416.34,211.74 403.14,224.94" fill="none" stroke="#0C807E" stroke-width="3"/>
 <path id="edge-mts1.2" d="M403.14,224.94 C398.1,229.98 393.06,235.02 388.02,240.06 C385.69,242.39 381.08,244.3 377.78,244.3 C373.39,244.3 368.99,244.3 364.6,244.3" fill="none" stroke="#0C807E" stroke-width="3"/>
 <path id="edge-mts1.3" d="M363.54,244.74 C356.94,251.34 350.34,257.94 343.74,264.54" fill="none" stroke="#0C807E" stroke-width="3"/>
@@ -40,6 +38,8 @@
 <path id="edge-mts3.12" d="M87.4,443.8 C67.6,443.8 47.8,443.8 28,443.8" fill="none" stroke="#0075BE" stroke-width="2"/>
 <path id="edge-fertagus.1" d="M310.2,364.6 C308.54,365.42 306.88,366.25 305.23,367.07 C302.49,368.44 302.02,371.32 304.18,373.48 C316.07,385.37 327.96,397.26 339.85,409.15 C353.05,422.35 366.25,435.55 379.45,448.75 C397.15,466.45 414.85,484.15 432.56,501.86 C434.89,504.19 436.8,508.8 436.8,512.1 C436.8,522.33 436.8,532.57 436.8,542.8 C436.8,553.03 436.8,563.27 436.8,573.5 C436.8,576.8 434.89,581.41 432.56,583.74 C429.36,586.94 426.17,590.13 422.98,593.32 C420.82,595.48 421.29,598.36 424.03,599.73 C425.68,600.55 427.34,601.38 429,602.2" fill="none" stroke="#8E0045" stroke-width="2"/>
 <path id="edge-cacilhas.1" d="M483.4,28 C470.2,80.8 457,133.6 443.8,186.4" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect id="group-pragal" x="294.2" y="358.6" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
+<rect id="group-corroios" x="413" y="596.2" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
 <circle id="node-cacilhas" cx="443.8" cy="186.4" r="5.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-sao-joao-baptista" cx="404.2" cy="226" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-25-abril" cx="364.6" cy="245.8" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
@@ -48,8 +48,6 @@
 <circle id="node-bento-goncalves" cx="325" cy="305.2" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-ramalha" cx="325" cy="325" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-cova-da-piedade" cx="305.2" cy="344.8" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-pragal-mts" cx="300.2" cy="364.6" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-pragal-fertagus" cx="310.2" cy="364.6" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-monte-de-caparica" cx="186.4" cy="384.4" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
 <circle id="node-fomega" cx="127" cy="443.8" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
 <circle id="node-boa-esperanca" cx="87.4" cy="443.8" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
@@ -59,32 +57,30 @@
 <circle id="node-laranjeiro" cx="443.8" cy="503.2" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-santo-amaro" cx="443.8" cy="542.8" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-casa-do-povo" cx="443.8" cy="582.4" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-corroios-mts" cx="419" cy="602.2" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-corroios-fertagus" cx="429" cy="602.2" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
 <circle id="node-cais-do-sodre" cx="483.4" cy="28" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<text x="451.43" y="200.96" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
-<text x="451.43" y="211.62" font-family="Jost, sans-serif" font-size="7.65" stroke="white" stroke-width="2.14" stroke-linejoin="round" paint-order="stroke" fill="#555">ferry · MTS only</text>
-<text x="396.7" y="228.43" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">S. João Baptista</text>
-<text x="357.1" y="248.23" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">25 de Abril</text>
-<text x="337.3" y="268.03" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Gil Vicente</text>
-<text x="332.5" y="287.83" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
-<text x="332.5" y="307.63" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Bento Gonçalves</text>
-<text x="332.5" y="327.43" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Ramalha</text>
+<text x="452.3" y="196.33" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
+<text x="452.3" y="206.99" font-family="Jost, sans-serif" font-size="7.65" stroke="white" stroke-width="2.14" stroke-linejoin="round" paint-order="stroke" fill="#555">ferry · MTS only</text>
+<text x="411.7" y="235.93" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">S. João Baptista</text>
+<text x="372.1" y="255.73" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">25 de Abril</text>
+<text x="352.3" y="275.53" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Gil Vicente</text>
+<text x="332.5" y="295.33" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
+<text x="317.5" y="307.63" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Bento Gonçalves</text>
+<text x="317.5" y="327.43" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Ramalha</text>
 <text x="297.7" y="347.23" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cova da Piedade</text>
 <text x="186.4" y="375.83" font-family="Jost, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Monte de Caparica</text>
 <text x="133.5" y="446.23" font-family="Jost, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Fomega</text>
 <text x="87.4" y="435.23" font-family="Jost, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Boa Esperança</text>
 <text x="50.24" y="458.23" font-family="Jost, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Universidade</text>
-<text x="352.3" y="406.63" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Parque da Paz</text>
+<text x="352.3" y="399.13" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Parque da Paz</text>
 <text x="391.9" y="446.23" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">António Gedeão</text>
 <text x="451.3" y="505.63" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
 <text x="451.3" y="545.23" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Santo Amaro</text>
 <text x="451.3" y="584.83" font-family="Jost, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Casa do Povo</text>
-<text x="476.9" y="30.43" font-family="Jost, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cais do Sodré</text>
-<text x="319.2" y="361.58" font-family="Jost, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
-<text x="319.2" y="373.31" font-family="Jost, sans-serif" font-size="8.42" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus · MTS · CMet</text>
-<text x="438" y="599.18" font-family="Jost, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Corroios</text>
-<text x="438" y="610.91" font-family="Jost, sans-serif" font-size="8.42" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus</text>
+<text x="477.77" y="20.3" font-family="Jost, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cais do Sodré</text>
+<text x="319.2" y="347.94" font-family="Jost, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
+<text x="319.2" y="359.66" font-family="Jost, sans-serif" font-size="8.42" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus · MTS · CMet</text>
+<text x="438" y="612.82" font-family="Jost, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Corroios</text>
+<text x="438" y="624.55" font-family="Jost, sans-serif" font-size="8.42" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus</text>
 <text x="219.83" y="180.56" font-family="Jost, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Rio Tejo</text>
 <g id="legend">
 <rect x="6" y="6" width="142.51" height="97.84" fill="white" stroke="#888"/>

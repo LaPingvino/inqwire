@@ -1,0 +1,152 @@
+package label
+
+import (
+	"math"
+	"sort"
+
+	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// Legend placement costs: what a legend box may not cover, and what it
+// should rather leave free.
+const (
+	legendNodeCost  = 1000 // a station or hub under it
+	legendLineCost  = 20   // per point of line under it
+	legendRoomCost  = 4    // per station within two font sizes (its name needs room)
+	legendFeatCost  = 60   // a named place of an area (its name goes there)
+	legendStepCost  = 0.01 // per step away from the chosen corner along the edge
+	legendSteps     = 8    // places along each side of the canvas
+	legendClearance = 3    // kept free around the box, in points
+)
+
+// PlaceLegend finds where a w×h legend goes on a fixed canvas: along the
+// canvas edge, inside the margin of LegendPad, at the place that covers
+// the least; the chosen corner first, then places along the edge further
+// and further from it. Stations, hubs and lines under the box cost most,
+// then named places of areas, then stations close to it (their names
+// need the room). Ties go to the place nearer the chosen corner, then
+// to the earlier place in a fixed order, so the choice does not depend
+// on rounding.
+func PlaceLegend(s *scene.Scene, w, h float64, corner scene.Compass) geom.Rect {
+	return legendPlaces(s, w, h, corner, 1)[0]
+}
+
+// legendTries is how many free places for the legend the solver tries,
+// placing every label for each and keeping the best.
+const legendTries = 3
+
+// legendPlaces are the n best places for the legend, best first: places
+// that cover a station or a hub only when no other place is left.
+func legendPlaces(s *scene.Scene, w, h float64, corner scene.Compass, n int) []geom.Rect {
+	in := s.Canvas.Inset(LegendPad)
+	if in.W() < w || in.H() < h {
+		return []geom.Rect{cornerBox(in, w, h, corner)}
+	}
+	var paths []geom.Polyline
+	for _, e := range s.Edges {
+		if p := s.EdgePath(e); len(p) > 1 {
+			paths = append(paths, p)
+		}
+	}
+	fs := FontOf(s.Default).Size
+	start := cornerBox(in, w, h, corner).Center()
+	type place struct {
+		box  geom.Rect
+		cost float64
+	}
+	var ps []place
+	for _, b := range edgePlaces(in, w, h, corner) {
+		c := legendCost(s, b, paths, fs)
+		c += b.Center().Dist(start) / math.Max(fs, 1) * legendStepCost
+		ps = append(ps, place{b, c})
+	}
+	// Stable, with an epsilon: equal costs keep the fixed order.
+	sort.SliceStable(ps, func(i, j int) bool { return ps[i].cost < ps[j].cost-1e-6 })
+	var out []geom.Rect
+	for i, p := range ps {
+		if i > 0 && (len(out) >= n || p.cost >= legendNodeCost) {
+			break
+		}
+		dup := false
+		for _, o := range out {
+			dup = dup || o.Overlap(p.box) > 0.5*p.box.Area()
+		}
+		if !dup {
+			out = append(out, p.box)
+		}
+	}
+	return out
+}
+
+// cornerBox is a w×h box in corner c of r (a side's middle for n, e, s,
+// w).
+func cornerBox(r geom.Rect, w, h float64, c scene.Compass) geom.Rect {
+	dx, dy := c.Vector()
+	x := r.Min.X + (r.W()-w)/2
+	switch {
+	case dx < 0:
+		x = r.Min.X
+	case dx > 0:
+		x = r.Max.X - w
+	}
+	y := r.Min.Y + (r.H()-h)/2
+	switch {
+	case dy < 0:
+		y = r.Min.Y
+	case dy > 0:
+		y = r.Max.Y - h
+	}
+	return geom.R(x, y, w, h)
+}
+
+// edgePlaces are the places tried: the chosen corner, the other
+// corners, then legendSteps places along each side.
+func edgePlaces(r geom.Rect, w, h float64, corner scene.Compass) []geom.Rect {
+	out := []geom.Rect{cornerBox(r, w, h, corner)}
+	for _, c := range []scene.Compass{scene.SE, scene.SW, scene.NE, scene.NW} {
+		if c != corner {
+			out = append(out, cornerBox(r, w, h, c))
+		}
+	}
+	for i := 1; i < legendSteps; i++ {
+		t := float64(i) / legendSteps
+		x := r.Min.X + t*(r.W()-w)
+		y := r.Min.Y + t*(r.H()-h)
+		out = append(out,
+			geom.R(x, r.Max.Y-h, w, h), geom.R(x, r.Min.Y, w, h),
+			geom.R(r.Min.X, y, w, h), geom.R(r.Max.X-w, y, w, h))
+	}
+	return out
+}
+
+func legendCost(s *scene.Scene, b geom.Rect, paths []geom.Polyline, fs float64) float64 {
+	cost := 0.0
+	clear := b.Inset(-legendClearance)
+	room := b.Inset(-2 * fs)
+	for _, n := range s.Nodes {
+		if !n.Positioned {
+			continue
+		}
+		switch {
+		case n.Bounds().Overlap(clear) > 0:
+			cost += legendNodeCost
+		case room.Contains(n.Pos):
+			cost += legendRoomCost
+		}
+	}
+	for _, g := range s.Groups {
+		if g.Kind == "hub" && g.Bounds.Overlap(clear) > 0 {
+			cost += legendNodeCost
+		}
+	}
+	for _, p := range paths {
+		cost += p.LengthIn(clear) * legendLineCost
+	}
+	for _, a := range s.Areas {
+		if a.Anchor != nil && a.Label != nil && a.Label.Text != "" && clear.Contains(*a.Anchor) {
+			cost += legendFeatCost
+		}
+	}
+	return cost
+}

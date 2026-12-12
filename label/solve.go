@@ -18,12 +18,14 @@ type Weights struct {
 	NodeOverlap  float64 // a node shape, per covered fraction
 	EdgeCross    float64 // an edge running through the label, per edge
 	EdgeLength   float64 // plus this per label-height of edge inside it
+	EdgeTouch    float64 // a line whose centre misses the letters but whose stroke touches them
 	Area         float64 // an area with LabelCost 0, per covered fraction
 	Canvas       float64 // per fraction outside a fixed canvas
 	CanvasSoft   float64 // per fraction outside a growable canvas
 	Distance     float64 // per font size beyond the nearest candidate ring
 	Preference   float64 // per step down the preference order
 	Hint         float64 // per font size away from a hinted offset
+	HintMiss     float64 // a name beside a station anywhere but at its hinted offset
 	Consistency  float64 // neighbouring labels on different sides, per 180°
 	Ambiguity    float64 // a node label nearer to another node than its own
 	Wrap         float64 // a label broken over two lines
@@ -33,9 +35,9 @@ type Weights struct {
 
 // DefaultWeights are tuned on the crowded map fixture.
 var DefaultWeights = Weights{
-	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2,
+	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2, EdgeTouch: 3,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
-	Distance: 1.5, Preference: 0.4, Hint: 1, Consistency: 1.5, Ambiguity: 30,
+	Distance: 1.5, Preference: 0.4, Hint: 1, HintMiss: 30, Consistency: 1.5, Ambiguity: 30,
 	Wrap: 1.2, AreaOff: 40, Clearance: 15,
 }
 
@@ -64,6 +66,9 @@ type Result struct {
 	Moves       int     // single-label moves made by the local search
 	PairMoves   int     // two-label swaps made by the local search
 	Unplaced    []Unplaced
+	// Moved are names beside stations placed away from their hinted
+	// offset, with what they would collide with there.
+	Moved []Unplaced
 }
 
 type cand struct {
@@ -106,6 +111,7 @@ type solver struct {
 	nodes   []*scene.Node
 	paths   []geom.Polyline
 	pedges  []*scene.Edge
+	pwidth  []float64
 	fixedL  []scene.LabelRef
 }
 
@@ -116,21 +122,53 @@ type solver struct {
 // single moves and pair swaps until nothing improves. It is
 // deterministic: the same scene always gives the same placement. Nodes
 // must be positioned.
+//
+// On a fixed canvas the legend goes inside it, in free space along the
+// edge: the few best places are tried, every label placed for each, and
+// the place leaving the fewest labels unplaced (then the lowest cost)
+// is kept.
 func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	Measure(s, m)
 	PlaceFixed(s)
 	s.Legend.Box = geom.Rect{}
-	if s.CanvasFixed {
-		LayoutLegend(s, m) // inside the canvas: labels must avoid it
-	}
-	defer func() {
-		if !s.CanvasFixed {
-			LayoutLegend(s, m) // outside the drawing, once labels are placed
-		}
-	}()
 	if m == nil {
 		m = text.Default
 	}
+	if !s.CanvasFixed {
+		defer LayoutLegend(s, m) // outside the drawing, once labels are placed
+		return solve(s, m, opt)
+	}
+	w, h, ok := legendSize(s, m)
+	if !ok {
+		return solve(s, m, opt)
+	}
+	corner := s.Legend.Corner
+	if corner == "" {
+		corner = scene.SE
+	}
+	places := legendPlaces(s, w, h, corner, legendTries)
+	best := 0
+	if len(places) > 1 {
+		var bestRes Result
+		for i, p := range places {
+			s.Legend.Box = p
+			r := solve(s, m, opt)
+			if i == 0 || len(r.Unplaced) < len(bestRes.Unplaced) ||
+				(len(r.Unplaced) == len(bestRes.Unplaced) && r.Score < bestRes.Score-1e-6) {
+				best, bestRes = i, r
+			}
+		}
+	}
+	s.Legend.Box = places[best]
+	return solve(s, m, opt)
+}
+
+// solve places the movable labels, the legend box being set. It
+// measures them again first: a solve before may have left a label set
+// on two lines.
+func solve(s *scene.Scene, m text.Measurer, opt Options) Result {
+	Measure(s, m)
+	PlaceFixed(s)
 	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide}
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
@@ -171,6 +209,11 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		v.set(l)
 	}
 	for i, it := range sv.items {
+		if why, ok := sv.moved(i); ok {
+			res.Moved = append(res.Moved, Unplaced{Name: it.ref.Name(), Owner: it.ref.Owner(), Reason: why})
+		}
+	}
+	for i, it := range sv.items {
 		if why := sv.blame(i); why != "" {
 			res.Unplaced = append(res.Unplaced, Unplaced{Name: it.ref.Name(), Owner: it.ref.Owner(), Reason: why})
 		}
@@ -194,6 +237,7 @@ func (sv *solver) setup() {
 		if p := s.EdgePath(e); len(p) > 1 {
 			sv.paths = append(sv.paths, p)
 			sv.pedges = append(sv.pedges, e)
+			sv.pwidth = append(sv.pwidth, StrokeOf(s, e))
 		}
 	}
 	index := map[*scene.Label]int{}
@@ -391,7 +435,10 @@ func (sv *solver) around(a geom.Rect, w, h float64, pref map[scene.Compass]float
 			case dy != 0 && dx == 0:
 				slides = []geom.Point{{X: -w / 3}, {X: w / 3}}
 			case dx != 0 && dy == 0:
-				slides = []geom.Point{{Y: -h / 2}, {Y: h / 2}}
+				// Clear of a line through the station along the side, not
+				// with the box's edge on it.
+				sl := h/2 + sv.gap
+				slides = []geom.Point{{Y: -sl}, {Y: sl}}
 			}
 			for _, sl := range slides {
 				sc := c
@@ -463,11 +510,21 @@ func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
 		}
 		fs := math.Max(FontOf(r.Style).Size, 1)
 		for i := range out {
-			out[i].static += out[i].box.Center().Dist(target) / fs * sv.w.Hint
+			d := out[i].box.Center().Dist(target)
+			out[i].static += d / fs * sv.w.Hint
+			if r.Kind.Beside() && d > hintNear {
+				// An offset is where the name goes, unless it would
+				// collide there (docs/MAPS.md, "Offsets").
+				out[i].static += sv.w.HintMiss
+			}
 		}
 	}
 	return out
 }
+
+// hintNear is how near its hinted offset, in points, a label counts as
+// placed there.
+const hintNear = 0.5
 
 // areaCandidates places an area's name: around its anchor when it has
 // one (centred on it first, then the compass points), else at points
@@ -622,12 +679,17 @@ func (sv *solver) scoreStatic(it *item, c *cand) {
 		}
 	}
 	h := math.Max(b.H(), 1)
-	for _, p := range sv.paths {
-		if p.Bounds().Overlap(b.Inset(-1)) == 0 && !p.Bounds().Empty() {
-			continue
-		}
-		if l := p.LengthIn(b); l > 0.5 {
+	v := it.vars[c.wrap]
+	lines := r.Label.Lines()
+	if v.wrap != "" {
+		lines = strings.Split(v.wrap, "\n")
+	}
+	ink := inkOf(b, v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs)
+	for k, p := range sv.paths {
+		if l := LineIn(p, 0, ink); l > LineInMin {
 			c.static += sv.w.EdgeCross + l/h*sv.w.EdgeLength
+		} else if LineIn(p, sv.pwidth[k], ink) > LineInMin {
+			c.static += sv.w.EdgeTouch
 		}
 	}
 	home := homeArea(sv.s, r)
@@ -848,6 +910,46 @@ func (sv *solver) pairPass() int {
 		}
 	}
 	return moves
+}
+
+// moved reports whether item i, a name beside a station with an
+// offset, is placed away from it, and why: what its candidate at the
+// offset collides with, given where the others are.
+func (sv *solver) moved(i int) (string, bool) {
+	it := sv.items[i]
+	l := it.ref.Label
+	if !it.ref.Kind.Beside() || !l.Hint.HasOffset {
+		return "", false
+	}
+	target := it.ref.AnchorBox().Center().Add(l.Hint.Offset)
+	if it.cands[it.cur].box.Center().Dist(target) <= hintNear {
+		return "", false
+	}
+	hc := -1
+	for ci, c := range it.cands {
+		if c.box.Center().Dist(target) <= hintNear {
+			hc = ci
+			break
+		}
+	}
+	if hc < 0 {
+		return "no room for it there", true
+	}
+	c := it.cands[hc]
+	if c.hard != "" {
+		return c.hard, true
+	}
+	for _, j := range it.near {
+		b := sv.items[j]
+		bb := b.cands[b.cur].box
+		if c.box.Overlap(bb) > 0 {
+			return "label " + b.ref.Name(), true
+		}
+		if c.box.Gap(bb) < MinGap(math.Min(it.fs, b.fs)) {
+			return "too near label " + b.ref.Name(), true
+		}
+	}
+	return "lines or areas there cost more than the offset is worth", true
 }
 
 // hardConflict names what item i still collides with, "" if nothing.

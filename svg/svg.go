@@ -121,6 +121,17 @@ func (r *renderer) render(opt Options) {
 			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()), esc(opt.Background))
 	}
 	labels := s.Labels()
+	// A hub is drawn as one station: its capsule over the lines that
+	// meet in it, without its members' own circles (two rings inside a
+	// ring read as two stations).
+	inHub := map[string]bool{}
+	for _, g := range s.Groups {
+		if g.Kind == "hub" && g.Visible() && !g.Bounds.Empty() {
+			for _, m := range s.AllMembers(g) {
+				inHub[m] = true
+			}
+		}
+	}
 	for _, layer := range r.layers() {
 		if layer.Hidden {
 			continue
@@ -134,7 +145,7 @@ func (r *renderer) render(opt Options) {
 			}
 		}
 		for _, g := range s.Groups {
-			if g.Layer == layer.Name && g.Visible() && !g.Bounds.Empty() {
+			if g.Layer == layer.Name && g.Visible() && !g.Bounds.Empty() && g.Kind != "hub" {
 				r.group(g)
 			}
 		}
@@ -143,8 +154,13 @@ func (r *renderer) render(opt Options) {
 				r.edge(e)
 			}
 		}
+		for _, g := range s.Groups {
+			if g.Layer == layer.Name && g.Visible() && !g.Bounds.Empty() && g.Kind == "hub" {
+				r.group(g)
+			}
+		}
 		for _, n := range s.Nodes {
-			if n.Layer == layer.Name && n.Positioned {
+			if n.Layer == layer.Name && n.Positioned && !inHub[n.ID] {
 				r.node(n)
 			}
 		}

@@ -189,3 +189,28 @@ func TestOnlySuggestsMode(t *testing.T) {
 		t.Errorf("known names: %v", ps)
 	}
 }
+
+// A legend over a station or a label is an error, over a line a
+// warning, whether or not the map asserts anything about it.
+func TestLegendOverlap(t *testing.T) {
+	s := mapScene()
+	place(s.Node("a").XLabel, 60, 80)
+	s.Legend.Box = geom.R(30, 70, 60, 50) // over station a, its label and the line
+	got := map[string]bool{}
+	for _, p := range check.Run(s, check.Options{}) {
+		if strings.HasPrefix(p.Code, "legend_") {
+			got[p.Code+" "+p.Subject] = true
+		}
+	}
+	for _, want := range []string{"legend_overlap a", "legend_overlap A", "legend_over_line r.1"} {
+		if !got[want] {
+			t.Errorf("no %s; got %v", want, got)
+		}
+	}
+	s.Legend.Box = geom.R(300, 250, 60, 40) // on the water, clear of everything
+	for _, p := range check.Run(s, check.Options{}) {
+		if strings.HasPrefix(p.Code, "legend_") {
+			t.Errorf("free legend: %s", p)
+		}
+	}
+}
