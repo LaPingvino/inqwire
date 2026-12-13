@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-13
+
 ### Added
 
 - **Areas as regions: zone maps, floor plans, org charts.** `[areas.ID] geojson = "file"` reads

@@ -173,3 +173,8 @@ Visio.
 ## Licence
 
 MIT.
+
+Some test fixtures are built from OpenStreetMap data (the OSM networks in `maplang/testdata/maps`
+and the municipalities in `maplang/testdata/areas`; each file's header says so). That data is
+© OpenStreetMap contributors, available under the Open Database Licence (ODbL 1.0,
+<https://opendatacommons.org/licenses/odbl/>), not under MIT.
