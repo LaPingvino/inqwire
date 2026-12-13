@@ -13,7 +13,8 @@ import (
 
 // The local search keeps every candidate's cost up to date as labels
 // move instead of recomputing it; after every pass the kept costs must
-// equal fresh ones, on the crowded fixtures and the largest map.
+// equal fresh ones exactly (costs are whole CostUnits, det.go), on the
+// crowded fixtures and a large map.
 func TestKeptCostsExact(t *testing.T) {
 	drift, stop := label.KeptDrift()
 	defer stop()
@@ -35,7 +36,7 @@ func TestKeptCostsExact(t *testing.T) {
 	for _, s := range scenes {
 		label.Solve(s, nil, label.Options{})
 	}
-	if d := drift(); d > 1e-6 {
+	if d := drift(); d != 0 { // costs are whole CostUnits: sums are exact
 		t.Errorf("kept costs drift from fresh ones by %g", d)
 	}
 }

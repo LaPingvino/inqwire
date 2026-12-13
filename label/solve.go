@@ -196,6 +196,7 @@ type solver struct {
 // the place leaving the fewest labels unplaced (then the lowest cost)
 // is kept.
 func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
+	snapScene(s) // every platform decides alike (det.go)
 	Measure(s, m)
 	PlaceFixed(s)
 	s.Legend.Box = geom.Rect{}
@@ -376,6 +377,9 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 // withLegend sets every candidate's fixed cost to the cost without a
 // legend plus that of a legend at lb.
 func (sv *solver) withLegend(lb geom.Rect) {
+	if !lb.Empty() {
+		lb = SnapRect(lb)
+	}
 	sv.legend = lb
 	for _, it := range sv.items {
 		it.free = 0
@@ -385,11 +389,12 @@ func (sv *solver) withLegend(lb geom.Rect) {
 			if !lb.Empty() {
 				c.static += gapCost(lb, c.box, it.fs, sv.w.Clearance)
 				if ov := lb.Overlap(c.box); ov > 0 {
-					c.static += ov / math.Max(c.box.Area(), 1) * sv.w.LabelOverlap
+					c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.w.LabelOverlap
 					if c.hard == "" {
 						c.hard = "the legend"
 					}
 				}
+				c.static = Q(c.static)
 			}
 			if c.hard == "" {
 				it.free++
@@ -412,6 +417,7 @@ func (sv *solver) setup() {
 	}
 	for _, e := range s.Edges {
 		if p := s.EdgePath(e); len(p) > 1 {
+			p = snapPath(p)
 			sv.paths = append(sv.paths, p)
 			sv.pedges = append(sv.pedges, e)
 			sv.pwidth = append(sv.pwidth, StrokeOf(s, e))
@@ -447,8 +453,14 @@ func (sv *solver) setup() {
 			continue
 		}
 		for i := range it.cands {
-			it.cands[i].own = it.cands[i].static
-			sv.scoreStatic(it, &it.cands[i], nil)
+			c := &it.cands[i]
+			c.box = SnapRect(c.box)
+			if c.leader != nil {
+				c.leader = snapPath(c.leader)
+			}
+			c.own = c.static
+			sv.scoreStatic(it, c, nil)
+			c.static, c.own = Q(c.static), Q(c.own)
 			it.cands[i].base, it.cands[i].baseHard = it.cands[i].static, it.cands[i].hard
 			it.reach = it.reach.Union(it.cands[i].box)
 			if it.cands[i].hard == "" {
@@ -459,6 +471,7 @@ func (sv *solver) setup() {
 			it.cands = []cand{{drop: true, base: 0}} // detail has given: the name goes
 			it.reach, it.free = geom.Rect{}, 0
 		} else if ok {
+			cost = Q(cost)
 			it.cands = append(it.cands, cand{drop: true, static: cost, own: cost, base: cost})
 		}
 		index[r.Label] = len(sv.items)
@@ -670,17 +683,20 @@ func (sv *solver) offerLeaders() bool {
 				if vi > 0 {
 					c.static += sv.w.Wrap
 				}
+				c.box, c.leader = SnapRect(c.box), snapPath(c.leader)
 				c.own = c.static
 				sv.scoreStatic(it, &c, nil)
+				c.static, c.own = Q(c.static), Q(c.own)
 				c.base, c.baseHard = c.static, c.hard
 				if !sv.legend.Empty() {
 					c.static += gapCost(sv.legend, c.box, it.fs, sv.w.Clearance)
 					if ov := sv.legend.Overlap(c.box); ov > 0 {
-						c.static += ov / math.Max(c.box.Area(), 1) * sv.w.LabelOverlap
+						c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.w.LabelOverlap
 						if c.hard == "" {
 							c.hard = "the legend"
 						}
 					}
+					c.static = Q(c.static)
 				}
 				it.reach = it.reach.Union(c.box)
 				it.cands = append(it.cands, c)
@@ -1134,7 +1150,7 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 	if v.wrap != "" {
 		lines = strings.Split(v.wrap, "\n")
 	}
-	ink := inkOf(b, v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs)
+	ink := SnapRect(inkOf(b, v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs))
 	for k, p := range sv.paths {
 		if !meets(sv.pbounds[k], ink.Inset(-sv.pwidth[k]/2-1)) {
 			continue
@@ -1217,7 +1233,7 @@ func crosses(a, b geom.Polyline) bool {
 
 // segmentsCross reports whether segments ab and cd cross properly.
 func segmentsCross(a, b, c, d geom.Point) bool {
-	o := func(p, q, r geom.Point) float64 { return (q.X-p.X)*(r.Y-p.Y) - (q.Y-p.Y)*(r.X-p.X) }
+	o := func(p, q, r geom.Point) float64 { return float64((q.X-p.X)*(r.Y-p.Y)) - float64((q.Y-p.Y)*(r.X-p.X)) }
 	d1, d2, d3, d4 := o(c, d, a), o(c, d, b), o(a, b, c), o(a, b, d)
 	return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))
 }
@@ -1274,15 +1290,15 @@ func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 	// clearance (the common case, decided without a square root).
 	least := MinGap(math.Min(a.fs, b.fs))
 	if ba.Min.X-bb.Max.X >= least || bb.Min.X-ba.Max.X >= least || ba.Min.Y-bb.Max.Y >= least || bb.Min.Y-ba.Max.Y >= least {
-		return cost
+		return Q(cost)
 	}
 	if ov := ba.Overlap(bb); ov > 0 {
-		cost += ov / small * sv.w.LabelOverlap
+		cost += float64(ov/small) * sv.w.LabelOverlap
 	}
 	// Clearance: labels nearer than the minimum gap read as one ("Boa
 	// EsperançaFomega"); the nearer, the dearer, whatever their size.
 	cost += gapCost(ba, bb, math.Min(a.fs, b.fs), sv.w.Clearance)
-	return cost
+	return Q(cost)
 }
 
 // GapEm is the least space between two labels, in font sizes (of the
@@ -1320,7 +1336,7 @@ func (sv *solver) sideCost(da, db scene.Compass) float64 {
 	if steps > 4 {
 		steps = 8 - steps
 	}
-	return float64(steps) / 4 * sv.w.Consistency
+	return Q(float64(steps) / 4 * sv.w.Consistency)
 }
 
 func compassIndex(c scene.Compass) int {

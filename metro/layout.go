@@ -252,7 +252,7 @@ func (l *layout) warpKm(p geom.Point) geom.Point {
 		if outer <= 0 {
 			outer = 1
 		}
-		r2 = e.Radius*e.Factor + (r-e.Radius)*outer
+		r2 = float64(e.Radius*e.Factor) + float64((r-e.Radius)*outer)
 	}
 	return c.Add(d.Scale(r2 / r))
 }
@@ -430,7 +430,7 @@ func (l *layout) place() {
 			if !ok {
 				return 0
 			}
-			return p.X*axis.X + p.Y*axis.Y
+			return float64(p.X*axis.X) + float64(p.Y*axis.Y)
 		}
 		sort.SliceStable(nodes, func(i, j int) bool { return along(nodes[i]) < along(nodes[j]) })
 		for i, nd := range nodes {

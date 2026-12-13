@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -175,7 +176,7 @@ func onSegment(a, b, p scene.GeoPos) bool {
 		return false
 	}
 	qx, qy := a.Lon+t*dx, a.Lat+t*dy
-	return math.Hypot(p.Lon-qx, p.Lat-qy) <= geoEps
+	return geom.Pt(p.Lon-qx, p.Lat-qy).Len() <= geoEps
 }
 
 // geoCross reports whether segments ab and cd cross properly.
@@ -208,7 +209,7 @@ func geoInside(rings [][]scene.GeoPos, g scene.GeoPos) bool {
 func geoKm(a, b scene.GeoPos) float64 {
 	x := (b.Lon - a.Lon) * math.Cos((a.Lat+b.Lat)/2*math.Pi/180)
 	y := b.Lat - a.Lat
-	return math.Hypot(x, y) * math.Pi / 180 * 6371
+	return geom.Pt(x, y).Len() * math.Pi / 180 * 6371
 }
 
 func median(xs []float64) float64 {

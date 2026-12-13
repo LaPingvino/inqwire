@@ -57,7 +57,6 @@ berlin-ubahn.toml
   info edge_touches_label Wedding
   info edge_touches_label Yorckstraße
   info expand_auto expand
-  warning junction_off_trunk Nollendorfplatz
   warning label_ambiguous Afrikanische Straße
   warning label_ambiguous Bismarckstraße
   warning label_ambiguous Blissestraße
@@ -301,6 +300,7 @@ helsinki-tram.toml
   warning label_ambiguous Tove Janssonin puisto
   warning label_ambiguous Vallilan kirjasto
   warning label_ambiguous Vallilan varikko
+  warning label_gap Auroran sairaala
   warning label_gap Eläintarha
   warning label_gap Fleminginkatu
   warning label_gap Haapaniemi
@@ -326,8 +326,6 @@ helsinki-tram.toml
   warning label_over_node Esterinportti
   warning label_over_node Fleminginkatu
   warning label_over_node Fleminginkatu
-  warning label_over_node Helsinginkatu
-  warning label_over_node Helsinginkatu
   warning label_over_node Jämsänkatu
   warning label_over_node Jämsänkatu
   warning label_over_node Kaupunginpuutarha
@@ -360,7 +358,6 @@ helsinki-tram.toml
   error label_unplaced Esterinportti
   error label_unplaced Fleminginkatu
   error label_unplaced Hauhon puisto
-  error label_unplaced Helsinginkatu
   error label_unplaced Itämerenkatu
   error label_unplaced Jalavatie
   error label_unplaced Jämsänkatu
@@ -512,7 +509,6 @@ norway-rail.toml
   warning label_over_node Asker
   warning label_over_node Fauske / Fuossko
   warning label_over_node Tverlandet
-  error label_overlap Røkland / Rævkka
   error label_unplaced Asker
   error label_unplaced Evenstad
   error label_unplaced Fauske / Fuossko
@@ -521,7 +517,6 @@ norway-rail.toml
   error label_unplaced Levanger
   error label_unplaced Lysaker
   error label_unplaced Marnardal
-  error label_unplaced Mørkved
   error label_unplaced Rognan
   error label_unplaced Singsås
   error label_unplaced Skonseng

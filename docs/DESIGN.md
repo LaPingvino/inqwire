@@ -417,6 +417,33 @@ factors) compare with an epsilon and break ties by a fixed rule (place
 order, the smaller factor), so a fused multiply-add on arm64 cannot pick
 differently.
 
+That was not enough: after the general round the set drew differently
+on arm64 (macOS CI) for Berlin, Helsinki and Lindau. The schematic
+layout put a few stations one grid step apart: grid points were
+`origin + i*g`, which arm64 fuses into one multiply-add, and the
+crossing test's cross products then came out exactly zero on one
+machine and not on the other. The rules now, so that every platform
+makes identical choices:
+
+- **No fused products where they decide anything.** Every product that
+  feeds a sum in geom, metro and the solver's predicates is rounded on
+  its own (an explicit `float64()` conversion, which the Go spec says
+  prevents fusion): `Point.Scale`, `Rect.Area`, `SegmentDist`, polygon
+  containment, Bézier flattening, grid points, cross and dot products.
+- **Lengths with `math.Sqrt`,** exact everywhere, not `math.Hypot`,
+  which has its own assembly on amd64.
+- **The label solver snaps** node positions, edge paths, candidate and
+  legend boxes to 1/1024 pt (exact binary fractions, so overlaps and
+  gaps between them are exact), and **quantises every cost** to whole
+  units of 1/4096: sums are exact whatever their order, so the costs it
+  keeps as labels move equal fresh ones exactly (a test holds that) and
+  agree across machines (label/det.go).
+- **Checked under emulation:** the arm64 test binary run with
+  qemu-aarch64 on an amd64 machine reproduced the macOS difference
+  exactly, and draws the set as amd64 does after the fix. CI runs
+  ubuntu-24.04-arm as well as macOS, and on a mismatch uploads the
+  problems.txt it drew (INQWIRE_GOLDEN_OUT).
+
 ### Not done
 
 The MTS north-west water slab is his ring: its first point lies on its

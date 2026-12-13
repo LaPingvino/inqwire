@@ -150,7 +150,7 @@ func pushOut(ring geom.Polygon, p geom.Point, r float64) geom.Polygon {
 			n = n.Scale(-1)
 		}
 		// Shift the edge so that it passes r beyond p, on the far side.
-		cur := (out[i].X-p.X)*n.X + (out[i].Y-p.Y)*n.Y
+		cur := float64((out[i].X-p.X)*n.X) + float64((out[i].Y-p.Y)*n.Y)
 		shift := -(cur + r)
 		out[i] = out[i].Add(n.Scale(shift))
 		out[j] = out[j].Add(n.Scale(shift))
@@ -319,7 +319,7 @@ func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
 	area := 0.0
 	for i := range ring {
 		p, q := ring[i], ring[(i+1)%n]
-		area += p.X*q.Y - q.X*p.Y
+		area += float64(p.X*q.Y) - float64(q.X*p.Y)
 	}
 	orient := 1.0
 	if area < 0 {

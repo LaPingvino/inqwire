@@ -10,7 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # ubuntu-24.04-arm and macos-latest are arm64, whose compiler fuses
+        # multiply-adds: the goldens must come out the same there.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
         go: [floor]
         include:
           # The newest Go as well, on one system.

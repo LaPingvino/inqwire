@@ -97,7 +97,7 @@ func sizeNodes(s *scene.Scene) {
 		case scene.Ellipse:
 			w, h = w*math.Sqrt2, h*math.Sqrt2
 		case scene.Circle, scene.DoubleCircle:
-			d := math.Hypot(w, h)
+			d := geom.Pt(w, h).Len()
 			if n.Shape == scene.DoubleCircle {
 				d += 8
 			}

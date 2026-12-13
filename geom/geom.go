@@ -1,6 +1,11 @@
 // Package geom holds the plane geometry InqWire works in: points,
 // rectangles, polylines, polygons and cubic Bézier routes. Coordinates
 // are points (1/72 inch) with y growing downwards, as in SVG.
+//
+// Every product that feeds a sum is rounded on its own (an explicit float64 conversion), so no platform
+// fuses it into a multiply-add and every platform computes the same
+// values; lengths use math.Sqrt, which is exact on all of them, not
+// math.Hypot, which is not the same code everywhere.
 package geom
 
 import "math"
@@ -18,10 +23,10 @@ func (p Point) Add(q Point) Point { return Point{p.X + q.X, p.Y + q.Y} }
 func (p Point) Sub(q Point) Point { return Point{p.X - q.X, p.Y - q.Y} }
 
 // Scale returns p*f.
-func (p Point) Scale(f float64) Point { return Point{p.X * f, p.Y * f} }
+func (p Point) Scale(f float64) Point { return Point{float64(p.X * f), float64(p.Y * f)} }
 
 // Len is the distance of p from the origin.
-func (p Point) Len() float64 { return math.Hypot(p.X, p.Y) }
+func (p Point) Len() float64 { return math.Sqrt(float64(p.X*p.X) + float64(p.Y*p.Y)) }
 
 // Dist is the distance between p and q.
 func (p Point) Dist(q Point) float64 { return p.Sub(q).Len() }
@@ -54,7 +59,7 @@ func (r Rect) Area() float64 {
 	if r.Empty() {
 		return 0
 	}
-	return r.W() * r.H()
+	return float64(r.W() * r.H())
 }
 
 // Inset shrinks r by d on every side (grows it for negative d).
@@ -111,7 +116,7 @@ func (r Rect) OutsideArea(s Rect) float64 { return s.Area() - r.Overlap(s) }
 func (r Rect) Gap(s Rect) float64 {
 	dx := math.Max(0, math.Max(s.Min.X-r.Max.X, r.Min.X-s.Max.X))
 	dy := math.Max(0, math.Max(s.Min.Y-r.Max.Y, r.Min.Y-s.Max.Y))
-	return math.Hypot(dx, dy)
+	return Point{dx, dy}.Len()
 }
 
 // DistToPoint is the distance from p to the nearest point of r.
@@ -192,11 +197,11 @@ func (pl Polyline) DistToPoint(p Point) float64 {
 // SegmentDist is the distance from p to the segment ab.
 func SegmentDist(a, b, p Point) float64 {
 	d := b.Sub(a)
-	l2 := d.X*d.X + d.Y*d.Y
+	l2 := float64(d.X*d.X) + float64(d.Y*d.Y)
 	if l2 == 0 {
 		return a.Dist(p)
 	}
-	t := ((p.X-a.X)*d.X + (p.Y-a.Y)*d.Y) / l2
+	t := (float64((p.X-a.X)*d.X) + float64((p.Y-a.Y)*d.Y)) / l2
 	t = math.Max(0, math.Min(1, t))
 	return a.Add(d.Scale(t)).Dist(p)
 }
@@ -230,7 +235,7 @@ func SegmentLengthIn(a, b Point, r Rect) float64 {
 	}
 	if clip(-d.X, a.X-r.Min.X) && clip(d.X, r.Max.X-a.X) &&
 		clip(-d.Y, a.Y-r.Min.Y) && clip(d.Y, r.Max.Y-a.Y) && t1 > t0 {
-		return (t1 - t0) * d.Len()
+		return float64((t1 - t0) * d.Len())
 	}
 	return 0
 }
@@ -243,7 +248,7 @@ func (pg Polygon) Contains(p Point) bool {
 	in := false
 	for i, j := 0, len(pg)-1; i < len(pg); j, i = i, i+1 {
 		a, b := pg[i], pg[j]
-		if (a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X-a.X)*(p.Y-a.Y)/(b.Y-a.Y)+a.X {
+		if (a.Y > p.Y) != (b.Y > p.Y) && p.X < float64(float64((b.X-a.X)*(p.Y-a.Y))/(b.Y-a.Y))+a.X {
 			in = !in
 		}
 	}
@@ -262,7 +267,7 @@ func (pg Polygon) CoverOf(r Rect, n int) float64 {
 	in := 0
 	for i := 0; i < n; i++ {
 		for j := 0; j < n; j++ {
-			p := Point{r.Min.X + r.W()*(float64(i)+0.5)/float64(n), r.Min.Y + r.H()*(float64(j)+0.5)/float64(n)}
+			p := Point{r.Min.X + float64(float64(r.W()*(float64(i)+0.5))/float64(n)), r.Min.Y + float64(float64(r.H()*(float64(j)+0.5))/float64(n))}
 			if pg.Contains(p) {
 				in++
 			}
@@ -288,9 +293,12 @@ func (b Bezier) Flatten(steps int) Polyline {
 		for s := 1; s <= steps; s++ {
 			t := float64(s) / float64(steps)
 			u := 1 - t
+			// Each term rounded on its own: no fused multiply-add, so
+			// every platform computes the same points.
+			b0, b1, b2, b3 := float64(u*u*u), float64(3*u*u*t), float64(3*u*t*t), float64(t*t*t)
 			out = append(out, Point{
-				u*u*u*p0.X + 3*u*u*t*p1.X + 3*u*t*t*p2.X + t*t*t*p3.X,
-				u*u*u*p0.Y + 3*u*u*t*p1.Y + 3*u*t*t*p2.Y + t*t*t*p3.Y,
+				float64(b0*p0.X) + float64(b1*p1.X) + float64(b2*p2.X) + float64(b3*p3.X),
+				float64(b0*p0.Y) + float64(b1*p1.Y) + float64(b2*p2.Y) + float64(b3*p3.Y),
 			})
 		}
 	}

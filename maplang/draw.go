@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/metro"
 	"github.com/LaPingvino/inqwire/scene"
@@ -186,7 +187,7 @@ func autoCentre(m *Map) (scene.GeoPos, float64, bool) {
 	for i := range geo {
 		k := 0
 		for j := range geo {
-			if math.Hypot(xs[i]-xs[j], ys[i]-ys[j]) <= r {
+			if geom.Pt(xs[i]-xs[j], ys[i]-ys[j]).Len() <= r {
 				k++
 			}
 		}

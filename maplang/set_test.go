@@ -2,6 +2,7 @@ package maplang_test
 
 import (
 	"fmt"
+	"github.com/LaPingvino/inqwire/internal/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,6 +62,7 @@ func TestSet(t *testing.T) {
 		t.Fatalf("%v (run go test ./maplang -update)", err)
 	}
 	if strings.ReplaceAll(string(want), "\r\n", "\n") != got {
+		fixture.Keep("maps-problems.txt", []byte(got))
 		t.Errorf("the set draws with other problems than %s (go test ./maplang -update, then read the diff):\n%s", golden, got)
 	}
 }

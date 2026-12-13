@@ -42,7 +42,7 @@ func turn(a, v, b geom.Point) float64 {
 	if u.Len() == 0 || w.Len() == 0 {
 		return 0
 	}
-	cos := (u.X*w.X + u.Y*w.Y) / (u.Len() * w.Len())
+	cos := (float64(u.X*w.X) + float64(u.Y*w.Y)) / float64(u.Len()*w.Len())
 	return 180 - math.Acos(math.Max(-1, math.Min(1, cos)))*180/math.Pi
 }
 

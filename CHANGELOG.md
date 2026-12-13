@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- The same drawing on every platform: arm64 (macOS, ARM Linux) drew
+  Berlin, Helsinki and Lindau differently, because fused multiply-adds
+  moved a few stations of the schematic layout by a grid step. Products
+  that decide anything are now rounded on their own, lengths use
+  `math.Sqrt`, and the label solver snaps geometry to 1/1024 pt and
+  keeps costs in whole units, so incremental costs are exact. CI runs
+  on ubuntu-24.04-arm too, and uploads the problems.txt it drew when
+  it differs.
+
 ### Added
 
 - `inqwire.Draw`: one call reads a map or DOT (no files), with the

@@ -223,18 +223,18 @@ func (l *layout) bundle() map[slotKey]float64 {
 			key[ln] = float64(lineIndex[ln]) * 1e-6
 			if p, ok := end(ln, lk.a, k); ok {
 				q := p.Sub(r[0])
-				key[ln] += q.X*nA.X + q.Y*nA.Y
+				key[ln] += float64(q.X*nA.X) + float64(q.Y*nA.Y)
 			} else if p, ok := end(ln, lk.b, k); ok {
 				q := p.Sub(r[len(r)-1])
-				key[ln] += q.X*nB.X + q.Y*nB.Y
+				key[ln] += float64(q.X*nB.X) + float64(q.Y*nB.Y)
 			} else {
 				// Nothing drawn next to it yet: a line that comes from (or
 				// goes on to) the left of this link goes on its left.
 				if d, ok := l.neighbourDir(ln, lk.a, lk.b); ok && d.Len() > 0 {
-					key[ln] += (d.X*nA.X + d.Y*nA.Y) / d.Len()
+					key[ln] += (float64(d.X*nA.X) + float64(d.Y*nA.Y)) / d.Len()
 				}
 				if d, ok := l.neighbourDir(ln, lk.b, lk.a); ok && d.Len() > 0 {
-					key[ln] += (d.X*nB.X + d.Y*nB.Y) / d.Len()
+					key[ln] += (float64(d.X*nB.X) + float64(d.Y*nB.Y)) / d.Len()
 				}
 			}
 		}
@@ -369,7 +369,7 @@ func offsetPolyline(p []geom.Point, off float64) []geom.Point {
 			n1 := leftNormal(p[i].Sub(p[i-1]))
 			n2 := leftNormal(p[i+1].Sub(p[i]))
 			m := n1.Add(n2)
-			cos := (m.X*n1.X + m.Y*n1.Y) / math.Max(m.Len(), 1e-9)
+			cos := (float64(m.X*n1.X) + float64(m.Y*n1.Y)) / math.Max(m.Len(), 1e-9)
 			if m.Len() < 1e-9 || cos < 0.2 {
 				out[i] = p[i].Add(n1.Scale(off))
 				continue
@@ -393,8 +393,8 @@ func attach(p []geom.Point, q geom.Point) []geom.Point {
 	u := d.Scale(1 / d.Len())
 	n := leftNormal(d)
 	delta := q.Sub(p[0])
-	along := delta.X*u.X + delta.Y*u.Y
-	side := delta.X*n.X + delta.Y*n.Y
+	along := float64(delta.X*u.X) + float64(delta.Y*u.Y)
+	side := float64(delta.X*n.X) + float64(delta.Y*n.Y)
 	if len(p) == 2 {
 		join := along + math.Abs(side)
 		if math.Abs(side) < 0.25 || join >= d.Len()-0.5 {
@@ -412,11 +412,11 @@ func attach(p []geom.Point, q geom.Point) []geom.Point {
 // intersect is where the lines ab and cd meet.
 func intersect(a, b, c, d geom.Point) (geom.Point, bool) {
 	r, s := b.Sub(a), d.Sub(c)
-	den := r.X*s.Y - r.Y*s.X
+	den := float64(r.X*s.Y) - float64(r.Y*s.X)
 	if math.Abs(den) < 1e-9 {
 		return geom.Point{}, false
 	}
-	t := ((c.X-a.X)*s.Y - (c.Y-a.Y)*s.X) / den
+	t := (float64((c.X-a.X)*s.Y) - float64((c.Y-a.Y)*s.X)) / den
 	return a.Add(r.Scale(t)), true
 }
 

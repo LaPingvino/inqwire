@@ -3,6 +3,7 @@ package gv_test
 import (
 	"context"
 	"fmt"
+	"github.com/LaPingvino/inqwire/internal/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,6 +49,7 @@ func TestDiagramSet(t *testing.T) {
 		t.Fatalf("%v (run go test ./gv -update)", err)
 	}
 	if strings.ReplaceAll(string(want), "\r\n", "\n") != got {
+		fixture.Keep("diagrams-problems.txt", []byte(got))
 		t.Errorf("the diagram set draws with other problems than %s (go test ./gv -update, then read the diff):\n%s", golden, got)
 	}
 }

@@ -182,7 +182,7 @@ func sameCycle(a, b []int) bool {
 }
 
 func (sc *schem) gridPoint(i, j int) geom.Point {
-	return geom.Pt(sc.origin.X+float64(i)*sc.g, sc.origin.Y+float64(j)*sc.g)
+	return geom.Pt(sc.origin.X+float64(float64(i)*sc.g), sc.origin.Y+float64(float64(j)*sc.g))
 }
 
 func (sc *schem) cell(p geom.Point) (int, int) {
@@ -256,7 +256,7 @@ func angleBetween(a, b geom.Point) float64 {
 	if la == 0 || lb == 0 {
 		return 0
 	}
-	c := (a.X*b.X + a.Y*b.Y) / (la * lb)
+	c := (float64(a.X*b.X) + float64(a.Y*b.Y)) / float64(la*lb)
 	return math.Acos(math.Max(-1, math.Min(1, c)))
 }
 
@@ -456,7 +456,7 @@ func (sc *schem) crossings(v int) int {
 
 // segmentsCross reports whether ab and cd cross or touch.
 func segmentsCross(a, b, c, d geom.Point) bool {
-	o := func(p, q, r geom.Point) float64 { return (q.X-p.X)*(r.Y-p.Y) - (q.Y-p.Y)*(r.X-p.X) }
+	o := func(p, q, r geom.Point) float64 { return float64((q.X-p.X)*(r.Y-p.Y)) - float64((q.Y-p.Y)*(r.X-p.X)) }
 	d1, d2 := o(c, d, a), o(c, d, b)
 	d3, d4 := o(a, b, c), o(a, b, d)
 	if d1 == 0 && d2 == 0 {
