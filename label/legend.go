@@ -32,8 +32,8 @@ func PlaceLegend(s *scene.Scene, w, h float64, corner scene.Compass) geom.Rect {
 	return legendPlaces(s, w, h, corner, 1)[0]
 }
 
-// legendTries is how many free places for the legend the solver tries,
-// placing every label for each and keeping the best.
+// legendTries is how many free places for the legend the solver weighs
+// (legendChoice).
 const legendTries = 3
 
 // legendPlaces are the n best places for the legend, best first: places

@@ -1,575 +1,182 @@
 aml.toml
 amp.toml
 berlin-ubahn.toml
-  warning edge_through_label Anton-Wilhelm-Amo-Straße
-  warning edge_through_label Anton-Wilhelm-Amo-Straße
-  warning edge_through_label Anton-Wilhelm-Amo-Straße
-  warning edge_through_label Anton-Wilhelm-Amo-Straße
-  warning edge_through_label Augsburger Straße
-  warning edge_through_label Augsburger Straße
-  warning edge_through_label Augsburger Straße
-  warning edge_through_label Augsburger Straße
-  warning edge_through_label Augsburger Straße
+  warning edge_through_label Alexanderplatz
   warning edge_through_label Augsburger Straße
   warning edge_through_label Augsburger Straße
   warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Bayerischer Platz
-  warning edge_through_label Berliner Straße
-  warning edge_through_label Bernauer Straße
-  warning edge_through_label Bernauer Straße
+  warning edge_through_label Bismarckstraße
   warning edge_through_label Blissestraße
   warning edge_through_label Bundesplatz
-  warning edge_through_label Bundestag
   warning edge_through_label Bülowstraße
+  warning edge_through_label Deutsche Oper
   warning edge_through_label Ernst-Reuter-Platz
-  warning edge_through_label Fehrbelliner Platz
+  warning edge_through_label Franz-Neumann-Platz
   warning edge_through_label Friedrichstraße
-  warning edge_through_label Gleisdreieck
+  warning edge_through_label Gesundbrunnen
   warning edge_through_label Güntzelstraße
-  warning edge_through_label Güntzelstraße
-  warning edge_through_label Hallesches Tor
-  warning edge_through_label Hansaplatz
-  warning edge_through_label Hausvogteiplatz
   warning edge_through_label Hohenzollernplatz
-  warning edge_through_label Jannowitzbrücke
-  warning edge_through_label Jannowitzbrücke
-  warning edge_through_label Jannowitzbrücke
   warning edge_through_label Jannowitzbrücke
   warning edge_through_label Klosterstraße
   warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kochstraße/Checkpoint Charlie
-  warning edge_through_label Kottbusser Tor
-  warning edge_through_label Kottbusser Tor
-  warning edge_through_label Kurfürstendamm
-  warning edge_through_label Kurfürstendamm
   warning edge_through_label Kurfürstendamm
   warning edge_through_label Kurfürstenstraße
-  warning edge_through_label Kurfürstenstraße
-  warning edge_through_label Kurfürstenstraße
-  warning edge_through_label Leopoldplatz
-  warning edge_through_label Leopoldplatz
-  warning edge_through_label Mehringdamm
-  warning edge_through_label Mehringdamm
   warning edge_through_label Mendelssohn-Bartholdy-Park
   warning edge_through_label Mendelssohn-Bartholdy-Park
-  warning edge_through_label Mendelssohn-Bartholdy-Park
-  warning edge_through_label Mendelssohn-Bartholdy-Park
-  warning edge_through_label Moritzplatz
-  warning edge_through_label Museumsinsel
   warning edge_through_label Museumsinsel
   warning edge_through_label Museumsinsel
   warning edge_through_label Märkisches Museum
   warning edge_through_label Möckernbrücke
   warning edge_through_label Möckernbrücke
   warning edge_through_label Möckernbrücke
-  warning edge_through_label Naturkundemuseum
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
-  warning edge_through_label Nollendorfplatz
   warning edge_through_label Nollendorfplatz
   warning edge_through_label Oranienburger Tor
-  warning edge_through_label Potsdamer Platz
-  warning edge_through_label Potsdamer Platz
-  warning edge_through_label Prinzenstraße
-  warning edge_through_label Rathaus Schöneberg
-  warning edge_through_label Reinickendorfer Straße
-  warning edge_through_label Reinickendorfer Straße
-  warning edge_through_label Reinickendorfer Straße
-  warning edge_through_label Reinickendorfer Straße
   warning edge_through_label Rosenthaler Platz
-  warning edge_through_label Rotes Rathaus
-  warning edge_through_label Rotes Rathaus
-  warning edge_through_label Schwartzkopffstraße
-  warning edge_through_label Schwartzkopffstraße
-  warning edge_through_label Spichernstraße
-  warning edge_through_label Spichernstraße
-  warning edge_through_label Spichernstraße
+  warning edge_through_label Rüdesheimer Platz
+  warning edge_through_label Siemensdamm
+  warning edge_through_label Sophie-Charlotte-Platz
   warning edge_through_label Spichernstraße
   warning edge_through_label Spittelmarkt
   warning edge_through_label Spittelmarkt
-  warning edge_through_label Spittelmarkt
-  warning edge_through_label Spittelmarkt
-  warning edge_through_label Stadtmitte
-  warning edge_through_label Stadtmitte
-  warning edge_through_label Südstern
-  warning edge_through_label Südstern
-  warning edge_through_label Turmstraße
-  warning edge_through_label Uhlandstraße
-  warning edge_through_label Unter den Linden
-  warning edge_through_label Unter den Linden
-  warning edge_through_label Unter den Linden
   warning edge_through_label Viktoria-Luise-Platz
   warning edge_through_label Viktoria-Luise-Platz
-  warning edge_through_label Viktoria-Luise-Platz
-  warning edge_through_label Viktoria-Luise-Platz
-  warning edge_through_label Viktoria-Luise-Platz
-  warning edge_through_label Viktoria-Luise-Platz
-  warning edge_through_label Voltastraße
   warning edge_through_label Weinmeisterstraße
-  warning edge_through_label Weinmeisterstraße
-  warning edge_through_label Wittenbergplatz
-  warning edge_through_label Wittenbergplatz
-  warning edge_through_label Yorckstraße
-  warning edge_through_label Yorckstraße
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_label Zoologischer Garten
-  warning edge_through_node u3.13
-  warning edge_through_node u9.8
-  info edge_touches_label Anton-Wilhelm-Amo-Straße
-  info edge_touches_label Augsburger Straße
-  info edge_touches_label Augsburger Straße
-  info edge_touches_label Bayerischer Platz
-  info edge_touches_label Birkenstraße
-  info edge_touches_label Brandenburger Tor
-  info edge_touches_label Bülowstraße
-  info edge_touches_label Gesundbrunnen
-  info edge_touches_label Gneisenaustraße
-  info edge_touches_label Gneisenaustraße
-  info edge_touches_label Görlitzer Bahnhof
-  info edge_touches_label Hallesches Tor
-  info edge_touches_label Hallesches Tor
-  info edge_touches_label Hallesches Tor
-  info edge_touches_label Hallesches Tor
-  info edge_touches_label Hallesches Tor
-  info edge_touches_label Hausvogteiplatz
-  info edge_touches_label Heinrich-Heine-Straße
-  info edge_touches_label Kurfürstenstraße
-  info edge_touches_label Kurfürstenstraße
-  info edge_touches_label Kurfürstenstraße
+  warning edge_through_label Wilmersdorfer Straße
+  info edge_touches_label Dahlem-Dorf
+  info edge_touches_label Gleisdreieck
+  info edge_touches_label Magdalenenstraße (Campus für Demokratie)
   info edge_touches_label Mehringdamm
-  info edge_touches_label Moritzplatz
-  info edge_touches_label Moritzplatz
+  info edge_touches_label Märkisches Museum
+  info edge_touches_label Neu-Westend
   info edge_touches_label Nollendorfplatz
-  info edge_touches_label Osloer Straße
-  info edge_touches_label Richard-Wagner-Platz
-  info edge_touches_label Unter den Linden
-  info edge_touches_label Westhafen
+  info edge_touches_label Rathaus Schöneberg
+  info edge_touches_label Rotes Rathaus
+  info edge_touches_label Spittelmarkt
+  info edge_touches_label Voltastraße
+  info edge_touches_label Weberwiese
+  info edge_touches_label Wedding
+  info edge_touches_label Yorckstraße
+  info expand_auto expand
   warning junction_off_trunk Nollendorfplatz
-  warning label_ambiguous Adenauerplatz
-  warning label_ambiguous Alexanderplatz
-  warning label_ambiguous Anton-Wilhelm-Amo-Straße
-  warning label_ambiguous Augsburger Straße
-  warning label_ambiguous Bayerischer Platz
-  warning label_ambiguous Berliner Straße
-  warning label_ambiguous Bernauer Straße
-  warning label_ambiguous Birkenstraße
+  warning label_ambiguous Afrikanische Straße
   warning label_ambiguous Bismarckstraße
   warning label_ambiguous Blissestraße
-  warning label_ambiguous Brandenburger Tor
-  warning label_ambiguous Breitenbachplatz
-  warning label_ambiguous Bundestag
-  warning label_ambiguous Bülowstraße
-  warning label_ambiguous Deutsche Oper
-  warning label_ambiguous Ernst-Reuter-Platz
-  warning label_ambiguous Fehrbelliner Platz
-  warning label_ambiguous Franz-Neumann-Platz
-  warning label_ambiguous Friedrichstraße
-  warning label_ambiguous Gesundbrunnen
-  warning label_ambiguous Gleisdreieck
-  warning label_ambiguous Gneisenaustraße
-  warning label_ambiguous Görlitzer Bahnhof
-  warning label_ambiguous Güntzelstraße
-  warning label_ambiguous Halemweg
-  warning label_ambiguous Hallesches Tor
-  warning label_ambiguous Hansaplatz
-  warning label_ambiguous Hauptbahnhof
-  warning label_ambiguous Hausvogteiplatz
-  warning label_ambiguous Hermannplatz
+  warning label_ambiguous Eisenacher Straße
+  warning label_ambiguous Friedrich-Wilhelm-Platz
   warning label_ambiguous Hohenzollernplatz
-  warning label_ambiguous Jannowitzbrücke
+  warning label_ambiguous Innsbrucker Platz
   warning label_ambiguous Kaiserdamm
-  warning label_ambiguous Kaiserin-Augusta-Straße
+  warning label_ambiguous Karl-Marx-Straße
   warning label_ambiguous Kleistpark
   warning label_ambiguous Klosterstraße
   warning label_ambiguous Kochstraße/Checkpoint Charlie
-  warning label_ambiguous Konstanzer Straße
   warning label_ambiguous Kottbusser Tor
   warning label_ambiguous Kurfürstendamm
   warning label_ambiguous Kurfürstenstraße
-  warning label_ambiguous Leopoldplatz
   warning label_ambiguous Louis-Lewin-Straße
   warning label_ambiguous Magdalenenstraße (Campus für Demokratie)
-  warning label_ambiguous Mehringdamm
   warning label_ambiguous Mendelssohn-Bartholdy-Park
-  warning label_ambiguous Moritzplatz
-  warning label_ambiguous Museumsinsel
-  warning label_ambiguous Märkisches Museum
-  warning label_ambiguous Möckernbrücke
-  warning label_ambiguous Naturkundemuseum
   warning label_ambiguous Nollendorfplatz
-  warning label_ambiguous Oranienburger Tor
   warning label_ambiguous Oskar-Helene-Heim
-  warning label_ambiguous Platz der Luftbrücke
-  warning label_ambiguous Potsdamer Platz
-  warning label_ambiguous Prinzenstraße
-  warning label_ambiguous Rathaus Schöneberg
-  warning label_ambiguous Reinickendorfer Straße
-  warning label_ambiguous Rosenthaler Platz
-  warning label_ambiguous Rotes Rathaus
-  warning label_ambiguous Samariterstraße
-  warning label_ambiguous Schwartzkopffstraße
-  warning label_ambiguous Sophie-Charlotte-Platz
+  warning label_ambiguous Rüdesheimer Platz
   warning label_ambiguous Spichernstraße
   warning label_ambiguous Spittelmarkt
   warning label_ambiguous Stadtmitte
-  warning label_ambiguous Strausberger Platz
-  warning label_ambiguous Südstern
-  warning label_ambiguous Turmstraße
   warning label_ambiguous Uhlandstraße
   warning label_ambiguous Unter den Linden
-  warning label_ambiguous Viktoria-Luise-Platz
-  warning label_ambiguous Voltastraße
-  warning label_ambiguous Weberwiese
   warning label_ambiguous Weinmeisterstraße
-  warning label_ambiguous Wilmersdorfer Straße
-  warning label_ambiguous Wittenbergplatz
-  warning label_ambiguous Wutzkyallee
-  warning label_ambiguous Yorckstraße
-  warning label_ambiguous Zoologischer Garten
-  error label_clipped Altstadt Spandau
+  error label_clipped Hönow
   warning label_gap Alexanderplatz
-  warning label_gap Alexanderplatz
-  warning label_gap Alt-Tempelhof
-  warning label_gap Alt-Tempelhof
   warning label_gap Anton-Wilhelm-Amo-Straße
-  warning label_gap Berliner Straße
-  warning label_gap Berliner Straße
-  warning label_gap Bernauer Straße
+  warning label_gap Bayerischer Platz
   warning label_gap Breitenbachplatz
-  warning label_gap Deutsche Oper
-  warning label_gap Eberswalder Straße
-  warning label_gap Fehrbelliner Platz
-  warning label_gap Fehrbelliner Platz
-  warning label_gap Gesundbrunnen
-  warning label_gap Gesundbrunnen
-  warning label_gap Gleisdreieck
+  warning label_gap Frankfurter Tor
+  warning label_gap Friedrich-Wilhelm-Platz
   warning label_gap Hallesches Tor
   warning label_gap Hallesches Tor
-  warning label_gap Hallesches Tor
-  warning label_gap Hauptbahnhof
-  warning label_gap Hauptbahnhof
   warning label_gap Heidelberger Platz
-  warning label_gap Hermannplatz
+  warning label_gap Heidelberger Platz
+  warning label_gap Hermannstraße
   warning label_gap Hohenzollernplatz
   warning label_gap Innsbrucker Platz
-  warning label_gap Klosterstraße
-  warning label_gap Klosterstraße
-  warning label_gap Kottbusser Tor
+  warning label_gap Kochstraße/Checkpoint Charlie
+  warning label_gap Kochstraße/Checkpoint Charlie
   warning label_gap Kottbusser Tor
   warning label_gap Kurfürstendamm
-  warning label_gap Kurfürstendamm
-  warning label_gap Kurfürstenstraße
-  warning label_gap Kurfürstenstraße
-  warning label_gap Mehringdamm
-  warning label_gap Mehringdamm
-  warning label_gap Mierendorffplatz
-  warning label_gap Märkisches Museum
-  warning label_gap Märkisches Museum
+  warning label_gap Magdalenenstraße (Campus für Demokratie)
+  warning label_gap Museumsinsel
   warning label_gap Möckernbrücke
-  warning label_gap Nollendorfplatz
-  warning label_gap Nollendorfplatz
+  warning label_gap Platz der Luftbrücke
   warning label_gap Potsdamer Platz
   warning label_gap Rathaus Schöneberg
-  warning label_gap Reinickendorfer Straße
-  warning label_gap Rosa-Luxemburg-Platz
-  warning label_gap Rotes Rathaus
-  warning label_gap Schlesisches Tor
-  warning label_gap Schwartzkopffstraße
-  warning label_gap Schwartzkopffstraße
-  warning label_gap Schönhauser Allee
-  warning label_gap Schönhauser Allee
-  warning label_gap Seestraße
+  warning label_gap Rüdesheimer Platz
   warning label_gap Sophie-Charlotte-Platz
+  warning label_gap Spichernstraße
   warning label_gap Spittelmarkt
   warning label_gap Spittelmarkt
-  warning label_gap Südstern
-  warning label_gap Tempelhof
+  warning label_gap Stadtmitte
   warning label_gap Uhlandstraße
-  warning label_gap Uhlandstraße
-  warning label_gap Uhlandstraße
-  warning label_gap Uhlandstraße
-  warning label_gap Unter den Linden
-  warning label_gap Warschauer Straße
   warning label_gap Weberwiese
-  warning label_gap Wedding
-  warning label_gap Wedding
   warning label_gap Wittenbergplatz
   warning label_gap Wittenbergplatz
-  warning label_gap Wittenbergplatz
-  warning label_over_node Anton-Wilhelm-Amo-Straße
-  warning label_over_node Anton-Wilhelm-Amo-Straße
-  warning label_over_node Augsburger Straße
-  warning label_over_node Augsburger Straße
-  warning label_over_node Augsburger Straße
   warning label_over_node Bayerischer Platz
-  warning label_over_node Bayerischer Platz
-  warning label_over_node Bayerischer Platz
-  warning label_over_node Bernauer Straße
-  warning label_over_node Bundestag
-  warning label_over_node Ernst-Reuter-Platz
-  warning label_over_node Gesundbrunnen
-  warning label_over_node Gleisdreieck
-  warning label_over_node Gleisdreieck
-  warning label_over_node Gleisdreieck
-  warning label_over_node Güntzelstraße
-  warning label_over_node Güntzelstraße
-  warning label_over_node Hallesches Tor
-  warning label_over_node Hallesches Tor
-  warning label_over_node Hallesches Tor
-  warning label_over_node Hallesches Tor
-  warning label_over_node Hausvogteiplatz
-  warning label_over_node Jannowitzbrücke
-  warning label_over_node Jannowitzbrücke
-  warning label_over_node Jannowitzbrücke
-  warning label_over_node Kochstraße/Checkpoint Charlie
-  warning label_over_node Kochstraße/Checkpoint Charlie
-  warning label_over_node Kochstraße/Checkpoint Charlie
-  warning label_over_node Kottbusser Tor
-  warning label_over_node Kottbusser Tor
-  warning label_over_node Kurfürstendamm
+  warning label_over_node Berliner Straße
+  warning label_over_node Hohenzollernplatz
   warning label_over_node Kurfürstendamm
   warning label_over_node Kurfürstenstraße
-  warning label_over_node Kurfürstenstraße
-  warning label_over_node Kurfürstenstraße
-  warning label_over_node Leopoldplatz
-  warning label_over_node Mehringdamm
   warning label_over_node Mendelssohn-Bartholdy-Park
-  warning label_over_node Mendelssohn-Bartholdy-Park
-  warning label_over_node Moritzplatz
-  warning label_over_node Möckernbrücke
-  warning label_over_node Möckernbrücke
   warning label_over_node Nollendorfplatz
-  warning label_over_node Nollendorfplatz
-  warning label_over_node Nollendorfplatz
-  warning label_over_node Oranienburger Tor
-  warning label_over_node Potsdamer Platz
-  warning label_over_node Prinzenstraße
-  warning label_over_node Rathaus Schöneberg
-  warning label_over_node Reinickendorfer Straße
-  warning label_over_node Reinickendorfer Straße
-  warning label_over_node Rotes Rathaus
-  warning label_over_node Schwartzkopffstraße
-  warning label_over_node Spichernstraße
-  warning label_over_node Spichernstraße
   warning label_over_node Spittelmarkt
-  warning label_over_node Spittelmarkt
-  warning label_over_node Stadtmitte
-  warning label_over_node Stadtmitte
-  warning label_over_node Stadtmitte
-  warning label_over_node Südstern
-  warning label_over_node Unter den Linden
-  warning label_over_node Viktoria-Luise-Platz
-  warning label_over_node Viktoria-Luise-Platz
-  warning label_over_node Weinmeisterstraße
-  warning label_over_node Wittenbergplatz
-  warning label_over_node Zoologischer Garten
-  warning label_over_node Zoologischer Garten
-  warning label_over_node Zoologischer Garten
-  error label_overlap Alexanderplatz
-  error label_overlap Anton-Wilhelm-Amo-Straße
-  error label_overlap Anton-Wilhelm-Amo-Straße
-  error label_overlap Augsburger Straße
-  error label_overlap Bayerischer Platz
   error label_overlap Berliner Straße
-  error label_overlap Bismarckstraße
-  error label_overlap Bismarckstraße
-  error label_overlap Blissestraße
-  error label_overlap Bülowstraße
-  error label_overlap Eberswalder Straße
-  error label_overlap Ernst-Reuter-Platz
-  error label_overlap Ernst-Reuter-Platz
-  error label_overlap Fehrbelliner Platz
-  error label_overlap Fehrbelliner Platz
-  error label_overlap Friedrichstraße
-  error label_overlap Gleisdreieck
-  error label_overlap Görlitzer Bahnhof
-  error label_overlap Görlitzer Bahnhof
-  error label_overlap Hallesches Tor
-  error label_overlap Hausvogteiplatz
-  error label_overlap Hausvogteiplatz
-  error label_overlap Hausvogteiplatz
-  error label_overlap Hausvogteiplatz
-  error label_overlap Heidelberger Platz
-  error label_overlap Heidelberger Platz
-  error label_overlap Hohenzollernplatz
-  error label_overlap Hohenzollernplatz
-  error label_overlap Hohenzollernplatz
+  error label_overlap Deutsche Oper
+  error label_overlap Frankfurter Tor
+  error label_overlap Gneisenaustraße
   error label_overlap Innsbrucker Platz
-  error label_overlap Innsbrucker Platz
-  error label_overlap Jakob-Kaiser-Platz
   error label_overlap Kleistpark
   error label_overlap Klosterstraße
-  error label_overlap Klosterstraße
-  error label_overlap Kochstraße/Checkpoint Charlie
-  error label_overlap Konstanzer Straße
-  error label_overlap Kottbusser Tor
-  error label_overlap Kottbusser Tor
-  error label_overlap Kurfürstendamm
-  error label_overlap Kurfürstendamm
-  error label_overlap Kurfürstenstraße
-  error label_overlap Leopoldplatz
-  error label_overlap Leopoldplatz
   error label_overlap Mehringdamm
-  error label_overlap Mendelssohn-Bartholdy-Park
-  error label_overlap Märkisches Museum
-  error label_overlap Märkisches Museum
-  error label_overlap Märkisches Museum
-  error label_overlap Möckernbrücke
-  error label_overlap Möckernbrücke
-  error label_overlap Möckernbrücke
-  error label_overlap Naturkundemuseum
-  error label_overlap Neu-Westend
   error label_overlap Nollendorfplatz
-  error label_overlap Oranienburger Tor
-  error label_overlap Paradestraße
-  error label_overlap Paradestraße
-  error label_overlap Platz der Luftbrücke
-  error label_overlap Potsdamer Platz
-  error label_overlap Prinzenstraße
-  error label_overlap Prinzenstraße
-  error label_overlap Prinzenstraße
-  error label_overlap Rathaus Neukölln
-  error label_overlap Rathaus Schöneberg
-  error label_overlap Reinickendorfer Straße
-  error label_overlap Rosa-Luxemburg-Platz
-  error label_overlap Samariterstraße
-  error label_overlap Schwartzkopffstraße
-  error label_overlap Senefelderplatz
-  error label_overlap Senefelderplatz
   error label_overlap Spichernstraße
-  error label_overlap Spichernstraße
-  error label_overlap Spittelmarkt
   error label_overlap Stadtmitte
-  error label_overlap Strausberger Platz
-  error label_overlap Strausberger Platz
-  error label_overlap Tempelhof
   error label_overlap Uhlandstraße
-  error label_overlap Uhlandstraße
-  error label_overlap Unter den Linden
-  error label_overlap Unter den Linden
-  error label_overlap Weinmeisterstraße
-  error label_overlap Wittenbergplatz
-  error label_overlap Wittenbergplatz
-  error label_overlap Zoologischer Garten
-  error label_unplaced Adenauerplatz
-  error label_unplaced Alexanderplatz
-  error label_unplaced Altstadt Spandau
-  error label_unplaced Anton-Wilhelm-Amo-Straße
-  error label_unplaced Augsburger Straße
+  error label_unplaced Afrikanische Straße
   error label_unplaced Bayerischer Platz
   error label_unplaced Berliner Straße
-  error label_unplaced Bernauer Straße
-  error label_unplaced Birkenstraße
   error label_unplaced Bismarckstraße
   error label_unplaced Blissestraße
   error label_unplaced Boddinstraße
-  error label_unplaced Brandenburger Tor
-  error label_unplaced Breitenbachplatz
-  error label_unplaced Bundesplatz
-  error label_unplaced Bundestag
-  error label_unplaced Bülowstraße
-  error label_unplaced Deutsche Oper
   error label_unplaced Eisenacher Straße
-  error label_unplaced Ernst-Reuter-Platz
-  error label_unplaced Fehrbelliner Platz
   error label_unplaced Frankfurter Allee
-  error label_unplaced Franz-Neumann-Platz
+  error label_unplaced Freie Universität (Thielplatz)
   error label_unplaced Friedrich-Wilhelm-Platz
-  error label_unplaced Friedrichstraße
-  error label_unplaced Gesundbrunnen
-  error label_unplaced Gleisdreieck
-  error label_unplaced Gneisenaustraße
-  error label_unplaced Görlitzer Bahnhof
-  error label_unplaced Güntzelstraße
-  error label_unplaced Halemweg
-  error label_unplaced Hallesches Tor
-  error label_unplaced Hansaplatz
-  error label_unplaced Haselhorst
-  error label_unplaced Hauptbahnhof
   error label_unplaced Hausvogteiplatz
-  error label_unplaced Hermannplatz
   error label_unplaced Hohenzollernplatz
-  error label_unplaced Jakob-Kaiser-Platz
+  error label_unplaced Hönow
+  error label_unplaced Innsbrucker Platz
   error label_unplaced Jannowitzbrücke
   error label_unplaced Kaiserdamm
-  error label_unplaced Kaiserin-Augusta-Straße
+  error label_unplaced Karl-Marx-Straße
   error label_unplaced Kleistpark
   error label_unplaced Klosterstraße
   error label_unplaced Kochstraße/Checkpoint Charlie
-  error label_unplaced Konstanzer Straße
   error label_unplaced Kottbusser Tor
   error label_unplaced Kurfürstendamm
   error label_unplaced Kurfürstenstraße
-  error label_unplaced Leinestraße
-  error label_unplaced Leopoldplatz
   error label_unplaced Louis-Lewin-Straße
   error label_unplaced Magdalenenstraße (Campus für Demokratie)
   error label_unplaced Mehringdamm
   error label_unplaced Mendelssohn-Bartholdy-Park
-  error label_unplaced Moritzplatz
-  error label_unplaced Museumsinsel
-  error label_unplaced Märkisches Museum
-  error label_unplaced Möckernbrücke
-  error label_unplaced Naturkundemuseum
   error label_unplaced Nollendorfplatz
-  error label_unplaced Oranienburger Tor
   error label_unplaced Oskar-Helene-Heim
-  error label_unplaced Pankstraße
-  error label_unplaced Paulsternstraße
-  error label_unplaced Platz der Luftbrücke
-  error label_unplaced Potsdamer Platz
-  error label_unplaced Prinzenstraße
-  error label_unplaced Rathaus Schöneberg
-  error label_unplaced Reinickendorfer Straße
-  error label_unplaced Richard-Wagner-Platz
-  error label_unplaced Rohrdamm
-  error label_unplaced Rosa-Luxemburg-Platz
-  error label_unplaced Rosenthaler Platz
-  error label_unplaced Rotes Rathaus
-  error label_unplaced Samariterstraße
-  error label_unplaced Schwartzkopffstraße
-  error label_unplaced Siemensdamm
-  error label_unplaced Sophie-Charlotte-Platz
+  error label_unplaced Rüdesheimer Platz
   error label_unplaced Spichernstraße
   error label_unplaced Spittelmarkt
   error label_unplaced Stadtmitte
-  error label_unplaced Strausberger Platz
-  error label_unplaced Südstern
-  error label_unplaced Turmstraße
   error label_unplaced Uhlandstraße
   error label_unplaced Unter den Linden
-  error label_unplaced Viktoria-Luise-Platz
-  error label_unplaced Voltastraße
-  error label_unplaced Weberwiese
-  error label_unplaced Wedding
   error label_unplaced Weinmeisterstraße
-  error label_unplaced Wilmersdorfer Straße
-  error label_unplaced Wittenbergplatz
-  error label_unplaced Wutzkyallee
-  error label_unplaced Yorckstraße
-  error label_unplaced Zoologischer Garten
-  warning line_loops_back u2
-  warning line_loops_back u2
-  warning line_loops_back u2
-  warning line_loops_back u3
+  warning line_loops_back u5
+  warning line_loops_back u5
   warning line_loops_back u6
   warning line_loops_back u6
   info line_low_contrast u4
@@ -579,460 +186,282 @@ cp.toml
 helsinki-tram.toml
   warning edge_through_label Aleksanterin teatteri
   warning edge_through_label Aleksanterin teatteri
+  warning edge_through_label Aleksanterin teatteri
   warning edge_through_label Aleksanterinkatu
   warning edge_through_label Alppila
   warning edge_through_label Asemapäällikönkatu
-  warning edge_through_label Asemapäällikönkatu
-  warning edge_through_label Auroran sairaala
-  warning edge_through_label Auroran sairaala
-  warning edge_through_label Auroran sairaala
-  warning edge_through_label Auroran sairaala
-  warning edge_through_label Erottaja
-  warning edge_through_label Erottaja
   warning edge_through_label Esterinportti
   warning edge_through_label Fleminginkatu
-  warning edge_through_label Fredrikinkatu
-  warning edge_through_label Fredrikinkatu
-  warning edge_through_label Fredrikinkatu
-  warning edge_through_label Fredrikinkatu
-  warning edge_through_label Hattulantie
-  warning edge_through_label Hattulantie
-  warning edge_through_label Hattulantie
   warning edge_through_label Hauhon puisto
   warning edge_through_label Helsinginkatu
   warning edge_through_label Helsinginkatu
   warning edge_through_label Hietalahdentori
-  warning edge_through_label Hietalahdentori
   warning edge_through_label Huutokonttori
   warning edge_through_label Iso Roobertinkatu
-  warning edge_through_label Iso Roobertinkatu
-  warning edge_through_label Iso Roobertinkatu
-  warning edge_through_label Iso Roobertinkatu
-  warning edge_through_label Johanneksenkirkko
-  warning edge_through_label Kaisaniemenkatu
-  warning edge_through_label Kaisaniemenkatu
-  warning edge_through_label Kaisaniemenkatu
+  warning edge_through_label Jämsänkatu
+  warning edge_through_label Jämsänkatu
   warning edge_through_label Kaisaniemenpuisto
-  warning edge_through_label Kaisaniemenpuisto
-  warning edge_through_label Kampintori
   warning edge_through_label Kamppi (M)
-  warning edge_through_label Kauppatori
-  warning edge_through_label Kauppatori
-  warning edge_through_label Kaupunginpuutarha
-  warning edge_through_label Kaupunginpuutarha
-  warning edge_through_label Kaupunginpuutarha
+  warning edge_through_label Kansallismuseo
+  warning edge_through_label Karhupuisto
+  warning edge_through_label Karjalankatu
+  warning edge_through_label Karjalankatu
+  warning edge_through_label Karjalankatu
+  warning edge_through_label Kauppiaankatu
   warning edge_through_label Kaupunginpuutarha
   warning edge_through_label Kolmikulma
-  warning edge_through_label Lasipalatsi
-  warning edge_through_label Lasipalatsi
+  warning edge_through_label Kotkankatu
+  warning edge_through_label Kumpulan kampus
   warning edge_through_label Lautatarhankatu
-  warning edge_through_label Linnanmäki (etelä)
-  warning edge_through_label Linnanmäki (etelä)
-  warning edge_through_label Linnanmäki (pohj.)
   warning edge_through_label Linnanmäki (pohj.)
   warning edge_through_label Länsilinkki
-  warning edge_through_label Mikonkatu
-  warning edge_through_label Mikonkatu
+  warning edge_through_label Länsilinkki
+  warning edge_through_label Messukeskus
+  warning edge_through_label Munkkisaari
   warning edge_through_label Mäkelänrinne
   warning edge_through_label Paavalinkirkko
-  warning edge_through_label Paavalinkirkko
   warning edge_through_label Paciuksenkaari
+  warning edge_through_label Pasilan asema
   warning edge_through_label Pasilan konepaja
-  warning edge_through_label Pasilan konepaja
-  warning edge_through_label Perämiehenkatu
   warning edge_through_label Perämiehenkatu
   warning edge_through_label Päärautatieasema
   warning edge_through_label Päärautatieasema
   warning edge_through_label Päärautatieasema
   warning edge_through_label Ruoholahden villat
   warning edge_through_label Sammonkatu
+  warning edge_through_label Senaatintori
+  warning edge_through_label Senaatintori
   warning edge_through_label Simonkatu
   warning edge_through_label Sturenkatu
+  warning edge_through_label Sturenkatu
+  warning edge_through_label Sörnäinen (M)
+  warning edge_through_label Tarkk'ampujankatu
   warning edge_through_label Telakanpuistikko
   warning edge_through_label Telakanpuistikko
   warning edge_through_label Telakkakatu
   warning edge_through_label Telakkakatu
-  warning edge_through_label Telakkakatu
+  warning edge_through_label Töölön halli
+  warning edge_through_label Töölön halli
+  warning edge_through_label Urheilutalo
   warning edge_through_label Vallilan kirjasto
   warning edge_through_label Vallilan kirjasto
-  warning edge_through_label Vallilan varikko
-  warning edge_through_label Viiskulma
-  warning edge_through_label Viiskulma
+  warning edge_through_label Vallilan kirjasto
+  warning edge_through_label Vallilan kirjasto
+  warning edge_through_label Vallilan kirjasto
+  warning edge_through_label Vyökatu
   warning edge_through_label Välimerenkatu
   warning edge_through_label Ylioppilastalo
-  warning edge_through_node 1.8
-  warning edge_through_node 10.4
-  warning edge_through_node 3.10
-  warning edge_through_node 4.14
-  warning edge_through_node 6.8
-  info edge_touches_label Asemapäällikönkatu
-  info edge_touches_label Asemapäällikönkatu
+  info edge_touches_label Alppila
+  info edge_touches_label Auroran sairaala
+  info edge_touches_label Fleminginkatu
+  info edge_touches_label Fleminginkatu
+  info edge_touches_label Fleminginkatu
   info edge_touches_label Hietalahdentori
-  info edge_touches_label Kaisaniemenkatu
-  info edge_touches_label Kaisaniemenpuisto
-  info edge_touches_label Kampintori
-  info edge_touches_label Kauppatori
+  info edge_touches_label Jalavatie
+  info edge_touches_label Johanneksenkirkko
+  info edge_touches_label Kansallismuseo
+  info edge_touches_label Karhupuisto
+  info edge_touches_label Kaupunginpuutarha
+  info edge_touches_label Kaupunginpuutarha
   info edge_touches_label Kaupunginpuutarha
   info edge_touches_label Lasipalatsi
-  info edge_touches_label Linnanmäki (etelä)
-  info edge_touches_label Linnanmäki (etelä)
-  info edge_touches_label Linnanmäki (etelä)
-  info edge_touches_label Mikonkatu
-  info edge_touches_label Ooppera
+  info edge_touches_label Linnanmäki (pohj.)
+  info edge_touches_label Linnanmäki (pohj.)
   info edge_touches_label Pasilan asema
-  info edge_touches_label Perämiehenkatu
-  info edge_touches_label Sturenkatu
-  info edge_touches_label Tarkk'ampujankatu
-  info edge_touches_label Tarkk'ampujankatu
-  info edge_touches_label Telakanpuistikko
-  info edge_touches_label Tove Janssonin puisto
-  info edge_touches_label Töölön halli
+  info edge_touches_label Töölöntulli
   info edge_touches_label Vallilan kirjasto
-  info edge_touches_label Vallilan varikko
+  info edge_touches_label Vallilan kirjasto
   info edge_touches_label Viiskulma
-  info edge_touches_label Vyökatu
-  info edge_touches_label Ylioppilastalo
-  info edge_touches_label Ylioppilastalo
-  warning label_ambiguous Aleksanterin teatteri
-  warning label_ambiguous Aleksanterinkatu
+  info expand_auto expand
   warning label_ambiguous Alppila
-  warning label_ambiguous Asemapäällikönkatu
-  warning label_ambiguous Bunkkerinaukio
-  warning label_ambiguous Erottaja
+  warning label_ambiguous Arabiankatu
+  warning label_ambiguous Auroran sairaala
   warning label_ambiguous Esterinportti
-  warning label_ambiguous Fredrikinkatu
-  warning label_ambiguous Hallituskatu
-  warning label_ambiguous Hanken
-  warning label_ambiguous Helsinginkatu
-  warning label_ambiguous Hietalahdentori
-  warning label_ambiguous Iso Roobertinkatu
+  warning label_ambiguous Fleminginkatu
+  warning label_ambiguous Hauhon puisto
   warning label_ambiguous Itämerenkatu
-  warning label_ambiguous Johanneksenkirkko
-  warning label_ambiguous Kaisaniemenkatu
-  warning label_ambiguous Kampintori
-  warning label_ambiguous Kansallisarkisto
-  warning label_ambiguous Kapteeninkatu
-  warning label_ambiguous Kauppatori
-  warning label_ambiguous Kauppiaankatu
+  warning label_ambiguous Jalavatie
+  warning label_ambiguous Jämsänkatu
+  warning label_ambiguous Kaarlenkatu
+  warning label_ambiguous Kanariankatu
+  warning label_ambiguous Karhupuisto
+  warning label_ambiguous Karjalankatu
   warning label_ambiguous Kaupunginpuutarha
-  warning label_ambiguous Kolmikulma
-  warning label_ambiguous Lasipalatsi
-  warning label_ambiguous Länsilinkki
-  warning label_ambiguous Meilahden sairaala
-  warning label_ambiguous Mikonkatu
+  warning label_ambiguous Kotkankatu
+  warning label_ambiguous Kuusitie
+  warning label_ambiguous Lautatarhankatu
+  warning label_ambiguous Linnanmäki (pohj.)
+  warning label_ambiguous Messukeskus
   warning label_ambiguous Mäkelänrinne
-  warning label_ambiguous Olympiaterminaali
   warning label_ambiguous Paavalinkirkko
   warning label_ambiguous Pasilan asema
-  warning label_ambiguous Pasilan konepaja
-  warning label_ambiguous Perämiehenkatu
   warning label_ambiguous Päärautatieasema
-  warning label_ambiguous Ruoholahden villat
-  warning label_ambiguous Ruoholahti (M)
   warning label_ambiguous Senaatintori
-  warning label_ambiguous Simonkatu
   warning label_ambiguous Sturenkatu
-  warning label_ambiguous Tarkk'ampujankatu
-  warning label_ambiguous Telakanpuistikko
-  warning label_ambiguous Telakkakatu
   warning label_ambiguous Tove Janssonin puisto
-  warning label_ambiguous Ulkoministeriö
-  warning label_ambiguous Urheilutalo
-  warning label_ambiguous Viiskulma
-  warning label_ambiguous Vyökatu
-  warning label_ambiguous Välimerenkatu
-  warning label_ambiguous Ylioppilastalo
-  warning label_gap Aleksanterinkatu
-  warning label_gap Asemapäällikönkatu
-  warning label_gap Crusellinsilta
-  warning label_gap Eiran sairaala
+  warning label_ambiguous Vallilan kirjasto
+  warning label_ambiguous Vallilan varikko
   warning label_gap Eläintarha
-  warning label_gap Erottaja
   warning label_gap Fleminginkatu
-  warning label_gap Fredrikinkatu
-  warning label_gap Fredrikinkatu
+  warning label_gap Haapaniemi
+  warning label_gap Hakaniemi
+  warning label_gap Haukilahdenkatu
   warning label_gap Helsinginkatu
-  warning label_gap Huutokonttori
-  warning label_gap Huutokonttori
-  warning label_gap Iso Roobertinkatu
-  warning label_gap Itämerenkatu
-  warning label_gap Kallion virastotalo
-  warning label_gap Kamppi (M)
-  warning label_gap Kansallismuseo
-  warning label_gap Kansallismuseo
-  warning label_gap Kauppatori
+  warning label_gap Hesperian puisto
+  warning label_gap Jalavatie
+  warning label_gap Karjalankatu
   warning label_gap Kaupunginpuutarha
-  warning label_gap Kaupunginpuutarha
+  warning label_gap Kumpulan kampus
   warning label_gap Kuusitie
-  warning label_gap Lasipalatsi
-  warning label_gap Munkkiniemen puistotie
-  warning label_gap Neitsytpolku
-  warning label_gap Neitsytpolku
-  warning label_gap Nylanderinpuisto
-  warning label_gap Olympiaterminaali
-  warning label_gap Palkkatilanportti
+  warning label_gap Lautatarhankatu
+  warning label_gap Linnanmäki (etelä)
+  warning label_gap Ooppera
   warning label_gap Palkkatilanportti
   warning label_gap Pasilan asema
+  warning label_gap Perämiehenkatu
   warning label_gap Ritarihuone
-  warning label_gap Ritarihuone
-  warning label_gap Senaatintori
-  warning label_gap Senaatintori
-  warning label_gap Telakanpuistikko
-  warning label_gap Telakkakatu
-  warning label_gap Urheilutalo
-  warning label_gap Viiskulma
-  warning label_gap Ylioppilastalo
-  warning label_over_node Aleksanterin teatteri
-  warning label_over_node Asemapäällikönkatu
-  warning label_over_node Erottaja
+  warning label_gap Sörnäinen (M)
+  warning label_gap Uutiskatu
+  warning label_gap Vallilan varikko
   warning label_over_node Esterinportti
-  warning label_over_node Fredrikinkatu
-  warning label_over_node Hietalahdentori
-  warning label_over_node Iso Roobertinkatu
-  warning label_over_node Iso Roobertinkatu
-  warning label_over_node Johanneksenkirkko
-  warning label_over_node Kaisaniemenkatu
-  warning label_over_node Kaisaniemenkatu
-  warning label_over_node Kampintori
-  warning label_over_node Kauppatori
+  warning label_over_node Fleminginkatu
+  warning label_over_node Fleminginkatu
+  warning label_over_node Helsinginkatu
+  warning label_over_node Helsinginkatu
+  warning label_over_node Jämsänkatu
+  warning label_over_node Jämsänkatu
   warning label_over_node Kaupunginpuutarha
-  warning label_over_node Lasipalatsi
-  warning label_over_node Mikonkatu
+  warning label_over_node Kaupunginpuutarha
+  warning label_over_node Linnanmäki (pohj.)
+  warning label_over_node Mäkelänrinne
   warning label_over_node Mäkelänrinne
   warning label_over_node Paavalinkirkko
   warning label_over_node Pasilan asema
-  warning label_over_node Pasilan konepaja
-  warning label_over_node Perämiehenkatu
-  warning label_over_node Senaatintori
-  warning label_over_node Telakanpuistikko
-  warning label_over_node Telakkakatu
-  warning label_over_node Tove Janssonin puisto
-  warning label_over_node Urheilutalo
-  warning label_over_node Viiskulma
-  warning label_over_node Viiskulma
-  warning label_over_node Vyökatu
-  warning label_over_node Ylioppilastalo
-  warning label_over_node Ylioppilastalo
-  error label_overlap Asemapäällikönkatu
+  warning label_over_node Pasilan asema
+  warning label_over_node Sturenkatu
+  warning label_over_node Vallilan kirjasto
+  error label_overlap Auroran sairaala
   error label_overlap Esterinportti
-  error label_overlap Eteläranta
-  error label_overlap Fredrikinkatu
-  error label_overlap Iso Roobertinkatu
-  error label_overlap Kaisaniemenkatu
-  error label_overlap Kamppi (M)
-  error label_overlap Karjalankatu
-  error label_overlap Kauppatori
+  error label_overlap Kaupunginpuutarha
   error label_overlap Kotkankatu
   error label_overlap Linnanmäki (etelä)
-  error label_overlap Linnanmäki (pohj.)
-  error label_overlap Mikonkatu
+  error label_overlap Linnanmäki (etelä)
   error label_overlap Mäkelänrinne
-  error label_overlap Pasilan konepaja
-  error label_overlap Ritarihuone
-  error label_overlap Senaatintori
-  error label_overlap Senaatintori
-  error label_overlap Simonkatu
-  error label_unplaced Aleksanterin teatteri
+  error label_overlap Paavalinkirkko
+  error label_overlap Palkkatilanportti
+  error label_overlap Sturenkatu
+  error label_overlap Vallilan kirjasto
+  error label_overlap Velodromi
   error label_unplaced Aleksanterinkatu
   error label_unplaced Alppila
+  error label_unplaced Arabiankatu
   error label_unplaced Asemapäällikönkatu
-  error label_unplaced Bunkkerinaukio
-  error label_unplaced Eiran sairaala
-  error label_unplaced Erottaja
+  error label_unplaced Auroran sairaala
   error label_unplaced Esterinportti
-  error label_unplaced Fredrikinkatu
-  error label_unplaced Hallituskatu
-  error label_unplaced Hanken
-  error label_unplaced Hattulantie
+  error label_unplaced Fleminginkatu
+  error label_unplaced Hauhon puisto
   error label_unplaced Helsinginkatu
-  error label_unplaced Hietalahdentori
-  error label_unplaced Iso Roobertinkatu
   error label_unplaced Itämerenkatu
-  error label_unplaced Johanneksenkirkko
+  error label_unplaced Jalavatie
   error label_unplaced Jämsänkatu
-  error label_unplaced Kaisaniemenkatu
-  error label_unplaced Kampintori
-  error label_unplaced Kansallisarkisto
-  error label_unplaced Kapteeninkatu
+  error label_unplaced Kaarlenkatu
+  error label_unplaced Kanariankatu
+  error label_unplaced Karhupuisto
   error label_unplaced Karjalankatu
-  error label_unplaced Kauppatori
-  error label_unplaced Kauppiaankatu
   error label_unplaced Kaupunginpuutarha
-  error label_unplaced Kolmikulma
-  error label_unplaced Lasipalatsi
+  error label_unplaced Kotkankatu
+  error label_unplaced Kuusitie
+  error label_unplaced Lautatarhankatu
+  error label_unplaced Linnanmäki (etelä)
   error label_unplaced Linnanmäki (pohj.)
-  error label_unplaced Länsilinkki
-  error label_unplaced Meilahden sairaala
-  error label_unplaced Mikonkatu
+  error label_unplaced Messukeskus
   error label_unplaced Mäkelänrinne
-  error label_unplaced Olympiaterminaali
   error label_unplaced Paavalinkirkko
+  error label_unplaced Palkkatilanportti
   error label_unplaced Pasilan asema
-  error label_unplaced Pasilan konepaja
-  error label_unplaced Perämiehenkatu
   error label_unplaced Päärautatieasema
-  error label_unplaced Ruoholahden villat
-  error label_unplaced Ruoholahti (M)
   error label_unplaced Senaatintori
-  error label_unplaced Simonkatu
   error label_unplaced Sturenkatu
-  error label_unplaced Tarkk'ampujankatu
-  error label_unplaced Telakanpuistikko
-  error label_unplaced Telakkakatu
   error label_unplaced Tove Janssonin puisto
-  error label_unplaced Ulkoministeriö
-  error label_unplaced Urheilutalo
-  error label_unplaced Viiskulma
-  error label_unplaced Vyökatu
-  error label_unplaced Välimerenkatu
-  error label_unplaced Ylioppilastalo
-  warning line_loops_back 1
-  warning line_loops_back 2
-  warning line_loops_back 4
-  warning line_loops_back 7
+  error label_unplaced Töölöntulli
+  error label_unplaced Vallilan kirjasto
+  error label_unplaced Vallilan varikko
+  warning line_loops_back 9
+  warning line_loops_back 9
   warning node_overlap pasilan-asema
-  warning node_overlap senaatintori
   warning node_overlap sornainen-m
 interurban.toml
 lindau-bus.toml
   warning edge_through_label Aeschach
-  warning edge_through_label Anheggerstraße (ZUP)
-  warning edge_through_label Anheggerstraße (ZUP)
-  warning edge_through_label Anheggerstraße (ZUP)
-  warning edge_through_label Bahlsen
-  warning edge_through_label Blauwiese
-  warning edge_through_label Blauwiese
+  warning edge_through_label Aeschach
   warning edge_through_label Bodenseegymnasium
-  warning edge_through_label Buttlerhügel
   warning edge_through_label Christuskirche
-  warning edge_through_label Giebelbach
+  warning edge_through_label Heidenmauer
   warning edge_through_label Holbeinstraße
-  warning edge_through_label Hoyren Gh Sonne
-  warning edge_through_label Josefskirche
-  warning edge_through_label Kamelbuckel
-  warning edge_through_label Kamelbuckel
   warning edge_through_label Krankenhaus
-  warning edge_through_label Köchlin
-  warning edge_through_label Lärche
-  warning edge_through_label Lärche
-  warning edge_through_label Rotmoosstraße
-  warning edge_through_label Schloß Moos
-  warning edge_through_label Schule Reutin
-  warning edge_through_label Schule Reutin
-  warning edge_through_label Spielbank
-  warning edge_through_label V.-Heider-Gymnasium
-  warning edge_through_label V.-Heider-Gymnasium
+  warning edge_through_label Lugeckstraße
+  warning edge_through_label Musikschule
+  warning edge_through_label Schachener Hof
+  warning edge_through_label Schachener Hof
+  warning edge_through_label Stadtwerke
+  warning edge_through_label Strandbad/B12
   warning edge_through_label Von-Behring-Straße
   warning edge_through_label Wiedemannstraße
-  warning edge_through_label Wiedemannstraße
-  warning edge_through_label Wiedemannstraße
-  warning edge_through_label Wiedemannstraße
-  warning edge_through_node 3.10
-  warning edge_through_node 4.9
-  info edge_touches_label Aeschach Friedhof
-  info edge_touches_label Bahlsen
-  info edge_touches_label Köchlin
-  info edge_touches_label Nobelstraße
-  info edge_touches_label Toskana
-  info edge_touches_label Toskana
-  warning label_ambiguous Aeschach
-  warning label_ambiguous Aeschach Friedhof
-  warning label_ambiguous Am Torggel
+  info edge_touches_label Am Torggel
+  info edge_touches_label Schachener Hof
+  info edge_touches_label Schachener Hof
+  info edge_touches_label Strandbad/B12
+  info expand_auto expand
   warning label_ambiguous Anheggerstraße (ZUP)
   warning label_ambiguous Bayerstraße
-  warning label_ambiguous Blauwiese
   warning label_ambiguous Bodenseegymnasium
-  warning label_ambiguous Buttlerhügel
-  warning label_ambiguous Christuskirche
   warning label_ambiguous Degelstein
   warning label_ambiguous Giebelbach
+  warning label_ambiguous Heidenmauer
   warning label_ambiguous Inselhalle
-  warning label_ambiguous Josefskirche
   warning label_ambiguous Kamelbuckel
-  warning label_ambiguous Krankenhaus
-  warning label_ambiguous Köchlin
-  warning label_ambiguous Lugeckstraße
-  warning label_ambiguous Lärche
-  warning label_ambiguous Rotmoosstraße
-  warning label_ambiguous Schachener Hof
-  warning label_ambiguous Schule Reutin
-  warning label_ambiguous Spielbank
-  warning label_ambiguous Stadtwerke
-  warning label_ambiguous V.-Heider-Gymnasium
+  warning label_ambiguous Oberhochsteg
+  warning label_ambiguous Strandbad/B12
   warning label_ambiguous Von-Behring-Straße
-  warning label_ambiguous Wackerstraße
   warning label_ambiguous Wiedemannstraße
-  warning label_gap Am Torggel
-  warning label_gap Anheggerstraße (ZUP)
-  warning label_gap Anheggerstraße (ZUP)
-  warning label_gap Anheggerstraße (ZUP)
+  error label_clipped Kopernikusplatz/Zech
+  error label_clipped Oberhochsteg
+  error label_clipped Versöhnerkirche
   warning label_gap Bayerstraße
-  warning label_gap Buttlerhügel
+  warning label_gap Gewerbegebiet
   warning label_gap Holbeinstraße
-  warning label_gap Holbeinstraße
-  warning label_gap Krankenhaus
-  warning label_gap Köchlin
-  warning label_gap Langenweg
-  warning label_gap Lugeckstraße
   warning label_gap Lugeckstraße
   warning label_gap Oberhochsteg
-  warning label_gap Schule Reutin
-  warning label_gap Schule Reutin
-  warning label_gap Stadtwerke
-  warning label_gap V.-Heider-Gymnasium
-  warning label_gap Westliche Insel
-  warning label_over_node Anheggerstraße (ZUP)
-  warning label_over_node Anheggerstraße (ZUP)
-  warning label_over_node Blauwiese
-  warning label_over_node Buttlerhügel
-  warning label_over_node Köchlin
-  warning label_over_node Lärche
-  warning label_over_node Rotmoosstraße
-  warning label_over_node Schule Reutin
-  warning label_over_node Spielbank
-  warning label_over_node V.-Heider-Gymnasium
+  warning label_over_node Heidenmauer
+  warning label_over_node Schachener Hof
+  warning label_over_node Schachener Hof
   warning label_over_node Von-Behring-Straße
-  warning label_over_node Wiedemannstraße
-  error label_overlap Anheggerstraße (ZUP)
-  error label_overlap Blauwiese
-  error label_overlap Bodenseegymnasium
-  error label_overlap Buttlerhügel
-  error label_overlap Rennerle
-  error label_overlap Schule Reutin
-  error label_overlap Spielbank
-  error label_unplaced Aeschach
-  error label_unplaced Aeschach Friedhof
-  error label_unplaced Am Torggel
+  error label_overlap Christuskirche
+  error label_overlap Rickenbach
   error label_unplaced Anheggerstraße (ZUP)
   error label_unplaced Bayerstraße
-  error label_unplaced Blauwiese
   error label_unplaced Bodenseegymnasium
-  error label_unplaced Buttlerhügel
   error label_unplaced Christuskirche
   error label_unplaced Degelstein
   error label_unplaced Giebelbach
+  error label_unplaced Heidenmauer
   error label_unplaced Inselhalle
-  error label_unplaced Johannes d. Täufer
-  error label_unplaced Josefskirche
   error label_unplaced Kamelbuckel
-  error label_unplaced Krankenhaus
-  error label_unplaced Köchlin
+  error label_unplaced Kopernikusplatz/Zech
   error label_unplaced Lugeckstraße
-  error label_unplaced Lärche
-  error label_unplaced Nobelstraße
-  error label_unplaced Rotmoosstraße
+  error label_unplaced Oberhochsteg
   error label_unplaced Schachener Hof
-  error label_unplaced Schule Reutin
-  error label_unplaced Spielbank
   error label_unplaced Stadtwerke
   error label_unplaced Strandbad/B12
-  error label_unplaced V.-Heider-Gymnasium
+  error label_unplaced Versöhnerkirche
   error label_unplaced Von-Behring-Straße
-  error label_unplaced Wackerstraße
   error label_unplaced Wiedemannstraße
-  warning line_loops_back 3
+  warning line_loops_back 2
   warning line_loops_back 5
+  info line_low_contrast 3
+  info line_low_contrast 5
   warning position_untangled 2
+  warning position_untangled 4
 lisbon-metro.toml
   info label_offset_moved Alameda
 lisbon-suburban-ferries.toml
@@ -1051,70 +480,56 @@ lisbon-suburban.toml
 mts.toml
   info line_low_contrast mts2
   info line_low_contrast mts3
+  warning ring_self_touch tejo
 norway-rail.toml
-  warning edge_through_label Lysaker
+  warning edge_through_label Fauske / Fuossko
+  warning edge_through_label Fauske / Fuossko
+  warning edge_through_label Ilseng
+  warning edge_through_label Marnardal
   warning edge_through_label Rognan
-  warning edge_through_label Storekvina
-  warning edge_through_label Valnesfjord
-  warning edge_through_node f7.26
-  info edge_touches_label Bø
-  info edge_touches_label Ålen
-  info edge_touches_label Ålen
+  warning edge_through_label Sandvika
+  warning edge_through_label Snartemo
+  info expand_auto expand
   warning label_ambiguous Asker
-  warning label_ambiguous Dombås
   warning label_ambiguous Evenstad
-  warning label_ambiguous Hunderfossen
+  warning label_ambiguous Fauske / Fuossko
+  warning label_ambiguous Gyland
+  warning label_ambiguous Jørstad
   warning label_ambiguous Levanger
-  warning label_ambiguous Mørkved
-  warning label_ambiguous Ringebu
+  warning label_ambiguous Lysaker
+  warning label_ambiguous Marnardal
   warning label_ambiguous Rognan
   warning label_ambiguous Singsås
   warning label_ambiguous Skonseng
-  warning label_ambiguous Snartemo
-  warning label_ambiguous Valnesfjord
+  warning label_ambiguous Storekvina
+  warning label_ambiguous Tverlandet
   error label_clipped Fauske / Fuossko
-  error label_clipped Marnardal
-  error label_clipped Nodeland
-  warning label_gap Bryne
-  warning label_gap Dovre
-  warning label_gap Evenstad
-  warning label_gap Gyland
-  warning label_gap Hønefoss
   warning label_gap Lillehammer
   warning label_gap Lønsdal / Luonosvágge (Lønsdalen)
   warning label_gap Marnardal
-  warning label_gap Sandvika
+  warning label_gap Oteråga
   warning label_gap Skonseng
-  warning label_over_node Valnesfjord
-  error label_overlap Brumunddal
-  error label_overlap Ilseng
-  error label_overlap Opphus
-  error label_overlap Ringebu
+  warning label_over_node Asker
+  warning label_over_node Fauske / Fuossko
+  warning label_over_node Tverlandet
+  error label_overlap Røkland / Rævkka
   error label_unplaced Asker
-  error label_unplaced Brumunddal
-  error label_unplaced Dombås
   error label_unplaced Evenstad
   error label_unplaced Fauske / Fuossko
-  error label_unplaced Hallingskeid
-  error label_unplaced Hunderfossen
-  error label_unplaced Lesjaverk
+  error label_unplaced Gyland
+  error label_unplaced Jørstad
   error label_unplaced Levanger
+  error label_unplaced Lysaker
   error label_unplaced Marnardal
   error label_unplaced Mørkved
-  error label_unplaced Nodeland
-  error label_unplaced Ringebu
   error label_unplaced Rognan
   error label_unplaced Singsås
   error label_unplaced Skonseng
-  error label_unplaced Snartemo
-  error label_unplaced Valnesfjord
-  warning line_loops_back 25
+  error label_unplaced Storekvina
+  error label_unplaced Tverlandet
+  warning line_loops_back f4
   warning line_loops_back f4
   warning line_loops_back f5
-  warning line_loops_back f5
-  warning line_loops_back f6
-  warning line_loops_back f7
-  warning line_loops_back f7
   warning line_loops_back f7
 porto.toml
   info edge_touches_label Verdes
@@ -1129,21 +544,25 @@ prague-metro.toml
   error label_unplaced Českomoravská
   info line_low_contrast b
 toronto-streetcar.toml
-  warning edge_through_label Dundas & Broadview
+  warning edge_through_label College & Spadina
+  warning edge_through_label Dundas
+  warning edge_through_label Dundas & Spadina
   warning edge_through_label Gerrard & Broadview
-  warning edge_through_label Gerrard & Coxwell
-  warning edge_through_label Queen & Kingston Rd
+  warning edge_through_label King
+  warning edge_through_label King & Bathurst
+  warning edge_through_label King & Spadina
+  warning edge_through_label King & Spadina
+  warning edge_through_label King & Spadina
+  warning edge_through_label Queen & Spadina
   warning edge_through_label Queen & Spadina
   warning edge_through_label Roncesvalles & Howard Park
   info edge_touches_label Gerrard & Broadview
-  info edge_touches_label King & Dufferin
-  info edge_touches_label Queen & Bathurst
-  info edge_touches_label Queen & Kingston Rd
-  info edge_touches_label Roncesvalles & Howard Park
+  info edge_touches_label Queen & Broadview
   info expand_grown expand
-  warning label_ambiguous Queen & Kingston Rd
-  warning label_gap Queen & Kingston Rd
-  error label_overlap Queen & Broadview
-  error label_unplaced King & Parliament
-  error label_unplaced Queen & Kingston Rd
-  info water_over_label Harbourfront Centre
+  error label_clipped Roncesvalles & Howard Park
+  warning label_gap Fleet & Bathurst
+  error label_unplaced Roncesvalles & Howard Park
+  info water_over_label Dufferin Gate
+  info water_over_label King & Dufferin
+  info water_over_label Queen & Kingston Rd
+  info water_over_label Queens Quay & Spadina

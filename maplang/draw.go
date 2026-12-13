@@ -18,6 +18,13 @@ type Options struct {
 	Measurer text.Measurer // nil: text.Default
 	Solve    label.Options
 	Check    check.Options
+	// Target is the frame the map is drawn for, as a host page gives
+	// it; it overrides the map's own [map] size. Zero: the map's size,
+	// or else its canvas as written (docs/MAPS.md, "Size").
+	Target scene.Target
+	// Knobs set style properties (scene.Properties) on the map's scene,
+	// over its own.
+	Knobs map[string]float64
 }
 
 // Drawing is a map read, laid out, labelled and checked.
@@ -51,7 +58,13 @@ var GrowFactors = []float64{1, 1.25, 1.5, 1.8}
 // include expand_grown, a note with the factor used, and the drawing's
 // Map and Scene are a copy of m, laid out (m itself is not).
 func DrawMap(m *Map, opt Options) (*Drawing, error) {
+	setKnobs(m.Scene, opt.Knobs)
 	e := m.Layout.Expand
+	if e == nil && m.Layout.Schematic && !m.NoExpand && m.Scene.KnobOn(scene.KnobExpandAuto) {
+		if c, r, ok := autoCentre(m); ok {
+			return drawAuto(m, opt, c, r)
+		}
+	}
 	if e == nil || e.Fixed || len(GrowFactors) < 2 {
 		return drawOnce(m, opt)
 	}
@@ -72,7 +85,7 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 		if err != nil {
 			return nil, err
 		}
-		if sc := score(d.Problems); sc < bestScore-1e-9 {
+		if sc := score(d.Problems) + float64(len(d.Solve.Dropped)); sc < bestScore-1e-9 {
 			best, bestG, bestScore = d, g, sc
 		}
 		if bestScore == 0 {
@@ -85,6 +98,127 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 		best.Problems = append(best.Problems, check.Problem{Severity: check.Info, Code: check.CodeExpandGrown, Subject: "expand",
 			Message: fmt.Sprintf("the centre is enlarged %s times, not %s: that leaves fewer problems (expand.grow = false keeps %s)",
 				strconv.FormatFloat(given*bestG, 'f', -1, 64), strconv.FormatFloat(given, 'f', -1, 64), strconv.FormatFloat(given, 'f', -1, 64))})
+		sortProblems(best.Problems)
+	}
+	return best, nil
+}
+
+// setKnobs sets style properties on s.
+func setKnobs(s *scene.Scene, k map[string]float64) {
+	if len(k) == 0 {
+		return
+	}
+	if s.Knobs == nil {
+		s.Knobs = map[string]float64{}
+	}
+	for n, v := range k {
+		s.Knobs[n] = v
+	}
+}
+
+// AutoFactors are the enlargements tried for a crowded centre the map
+// does not enlarge itself (autoCentre); the drawing with the fewest
+// problems wins (as for GrowFactors, a name left out counting as a
+// warning), the plain map on a tie, then the smaller factor.
+var AutoFactors = []float64{1.6, 2.2, 3}
+
+// Auto centre: a schematic map without expand whose stations crowd
+// round one place is drawn with that place enlarged as well, when that
+// leaves fewer problems. The place is the station with the most others
+// within expand.auto-radius of the stations' extent, when they are at
+// least expand.auto-share of all and lie at least expand.auto-density
+// times as close as the map's average (style properties, see
+// scene.Properties).
+
+// autoCentre finds a crowded centre: its position and the radius in
+// kilometres; ok is false for a map whose stations are spread evenly.
+func autoCentre(m *Map) (scene.GeoPos, float64, bool) {
+	var geo []scene.GeoPos
+	for _, n := range m.Scene.Nodes {
+		if n.Geo != nil && !n.Pinned {
+			geo = append(geo, *n.Geo)
+		}
+	}
+	if len(geo) < 20 {
+		return scene.GeoPos{}, 0, false
+	}
+	lats := make([]float64, len(geo))
+	for i, g := range geo {
+		lats[i] = g.Lat
+	}
+	cos := math.Cos(median(lats) * math.Pi / 180)
+	km := func(g scene.GeoPos) (float64, float64) {
+		return g.Lon * cos * math.Pi / 180 * 6371, -g.Lat * math.Pi / 180 * 6371
+	}
+	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	xs, ys := make([]float64, len(geo)), make([]float64, len(geo))
+	for i, g := range geo {
+		xs[i], ys[i] = km(g)
+		minX, maxX = math.Min(minX, xs[i]), math.Max(maxX, xs[i])
+		minY, maxY = math.Min(minY, ys[i]), math.Max(maxY, ys[i])
+	}
+	w, h := maxX-minX, maxY-minY
+	r := math.Max(w, h) * m.Scene.Knob(scene.KnobExpandAutoRadius)
+	if r <= 0 || w*h <= 0 {
+		return scene.GeoPos{}, 0, false
+	}
+	best, bestN := -1, 0
+	for i := range geo {
+		k := 0
+		for j := range geo {
+			if math.Hypot(xs[i]-xs[j], ys[i]-ys[j]) <= r {
+				k++
+			}
+		}
+		if k > bestN {
+			best, bestN = i, k
+		}
+	}
+	n := float64(len(geo))
+	if best < 0 || float64(bestN) < m.Scene.Knob(scene.KnobExpandAutoShare)*n {
+		return scene.GeoPos{}, 0, false
+	}
+	local := float64(bestN) / (math.Pi * r * r)
+	if local < m.Scene.Knob(scene.KnobExpandAutoDensity)*n/(w*h) {
+		return scene.GeoPos{}, 0, false
+	}
+	return geo[best], r, true
+}
+
+// drawAuto draws the map plain and with its crowded centre at c
+// enlarged by each of AutoFactors within radius r km, and keeps the
+// drawing with the fewest problems; the note expand_auto says what was
+// chosen.
+func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) {
+	src := Write(m)
+	best, err := drawOnce(m, opt)
+	if err != nil {
+		return nil, err
+	}
+	bestScore, bestF := score(best.Problems)+float64(len(best.Solve.Dropped)), 1.0
+	for _, f := range AutoFactors {
+		if bestScore == 0 {
+			break
+		}
+		try, err := Read(src)
+		if err != nil {
+			return nil, err
+		}
+		at := c
+		try.Layout.Expand = &metro.Expand{At: &at, Factor: f, Radius: r, Fixed: true}
+		d, err := drawOnce(try, opt)
+		if err != nil {
+			return nil, err
+		}
+		if sc := score(d.Problems) + float64(len(d.Solve.Dropped)); sc < bestScore-1e-9 {
+			best, bestScore, bestF = d, sc, f
+		}
+	}
+	if bestF != 1 {
+		best.Map.Layout.Expand = nil // the drawing's copy says what m says
+		best.Problems = append(best.Problems, check.Problem{Severity: check.Info, Code: check.CodeExpandAuto, Subject: "expand",
+			Message: fmt.Sprintf("the stations crowd round [%s, %s]: that centre is enlarged %s times within %s km, which leaves fewer problems (expand in [map] sets it, expand = false keeps the map plain)",
+				strconv.FormatFloat(c.Lon, 'f', 4, 64), strconv.FormatFloat(c.Lat, 'f', 4, 64), strconv.FormatFloat(bestF, 'f', -1, 64), strconv.FormatFloat(r, 'f', 1, 64))})
 		sortProblems(best.Problems)
 	}
 	return best, nil
@@ -105,6 +239,14 @@ func score(ps []check.Problem) float64 {
 }
 
 func drawOnce(m *Map, opt Options) (*Drawing, error) {
+	setKnobs(m.Scene, opt.Knobs)
+	t := opt.Target
+	if t.IsZero() {
+		t = m.Target
+	}
+	if !t.IsZero() && m.Scene.Target.IsZero() {
+		m.fit(t) // once: a map drawn again is fitted already
+	}
 	d := &Drawing{Map: m, Scene: m.Scene}
 	res, err := metro.Layout(m.Scene, m.Layout)
 	if err != nil {
@@ -120,6 +262,8 @@ func drawOnce(m *Map, opt Options) (*Drawing, error) {
 	co.Unplaced = d.Solve.Unplaced
 	co.Moved = d.Solve.Moved
 	co.Displaced = d.Solve.Displaced
+	co.Dropped = d.Solve.Dropped
+	co.Extra = append(co.Extra, validate(m)...)
 	for _, im := range m.Implicit {
 		co.Extra = append(co.Extra, check.Problem{Severity: check.Warning, Code: check.CodeStationUndefined,
 			Subject: im.Name, Message: "line " + im.Line + " names it, but it has no [station] table; it was placed between its neighbours"})

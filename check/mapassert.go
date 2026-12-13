@@ -372,7 +372,9 @@ func (c *checker) legend(a scene.Assertion, laid bool, bad, fail report) {
 	}
 	entries := map[string]bool{}
 	for _, e := range s.LegendEntries() {
-		entries[e.Text] = true
+		for _, id := range e.Lines {
+			entries[id] = true
+		}
 	}
 	if len(a.Args) == 1 {
 		l := s.Line(a.Args[0])
@@ -380,7 +382,7 @@ func (c *checker) legend(a scene.Assertion, laid bool, bad, fail report) {
 			bad("no line %q", a.Args[0])
 			return
 		}
-		if l.Label == "" || !entries[l.Label] {
+		if l.Label == "" || !entries[l.ID] {
 			fail("the legend does not list line %s", l.ID)
 		}
 	} else {

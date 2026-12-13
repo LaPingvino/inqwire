@@ -192,7 +192,7 @@ func PlaceFixed(s *scene.Scene) {
 				if l.Hint.Dir == scene.S {
 					y = b.Max.Y - groupTitlePad - l.Size.Y
 				}
-				l.Box = geom.R(c.X-l.Size.X/2, y, l.Size.X, l.Size.Y)
+				l.Box = titlePlace(s, r, b, y, c.X)
 				l.Dir, l.Placed = scene.C, true
 			}
 		case scene.AreaName:
@@ -209,12 +209,48 @@ func PlaceFixed(s *scene.Scene) {
 	}
 }
 
+// titlePlace is where a group's title goes in the band at y: centred,
+// unless edges run through it there and less of them at the left or
+// the right of the band (an arrow entering a cluster from above runs
+// through a centred title); style property label.title-dodge. Ties
+// keep the earlier place.
+func titlePlace(s *scene.Scene, r scene.LabelRef, b geom.Rect, y, cx float64) geom.Rect {
+	l := r.Label
+	w, h := l.Size.X, l.Size.Y
+	places := []geom.Rect{geom.R(cx-w/2, y, w, h)}
+	if s.KnobOn(scene.KnobTitleDodge) && b.W() >= w+2*BoxPad+1 {
+		places = append(places, geom.R(b.Min.X+BoxPad, y, w, h), geom.R(b.Max.X-BoxPad-w, y, w, h))
+	}
+	fs := FontOf(r.Style).Size
+	best, bestN := places[0], -1
+	for _, p := range places {
+		ll := *l
+		ll.Box = p
+		ink := Ink(&ll, fs)
+		n := 0
+		for _, e := range s.Edges {
+			if path := s.EdgePath(e); len(path) > 1 && LineIn(path, 0, ink) > LineInMin {
+				n++
+			}
+		}
+		if bestN < 0 || n < bestN {
+			best, bestN = p, n
+		}
+		if n == 0 {
+			break
+		}
+	}
+	return best
+}
+
 // Legend metrics, in points.
 const (
-	LegendPad    = 6
-	LegendSwatch = 24
-	LegendGap    = 6
+	LegendPad       = 6
+	LegendSwatch    = 24
+	LegendGap       = 6
+	LegendColumnGap = 10
 )
+
 
 // LegendFont is the font of legend rows: the scene default, a little
 // smaller.
@@ -325,10 +361,28 @@ func legendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
 		}
 	}
 	row := f.Size * text.LineGap * 1.15
+	ew := 0.0
 	for _, e := range entries {
-		w = max(w, m.Measure(e.Text, f).Width+LegendSwatch+LegendGap)
+		ew = max(ew, m.Measure(e.Text, f).Width+LegendSwatch+LegendGap)
 	}
-	h += float64(len(entries)) * row
+	// A long legend on a canvas too small for it goes into columns
+	// (column-major), as the legend.columns-* style properties allow.
+	cols, rows := 1, len(entries)
+	if s.CanvasFixed && float64(len(entries)) >= s.Knob(scene.KnobLegendColumnsMin) {
+		for float64(cols) < s.Knob(scene.KnobLegendColumnsMax) {
+			if float64(rows)*row <= s.Knob(scene.KnobLegendTallShare)*s.Canvas.H() {
+				break
+			}
+			c := cols + 1
+			if float64(c)*ew+float64(c-1)*LegendColumnGap > s.Knob(scene.KnobLegendColumnsShare)*s.Canvas.W() {
+				break
+			}
+			cols, rows = c, (len(entries)+c-1)/c
+		}
+	}
+	s.Legend.Columns, s.Legend.ColumnWidth = cols, ew
+	w = max(w, float64(cols)*ew+float64(cols-1)*LegendColumnGap)
+	h += float64(rows) * row
 	if s.Legend.Heading != "" {
 		w = max(w, m.Measure(s.Legend.Heading, HeadingFont(s)).Width)
 	}

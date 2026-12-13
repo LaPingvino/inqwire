@@ -36,10 +36,22 @@ type Label struct {
 	BadgeTop, BadgeSize float64
 	BadgeWidths         []float64 // each badge's width
 
+	// Importance says which labels give way when not all fit: only a
+	// label below Major may be left out, a Minor one first (see
+	// Importance).
+	Importance Importance
+
 	// Set by placement (the solver, or centring for inside labels).
 	Box    geom.Rect
 	Dir    Compass // side of the anchor the label sits on; C for centred
 	Placed bool
+	// Dropped says the solver left the label out for want of room (it
+	// is not drawn; the check label_dropped lists it). Placed is false.
+	Dropped bool
+	// Leader, when set, is a thin line from the anchor's edge to the
+	// label: the label sits further off than a name normally may, where
+	// there was room (a callout).
+	Leader geom.Polyline
 }
 
 // Badge is a tag under a label: text on a filled pill.

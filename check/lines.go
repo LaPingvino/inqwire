@@ -139,12 +139,14 @@ func (c *checker) lineShapes() {
 // a route.
 const detourRatio = 1.5
 
-// detours reports links drawn far longer than the straight way between
-// their stops.
+// detours reports links of lines drawn far longer than the straight way
+// between their stops. An edge that is no piece of a line (a DOT
+// diagram's arrow) is left alone: a hierarchical layout routes arrows
+// round the ranks between their ends by design.
 func (c *checker) detours() {
 	for _, e := range c.s.Edges {
 		l := c.s.Line(e.Line)
-		if l != nil && l.Mode == "ferry" {
+		if l == nil || l.Mode == "ferry" {
 			continue
 		}
 		a, b := c.s.Node(e.From), c.s.Node(e.To)

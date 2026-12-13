@@ -124,6 +124,9 @@ type LegendEntry struct {
 	Text  string
 	Style Style
 	Kind  string // "line" (drawn as a stroke) or "box" (a filled swatch)
+	// Lines are the IDs of the lines the entry stands for: one, or
+	// several drawn alike (see LegendEntries); none for a style's entry.
+	Lines []string
 }
 
 // LegendEntries lists what the legend shows: every line with a Label,
@@ -133,8 +136,14 @@ type LegendEntry struct {
 // one share one entry from their style ("CP lines"); the entry is drawn
 // like the first of them when the style sets no stroke of its own. A
 // style used through a listed line is not repeated.
+//
+// Lines drawn exactly alike (stroke, width, dash) share one entry, since
+// a legend of eleven identical swatches tells the reader nothing: their
+// names are joined, a common first word said once ("Tram 1, 2, 3"; see
+// JoinNames).
 func (s *Scene) LegendEntries() []LegendEntry {
 	var out []LegendEntry
+	var joined [][]string // per entry of out: the line names it joins
 	viaLine := map[string]bool{}
 	for _, l := range s.Lines {
 		if l.Label == "" || l.Unlisted || l.Context == "badge" {
@@ -147,10 +156,19 @@ func (s *Scene) LegendEntries() []LegendEntry {
 		if es := s.LineEdges(l.ID); len(es) > 0 {
 			st = s.EdgeStyle(es[0])
 		}
-		e := LegendEntry{Text: l.Label, Style: st, Kind: "line"}
-		if !hasEntry(out, e) {
-			out = append(out, e)
+		e := LegendEntry{Text: l.Label, Style: st, Kind: "line", Lines: []string{l.ID}}
+		if k := alike(out, e); k >= 0 {
+			if !hasEntry(out[k:k+1], e) {
+				joined[k] = append(joined[k], l.Label)
+			}
+			out[k].Lines = append(out[k].Lines, l.ID)
+			continue
 		}
+		out = append(out, e)
+		joined = append(joined, []string{l.Label})
+	}
+	for k := range joined {
+		out[k].Text = JoinNames(joined[k])
 	}
 	used := map[string]string{} // class -> kind
 	mark := func(class, kind string) {
@@ -214,6 +232,52 @@ func (s *Scene) LegendEntries() []LegendEntry {
 		}
 	}
 	return out
+}
+
+// alike is the index of the line entry drawn exactly like e, -1 for
+// none.
+func alike(es []LegendEntry, e LegendEntry) int {
+	for k, o := range es {
+		if o.Kind == e.Kind && o.Style.Stroke == e.Style.Stroke && o.Style.StrokeWidth == e.Style.StrokeWidth &&
+			fmt.Sprint(o.Style.Dash) == fmt.Sprint(e.Style.Dash) && o.Style.Casing == e.Style.Casing {
+			return k
+		}
+	}
+	return -1
+}
+
+// JoinNames joins the names of lines drawn alike into one legend text:
+// a first word they all share is said once ("Tram 1", "Tram 2" give
+// "Tram 1, 2"), otherwise the names are listed ("Red, Blue"). One name
+// is itself.
+func JoinNames(names []string) string {
+	if len(names) == 1 {
+		return names[0]
+	}
+	first := func(n string) (string, string) {
+		if i := strings.IndexByte(n, ' '); i > 0 {
+			return n[:i], n[i+1:]
+		}
+		return "", n
+	}
+	w, _ := first(names[0])
+	same := w != ""
+	for _, n := range names[1:] {
+		if x, _ := first(n); x != w {
+			same = false
+		}
+	}
+	parts := make([]string, len(names))
+	for i, n := range names {
+		parts[i] = n
+		if same {
+			_, parts[i] = first(n)
+		}
+	}
+	if same {
+		return w + " " + strings.Join(parts, ", ")
+	}
+	return strings.Join(parts, ", ")
 }
 
 // hasEntry reports whether an entry with the same text and the same

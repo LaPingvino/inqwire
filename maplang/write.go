@@ -242,6 +242,20 @@ func (w *writer) mapTable() {
 	if s.Canvas.W() != DefaultWidth || s.Canvas.H() != DefaultHeight {
 		w.p("width = %s\nheight = %s\n", num(s.Canvas.W()), num(s.Canvas.H()))
 	}
+	if t := w.m.Target; !t.IsZero() {
+		switch {
+		case t.Width == 0:
+			w.p("size = %s\n", quote(string(t.Class)))
+		case t.Class == "":
+			w.p("size = [%s, %s]\n", num(t.Width), num(t.Height))
+		default:
+			parts := []string{"class = " + quote(string(t.Class)), "width = " + num(t.Width)}
+			if t.Height > 0 {
+				parts = append(parts, "height = "+num(t.Height))
+			}
+			w.p("size = { %s }\n", strings.Join(parts, ", "))
+		}
+	}
 	if lo.Margin != 0 {
 		w.p("margin = %s\n", num(lo.Margin))
 	}
@@ -256,6 +270,9 @@ func (w *writer) mapTable() {
 	}
 	if lo.Simplify != 0 {
 		w.p("simplify = %s\n", num(lo.Simplify))
+	}
+	if w.m.NoExpand {
+		w.p("expand = false\n")
 	}
 	if e := lo.Expand; e != nil {
 		var parts []string
@@ -452,6 +469,9 @@ func (w *writer) station(n *scene.Node) {
 	if len(n.Modes) > 0 {
 		w.p("modes = %s\n", strList(n.Modes))
 	}
+	if imp := n.Extra["map:importance"]; imp != "" {
+		w.p("importance = %s\n", quote(imp))
+	}
 	if c := userClass(n.Class, "station", "interchange", "terminus"); c != "" {
 		w.p("class = %s\n", quote(c))
 	}
@@ -517,6 +537,9 @@ func (w *writer) hub(g *scene.Group) {
 	}
 	if g.Orient != "" {
 		w.p("capsule = %s\n", quote(g.Orient))
+	}
+	if imp := g.Extra["map:importance"]; imp != "" {
+		w.p("importance = %s\n", quote(imp))
 	}
 	w.p("stations = %s\n", strList(g.Members))
 	if c := userClass(g.Class, "hub"); c != "" {

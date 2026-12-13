@@ -35,6 +35,12 @@ type Map struct {
 	// Columns is how many boxes without pos go side by side (map key
 	// columns; default 2).
 	Columns int
+	// Target is the size the map is drawn for ([map] size); zero for
+	// the canvas as written. Options.Target overrides it.
+	Target scene.Target
+	// NoExpand ([map] expand = false) keeps a crowded centre as it is
+	// (see AutoFactors).
+	NoExpand bool
 }
 
 // Box is how a [box] table places its box: at Pos (top-left, points)
@@ -234,7 +240,11 @@ func geoOf(where string, v any) (*scene.GeoPos, error) {
 		return nil, err
 	}
 	if p[0] < -180 || p[0] > 180 || p[1] < -90 || p[1] > 90 {
-		return nil, &Error{where, "wants [longitude, latitude] in degrees"}
+		if p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180 {
+			return nil, &Error{where, fmt.Sprintf("[%s, %s] is not on the globe, but [%s, %s] is: positions are [longitude, latitude], latitude second",
+				num(p[0]), num(p[1]), num(p[1]), num(p[0]))}
+		}
+		return nil, &Error{where, "wants [longitude, latitude] in degrees (longitude −180…180, latitude −90…90)"}
 	}
 	return &scene.GeoPos{Lon: p[0], Lat: p[1]}, nil
 }
@@ -486,8 +496,63 @@ func (r *reader) read(raw map[string]any) error {
 		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
 	}
 	r.markInterchanges()
+	r.rank()
 	r.badges()
 	return r.resolveExpand()
+}
+
+// rank gives every station's name its importance (scene.Importance),
+// unless the station says it (importance = "…"): a terminus is Key; a
+// junction (three or more neighbours over all lines), a station with
+// other modes, and a hub are Major; a stop between two others is
+// Normal, so on a drawing with a target size its name may give way.
+func (r *reader) rank() {
+	s := r.m.Scene
+	nbrs := map[string]map[string]bool{}
+	end := map[string]bool{}
+	for _, l := range s.Lines {
+		if l.Context == "badge" {
+			continue
+		}
+		for i, st := range l.Stops {
+			if nbrs[st] == nil {
+				nbrs[st] = map[string]bool{}
+			}
+			if i > 0 && l.Stops[i-1] != st {
+				nbrs[st][l.Stops[i-1]] = true
+			}
+			if i+1 < len(l.Stops) && l.Stops[i+1] != st {
+				nbrs[st][l.Stops[i+1]] = true
+			}
+		}
+		if l.Mode != "ferry" && l.Context == "" && len(l.Stops) > 1 && l.Stops[0] != l.Stops[len(l.Stops)-1] {
+			end[l.Stops[0]], end[l.Stops[len(l.Stops)-1]] = true, true
+		}
+	}
+	imp := map[string]scene.Importance{}
+	for _, n := range s.Nodes {
+		i := scene.Normal
+		switch {
+		case end[n.ID]:
+			i = scene.Key
+		case len(nbrs[n.ID]) >= 3 || len(n.Modes) > 0 || r.hubOf[n.ID] != "":
+			i = scene.Major
+		}
+		imp[n.ID] = i
+		if n.XLabel != nil && n.Extra["map:importance"] == "" {
+			n.XLabel.Importance = i
+		}
+	}
+	for _, g := range s.Groups {
+		if g.Kind != "hub" || g.Label == nil || g.Extra["map:importance"] != "" {
+			continue
+		}
+		i := scene.Major
+		for _, m := range g.Members {
+			i = max(i, imp[m])
+		}
+		g.Label.Importance = i
+	}
 }
 
 func (r *reader) readMap(v any) ([]string, error) {
@@ -543,6 +608,11 @@ func (r *reader) readMap(v any) ([]string, error) {
 		}
 		s.Canvas = geom.R(0, 0, w, h)
 	}
+	if v, _, ok := t.get("size"); ok {
+		if r.m.Target, err = targetOf("map.size", v); err != nil {
+			return nil, err
+		}
+	}
 	if m, ok, err := t.num("margin"); err != nil {
 		return nil, err
 	} else if ok {
@@ -585,7 +655,9 @@ func (r *reader) readMap(v any) ([]string, error) {
 	default:
 		return nil, &Error{"map.layout", `wants "schematic" or "geographic"`}
 	}
-	if v, _, ok := t.get("expand"); ok {
+	if v, _, ok := t.get("expand"); ok && v == false {
+		r.m.NoExpand = true
+	} else if ok {
 		et, err := newTable("map.expand", v)
 		if err != nil {
 			return nil, err
@@ -690,6 +762,57 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	}
 	return asserts, t.done()
+}
+
+// targetOf reads [map] size: a class ("pocket", "page", "poster"),
+// [width, height] in points, or { class, width, height }.
+func targetOf(where string, v any) (scene.Target, error) {
+	var t scene.Target
+	switch x := v.(type) {
+	case string:
+		c, err := scene.ParseSizeClass(x)
+		if err != nil {
+			return t, &Error{where, err.Error()}
+		}
+		t.Class = c
+	case []any:
+		p, err := pair(where, x)
+		if err != nil {
+			return t, err
+		}
+		t.Width, t.Height = p[0], p[1]
+	default:
+		tt, err := newTable(where, v)
+		if err != nil {
+			return t, err
+		}
+		c, err := tt.str("class")
+		if err != nil {
+			return t, err
+		}
+		if c != "" {
+			if t.Class, err = scene.ParseSizeClass(c); err != nil {
+				return t, &Error{where + ".class", err.Error()}
+			}
+		}
+		if f, ok, err := tt.num("width"); err != nil {
+			return t, err
+		} else if ok {
+			t.Width = f
+		}
+		if f, ok, err := tt.num("height"); err != nil {
+			return t, err
+		} else if ok {
+			t.Height = f
+		}
+		if err := tt.done(); err != nil {
+			return t, err
+		}
+	}
+	if t.Width < 0 || t.Height < 0 || (t.Height > 0 && t.Width == 0) {
+		return t, &Error{where, "width and height must be positive (height 0 or left out keeps the map's proportions)"}
+	}
+	return t, nil
 }
 
 func (r *reader) readStyle(id string, v any) error {
@@ -872,6 +995,18 @@ func (r *reader) readStation(id string, v any) error {
 	}
 	if n.Modes, err = t.strs("modes", "mode"); err != nil {
 		return err
+	}
+	if imp, err := t.str("importance"); err != nil {
+		return err
+	} else if imp != "" {
+		i, err := scene.ParseImportance(imp)
+		if err != nil {
+			return &Error{where + ".importance", err.Error()}
+		}
+		n.Extra["map:importance"] = imp
+		if n.XLabel != nil {
+			n.XLabel.Importance = i
+		}
 	}
 	class, err := t.str("class")
 	if err != nil {
@@ -1084,6 +1219,18 @@ func (r *reader) readHub(id string, v any) error {
 	lv, _, has := t.get("label")
 	if g.Label, err = labelOf(where+".label", name, lv, has); err != nil {
 		return err
+	}
+	if imp, err := t.str("importance"); err != nil {
+		return err
+	} else if imp != "" {
+		i, err := scene.ParseImportance(imp)
+		if err != nil {
+			return &Error{where + ".importance", err.Error()}
+		}
+		g.Extra["map:importance"] = imp
+		if g.Label != nil {
+			g.Label.Importance = i
+		}
 	}
 	if sub != "" && g.Label != nil {
 		g.Label.Sub = sub
