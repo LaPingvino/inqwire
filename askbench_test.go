@@ -18,7 +18,9 @@ import (
 // in the pocket-guide sheet: a measurement, not a test, run only when
 // INQWIRE_ASKBENCH names the maps ("guide" for the nine of the Portugal
 // guide, or a comma list of the set's names). INQWIRE_ASKWIDTH sets the
-// column (252 pt), INQWIRE_ASKWORKERS Ask's workers (0: its default),
+// column (252 pt), INQWIRE_ASKHEIGHT its height (0: none) and
+// INQWIRE_ASKFIT the fit ("" the sheet's; "width" makes the height a
+// cap), INQWIRE_ASKWORKERS Ask's workers (0: its default),
 // INQWIRE_ASKPRIOR=0 leaves the prior Draw out, INQWIRE_ASKCONCURRENT=1
 // asks of every map at once, as a host drawing ahead does.
 func TestAskTimes(t *testing.T) {
@@ -29,7 +31,12 @@ func TestAskTimes(t *testing.T) {
 	if which == "guide" {
 		which = "aml,amp,cp,cp-porto,interurban,lisbon-metro,lisbon-suburban,mts,porto"
 	}
-	w, workers := 252.0, 0
+	w, h, workers := 252.0, 0.0, 0
+	if s := os.Getenv("INQWIRE_ASKHEIGHT"); s != "" {
+		if _, err := fmt.Sscan(s, &h); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if s := os.Getenv("INQWIRE_ASKWIDTH"); s != "" {
 		if _, err := fmt.Sscan(s, &w); err != nil {
 			t.Fatal(err)
@@ -56,7 +63,7 @@ func TestAskTimes(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		opt := inqwire.Options{Target: scene.Target{Width: w, Class: scene.Pocket}, Style: sh}
+		opt := inqwire.Options{Target: scene.Target{Width: w, Height: h, Class: scene.Pocket}, Style: sh, Fit: os.Getenv("INQWIRE_ASKFIT")}
 		opt.Ask.Workers = workers
 		t0 := time.Now()
 		r, err := inqwire.Draw(ctx, src, opt)
