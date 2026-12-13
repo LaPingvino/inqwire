@@ -42,6 +42,14 @@ type schem struct {
 	g      float64
 	origin geom.Point
 	bounds geom.Rect
+	// keep is, for each vert, the box its centre must stay in so that
+	// the station (a hub's members, spread along either axis) stays on
+	// the canvas: the canvas less the vert's reach (vertReach), within
+	// bounds
+	keep   []geom.Rect
+	// clip is, for each vert, where its centre keeps the station on the
+	// canvas at all (the canvas less its reach): what snap holds to
+	clip   []geom.Rect
 	pos    []geom.Point
 	adj    [][]int    // vert -> links (non-ferry)
 	order0 [][]int    // vert -> neighbour verts in cyclic order, from the geography
@@ -55,6 +63,12 @@ func (l *layout) schematic(res *Result) {
 	sc.origin = inner.Min
 	sc.bounds = l.s.Canvas.Inset(l.opt.Margin / 2)
 	n := len(l.verts)
+	sc.keep, sc.clip = make([]geom.Rect, n), make([]geom.Rect, n)
+	for v := range l.verts {
+		r := l.vertReach(v)
+		sc.keep[v] = keepIn(l.s.Canvas, math.Max(l.opt.Margin/2, r))
+		sc.clip[v] = keepIn(l.s.Canvas, r)
+	}
 	sc.adj = make([][]int, n)
 	for k, lk := range l.links {
 		if lk.free() {
@@ -189,9 +203,13 @@ func (sc *schem) cell(p geom.Point) (int, int) {
 	return int(math.Round((p.X - sc.origin.X) / sc.g)), int(math.Round((p.Y - sc.origin.Y) / sc.g))
 }
 
-// snap puts every station on the nearest free grid point, pinned ones
-// first (they stay where they are and only take up their grid point),
-// then the others nearest their grid point first.
+// snap puts every station on the nearest free grid point that keeps it
+// on the canvas (clip; the nearest free one at all when none within
+// three rings does), pinned ones first (they stay where they are and only
+// take up their grid point), then the others nearest their grid point
+// first. The grid is at least 14 pt, so the nearest grid point may lie
+// half a cell outside the stations' fitted box, past a margin that the
+// give step spacing has narrowed.
 func (sc *schem) snap() {
 	l := sc.l
 	n := len(l.verts)
@@ -216,25 +234,45 @@ func (sc *schem) snap() {
 	for _, v := range order {
 		i0, j0 := sc.cell(l.p0[v])
 		best, bestD := [2]int{i0, j0}, math.Inf(1)
-		for r := 0; r < 50 && math.IsInf(bestD, 1); r++ {
-			for di := -r; di <= r; di++ {
-				for dj := -r; dj <= r; dj++ {
-					if max(abs(di), abs(dj)) != r {
-						continue
-					}
-					c := [2]int{i0 + di, j0 + dj}
-					if taken[c] {
-						continue
-					}
-					if d := sc.gridPoint(c[0], c[1]).Dist(l.p0[v]); d < bestD-1e-9 {
-						best, bestD = c, d
+		near := func(inside bool, rings int) {
+			for r := 0; r < rings && math.IsInf(bestD, 1); r++ {
+				for di := -r; di <= r; di++ {
+					for dj := -r; dj <= r; dj++ {
+						if max(abs(di), abs(dj)) != r {
+							continue
+						}
+						c := [2]int{i0 + di, j0 + dj}
+						if taken[c] {
+							continue
+						}
+						p := sc.gridPoint(c[0], c[1])
+						if inside && !sc.clip[v].Contains(p) {
+							continue
+						}
+						if d := p.Dist(l.p0[v]); d < bestD-1e-9 {
+							best, bestD = c, d
+						}
 					}
 				}
 			}
 		}
+		// the nearest ring holding a free grid point inside wins; a
+		// point one ring further but nearer in distance is not sought
+		// (as before), so a station inside moves exactly as it did
+		near(true, 3)
+		if math.IsInf(bestD, 1) {
+			near(false, 50)
+		}
 		taken[best] = true
 		sc.pos[v] = sc.gridPoint(best[0], best[1])
 	}
+}
+
+// keepIn is r less d on every side, never less than its centre (a
+// canvas too small for the reach keeps the centre only).
+func keepIn(r geom.Rect, d float64) geom.Rect {
+	d = math.Min(d, math.Min(r.W(), r.H())/2)
+	return r.Inset(math.Max(d, 0))
 }
 
 func abs(x int) int {
@@ -388,7 +426,7 @@ func (sc *schem) setCost(set []int) (float64, bool) {
 // spacing, cyclic order, crossings (against the count before the move).
 func (sc *schem) legal(v int, crossBefore int) bool {
 	p := sc.pos[v]
-	if !sc.bounds.Contains(p) {
+	if !sc.keep[v].Contains(p) {
 		return false
 	}
 	for u := range sc.pos {
@@ -636,7 +674,7 @@ func (sc *schem) chainLegal(ch []int) bool {
 	}
 	for _, v := range ch {
 		p := sc.pos[v]
-		if !sc.bounds.Contains(p) {
+		if !sc.keep[v].Contains(p) {
 			return false
 		}
 		for u := range sc.pos {

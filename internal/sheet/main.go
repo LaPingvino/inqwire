@@ -6,6 +6,7 @@
 //	go run ./internal/sheet -o DIR -w 800 -size page -cols 3
 //	go run ./internal/sheet -o DIR -size none       # as written, scaled to the cell
 //	go run ./internal/sheet -o DIR -style pocket-guide   # every drawing in a style sheet
+//	go run ./internal/sheet -o DIR -w 252 -h 391 -fit frame   # fitted to a column's box
 //	go run ./internal/sheet -o DIR -each-style -cols 6 maplang/testdata/maps/porto.toml
 //	                                                # one map in every shipped sheet
 //	rsvg-convert DIR/sheet.svg -o sheet.png
@@ -51,6 +52,8 @@ func main() {
 	routing := flag.String("routing", "", "edge-routing for DOT diagrams: spline, polyline, orthogonal (on top of -style)")
 	bundle := flag.Bool("bundle", false, "edge-bundle for DOT diagrams (on top of -style)")
 	rule := flag.String("rule", "", "a property line for every drawing, e.g. 'label-rule = \"along\"' (on top of -style)")
+	height := flag.Float64("h", 0, "height of the frame each drawing is fitted to, in points (0: none); with -fit width, the most it may take")
+	fit := flag.String("fit", "", "fit: frame, width or content (inqwire.Options.Fit; \"\" the sheet's)")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -90,7 +93,7 @@ func main() {
 		}
 		var target scene.Target
 		if *class != "none" {
-			target = scene.Target{Width: *width, Class: scene.SizeClass(*class)}
+			target = scene.Target{Width: *width, Height: *height, Class: scene.SizeClass(*class)}
 		}
 		var sh *style.Sheet
 		if j.sheet != "" {
@@ -103,7 +106,7 @@ func main() {
 				fail(err)
 			}
 		}
-		sc, probs, err := draw(f, src, target, sh)
+		sc, probs, err := draw(f, src, target, sh, *fit)
 		if err != nil {
 			fail(fmt.Errorf("%s: %w", f, err))
 		}
@@ -195,12 +198,12 @@ func orNone(s string) string {
 	return s
 }
 
-func draw(f string, src []byte, t scene.Target, sh *style.Sheet) (*scene.Scene, []check.Problem, error) {
+func draw(f string, src []byte, t scene.Target, sh *style.Sheet, fit string) (*scene.Scene, []check.Problem, error) {
 	format := inqwire.Map
 	if strings.EqualFold(filepath.Ext(f), ".dot") || strings.EqualFold(filepath.Ext(f), ".gv") {
 		format = inqwire.DOT
 	}
-	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}, Style: sh})
+	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}, Style: sh, Fit: fit})
 	if err != nil {
 		return nil, nil, err
 	}

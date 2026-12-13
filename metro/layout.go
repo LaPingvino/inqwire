@@ -279,7 +279,9 @@ func (l *layout) fit() {
 				Max: geom.Pt(math.Max(b.Max.X, p.X), math.Max(b.Max.Y, p.Y))}
 		}
 	}
-	inner := l.s.Canvas.Inset(l.opt.Margin)
+	// (a margin wider than half the canvas would turn the box inside
+	// out, and the map with it: the centre is the least it keeps)
+	inner := keepIn(l.s.Canvas, l.opt.Margin)
 	w, h := b.W(), b.H()
 	sx, sy := math.Inf(1), math.Inf(1)
 	if w > 0 {
@@ -454,6 +456,22 @@ func (l *layout) keepPinnedMember(v *vert) {
 			return
 		}
 	}
+}
+
+// vertReach is how far a vert's stations reach from its centre: half a
+// station's size, or for a hub the members spread along its capsule
+// (place) and half the largest member, either axis.
+func (l *layout) vertReach(i int) float64 {
+	v := l.verts[i]
+	m := 0.0
+	for _, nd := range v.nodes {
+		m = math.Max(m, math.Max(nd.Size.X, nd.Size.Y))
+	}
+	r := m / 2
+	if v.hub != nil && len(v.nodes) > 1 {
+		r += float64(float64(len(v.nodes)-1)/2) * hubStep(v.nodes)
+	}
+	return r
 }
 
 // hubStep is the distance between members along a capsule.
