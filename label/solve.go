@@ -207,7 +207,8 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		defer LayoutLegend(s, m) // outside the drawing, once labels are placed
 		return sv.solve(geom.Rect{}, opt, true)
 	}
-	w, h, ok := legendSize(s, m)
+	share := s.Knob(scene.KnobLegendColumnsShare)
+	w, h, ok := legendSize(s, m, share, s.Knob(scene.KnobLegendTallShare))
 	if !ok {
 		return sv.solve(geom.Rect{}, opt, true)
 	}
@@ -216,6 +217,17 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		corner = scene.SE
 	}
 	places := legendPlaces(s, w, h, corner, legendTries)
+	// A legend that covers stations wherever it goes may spread wider,
+	// in more columns however short it is, when that frees them.
+	if wide := s.Knob(scene.KnobLegendColumnsShareCrowded); wide > share && legendCostAt(s, places[0]) >= legendNodeCost {
+		cols, cw := s.Legend.Columns, s.Legend.ColumnWidth
+		w2, h2, _ := legendSize(s, m, wide, 0)
+		if p2 := legendPlaces(s, w2, h2, corner, legendTries); legendCostAt(s, p2[0]) < legendCostAt(s, places[0])-1e-6 {
+			places = p2
+		} else {
+			s.Legend.Columns, s.Legend.ColumnWidth = cols, cw
+		}
+	}
 	best := sv.legendChoice(places)
 	s.Legend.Box = places[best]
 	return sv.solve(places[best], opt, true)
@@ -272,6 +284,9 @@ func newSolver(s *scene.Scene, m text.Measurer, opt Options) *solver {
 	}
 	if sv.gap <= 0 {
 		sv.gap = 3
+	}
+	if f := s.Fit; f != nil && f.Spacing {
+		sv.gap *= s.Knob(scene.KnobSpacing)
 	}
 	sv.setup()
 	return sv
@@ -440,7 +455,10 @@ func (sv *solver) setup() {
 				it.free++
 			}
 		}
-		if cost, ok := sv.dropCost(r); ok {
+		if cost, ok, forced := sv.dropCost(r); forced {
+			it.cands = []cand{{drop: true, base: 0}} // detail has given: the name goes
+			it.reach, it.free = geom.Rect{}, 0
+		} else if ok {
 			it.cands = append(it.cands, cand{drop: true, static: cost, own: cost, base: cost})
 		}
 		index[r.Label] = len(sv.items)
@@ -478,17 +496,22 @@ func appendOnce(xs []int, x int) []int {
 	return append(xs, x)
 }
 
-// dropCost is the cost of leaving label r out, and whether it may be
-// left out at all: a Minor label always may, a Normal one on a drawing
-// with a target size, a Major or Key one never.
-func (sv *solver) dropCost(r scene.LabelRef) (float64, bool) {
-	switch imp := r.Label.Importance; {
-	case imp <= scene.Minor:
-		return sv.w.DropMinor, true
-	case imp == scene.Normal && !sv.s.Target.IsZero():
-		return sv.w.DropNormal, true
+// dropCost is the cost of leaving label r out, whether it may be left
+// out at all, and whether it must be: as far as the scene's fitting has
+// given (scene.MayDrop); a Major or Key label never.
+func (sv *solver) dropCost(r scene.LabelRef) (cost float64, ok, forced bool) {
+	imp := r.Label.Importance
+	if imp >= scene.Major {
+		return 0, false, false
 	}
-	return 0, false
+	may, forced := sv.s.MayDrop(imp, r.Kind == scene.NodeOutside)
+	if !may {
+		return 0, false, false
+	}
+	if imp <= scene.Minor {
+		return sv.w.DropMinor, true, forced
+	}
+	return sv.w.DropNormal, true, forced
 }
 
 // bestOwn is item i's candidate of least own cost, the first on a tie:

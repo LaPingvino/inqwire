@@ -25,6 +25,13 @@ type Options struct {
 	// Knobs set style properties (scene.Properties) on the map's scene,
 	// over its own.
 	Knobs map[string]float64
+	// Give, when not nil, is the order in which things give way to fit
+	// the target, over the map's own [map] give.
+	Give []scene.GiveStep
+	// probe draws a map with a target with nothing given (fitPass's
+	// first try only): enough to compare enlargements, which are then
+	// fitted once, the winner only.
+	probe bool
 }
 
 // Drawing is a map read, laid out, labelled and checked.
@@ -70,6 +77,8 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 	}
 	src := Write(m)
 	given := e.Factor
+	full := opt
+	opt.probe = hasTarget(m, opt)
 	var best *Drawing
 	bestG, bestScore := 1.0, math.Inf(1)
 	for i, g := range GrowFactors {
@@ -90,6 +99,17 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 		}
 		if bestScore == 0 {
 			break // nothing left to gain
+		}
+	}
+	if opt.probe { // fit the winner
+		try, err := Read(src)
+		if err != nil {
+			return nil, err
+		}
+		try.Scene.Knobs, try.Scene.GiveOrder = m.Scene.Knobs, m.Scene.GiveOrder
+		try.Layout.Expand.Factor = given * bestG
+		if best, err = drawOnce(try, full); err != nil {
+			return nil, err
 		}
 	}
 	if bestG != 1 {
@@ -191,6 +211,8 @@ func autoCentre(m *Map) (scene.GeoPos, float64, bool) {
 // chosen.
 func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) {
 	src := Write(m)
+	full := opt
+	opt.probe = hasTarget(m, opt)
 	best, err := drawOnce(m, opt)
 	if err != nil {
 		return nil, err
@@ -212,6 +234,20 @@ func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) 
 		}
 		if sc := score(d.Problems) + float64(len(d.Solve.Dropped)); sc < bestScore-1e-9 {
 			best, bestScore, bestF = d, sc, f
+		}
+	}
+	if opt.probe { // fit the winner
+		try, err := Read(src)
+		if err != nil {
+			return nil, err
+		}
+		try.Scene.Knobs, try.Scene.GiveOrder = m.Scene.Knobs, m.Scene.GiveOrder
+		if bestF != 1 {
+			at := c
+			try.Layout.Expand = &metro.Expand{At: &at, Factor: bestF, Radius: r, Fixed: true}
+		}
+		if best, err = drawOnce(try, full); err != nil {
+			return nil, err
 		}
 	}
 	if bestF != 1 {
@@ -240,13 +276,129 @@ func score(ps []check.Problem) float64 {
 
 func drawOnce(m *Map, opt Options) (*Drawing, error) {
 	setKnobs(m.Scene, opt.Knobs)
+	if opt.Give != nil {
+		m.Scene.GiveOrder = opt.Give
+	}
 	t := opt.Target
 	if t.IsZero() {
 		t = m.Target
 	}
 	if !t.IsZero() && m.Scene.Target.IsZero() {
-		m.fit(t) // once: a map drawn again is fitted already
+		return fitPass(m, opt, t) // once: a map drawn again is fitted already
 	}
+	return drawPlain(m, opt)
+}
+
+// fitPass draws m fitted to target t, giving way in the scene's give
+// order until every name has a place (scene.Fit): each step drawn
+// afresh from m's source, the type shrinking one fit.type-step at a
+// time down to the floor. The drawing carries the FitReport and the
+// note fit, with fit_floor when even the floor leaves names without a
+// place.
+func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
+	src := Write(m)
+	knobs, give := m.Scene.Knobs, m.Scene.Give()
+	t, spec := m.Scene.ResolveTarget(t)
+	floor := m.Scene.MinType(spec)
+	first := true
+	try := func(st scene.Fit) (*Drawing, error) {
+		mm := m
+		if !first {
+			var err error
+			if mm, err = Read(src); err != nil {
+				return nil, err
+			}
+			mm.Scene.Knobs, mm.Scene.GiveOrder = knobs, give
+		}
+		first = false
+		mm.fit(t, st)
+		return drawPlain(mm, opt)
+	}
+	var st scene.Fit
+	d, err := try(st)
+	if err != nil || opt.probe {
+		return d, err
+	}
+	fits := func(d *Drawing) bool { return len(d.Solve.Unplaced) == 0 }
+	var gave []scene.GiveStep
+	for _, g := range give {
+		if fits(d) {
+			break
+		}
+		switch g {
+		case scene.GiveMinorLabels:
+			if st.Labels || !hasLabels(m.Scene, m.Scene.Knob(scene.KnobLabelsImportance), false) {
+				continue
+			}
+			st.Labels = true
+		case scene.GiveDetail:
+			if st.Detail || !hasLabels(m.Scene, m.Scene.Knob(scene.KnobDetailImportance), true) {
+				continue
+			}
+			st.Detail = true
+		case scene.GiveSpacing:
+			if st.Spacing {
+				continue
+			}
+			st.Spacing = true
+		case scene.GiveType:
+			f := spec.Font
+			if st.Font > 0 {
+				f = st.Font
+			}
+			step := math.Max(m.Scene.Knob(scene.KnobTypeStep), 0.1)
+			if f-step < floor-1e-9 {
+				continue
+			}
+			gave = append(gave, g)
+			for f-step >= floor-1e-9 && !fits(d) {
+				f -= step
+				st.Font = f
+				if d, err = try(st); err != nil {
+					return nil, err
+				}
+			}
+			continue
+		}
+		gave = append(gave, g)
+		if d, err = try(st); err != nil {
+			return nil, err
+		}
+	}
+	font := spec.Font
+	if st.Font > 0 {
+		font = st.Font
+	}
+	r := &scene.FitReport{Class: t.Class, Width: d.Scene.Canvas.W(), Height: d.Scene.Canvas.H(), Scale: 1,
+		Font: font, MinType: floor, Gave: gave, Fits: fits(d)}
+	for _, u := range d.Solve.Dropped {
+		r.Dropped = append(r.Dropped, u.Name)
+	}
+	d.Scene.FitReport = r
+	d.Problems = append(d.Problems, check.FitProblems(r, len(d.Solve.Unplaced))...)
+	sortProblems(d.Problems)
+	return d, nil
+}
+
+// hasTarget reports whether m is drawn for a target, and so fitted.
+func hasTarget(m *Map, opt Options) bool {
+	return !opt.Target.IsZero() || !m.Target.IsZero()
+}
+
+// hasLabels reports whether s has a movable label of importance up to
+// imp below Major (station names only, when stops).
+func hasLabels(s *scene.Scene, imp float64, stops bool) bool {
+	for _, r := range s.Labels() {
+		if r.Kind.Movable() && r.Label.Importance < scene.Major && float64(r.Label.Importance) <= imp &&
+			(!stops || r.Kind == scene.NodeOutside) {
+			return true
+		}
+	}
+	return false
+}
+
+// drawPlain lays out, labels and checks m as it is.
+func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	d := &Drawing{Map: m, Scene: m.Scene}
 	res, err := metro.Layout(m.Scene, m.Layout)
 	if err != nil {

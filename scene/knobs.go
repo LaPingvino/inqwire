@@ -37,12 +37,22 @@ const (
 	KnobLegendColumnsMax   = "legend.columns-max"
 	KnobLegendTallShare    = "legend.tall-share"
 	KnobLegendColumnsShare = "legend.columns-share"
+	// legend.columns-share-crowded: the share a legend may take when
+	// at columns-share it covers stations wherever it goes.
+	KnobLegendColumnsShareCrowded = "legend.columns-share-crowded"
 
 	// maplang: the automatic enlargement of a crowded centre.
 	KnobExpandAuto        = "expand.auto"
 	KnobExpandAutoRadius  = "expand.auto-radius"
 	KnobExpandAutoShare   = "expand.auto-share"
 	KnobExpandAutoDensity = "expand.auto-density"
+	// fitting (see Fit): the floor, what may give, by how much.
+	KnobMinType          = "fit.min-type"
+	KnobLabelsImportance = "fit.labels-importance"
+	KnobDetailImportance = "fit.detail-importance"
+	KnobSpacing          = "fit.spacing"
+	KnobTypeStep         = "fit.type-step"
+
 	// maplang: input checks.
 	KnobFarOutFactor = "check.far-out-factor"
 	KnobFarOutKm     = "check.far-out-km"
@@ -60,10 +70,16 @@ var Properties = func() []Property {
 		{KnobLegendColumnsMax, 3, "the most legend columns"},
 		{KnobLegendTallShare, 0.3, "a legend whose rows take more of the canvas height than this goes into columns"},
 		{KnobLegendColumnsShare, 0.6, "the most of the canvas width legend columns may take"},
+		{KnobLegendColumnsShareCrowded, 1, "the most of the canvas width legend columns may take when at legend.columns-share the legend covers stations wherever it goes"},
 		{KnobExpandAuto, 1, "1: a schematic map without expand whose stations crowd round one place gets that place enlarged when that leaves fewer problems; 0: never"},
 		{KnobExpandAutoRadius, 1.0 / 8, "the crowded place's radius, as a share of the stations' extent"},
 		{KnobExpandAutoShare, 0.2, "the least share of all stations the crowded place must hold"},
 		{KnobExpandAutoDensity, 3, "how many times denser than the map's average the crowded place must be"},
+		{KnobMinType, 0, "the type size floor in points (min-type); 0: the size class's min-font. A hard floor: below it nothing shrinks"},
+		{KnobLabelsImportance, float64(Normal), "minor-labels lets names up to this importance be left out (-1 minor, 0 normal; major and key never)"},
+		{KnobDetailImportance, float64(Minor), "detail takes the names of stops up to this importance wholesale"},
+		{KnobSpacing, 0.6, "spacing shrinks the room around names and the margin to this share"},
+		{KnobTypeStep, 0.5, "type shrinks by this many points a step"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
 		{KnobFarOutKm, 5, "and further than this many kilometres"},
 	}

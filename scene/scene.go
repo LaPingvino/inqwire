@@ -60,6 +60,13 @@ type Scene struct {
 	// Knobs are the style properties set for this scene (see
 	// Properties and Knob); one not set has its default.
 	Knobs map[string]float64
+	// GiveOrder is the style property fit.give: the order in which
+	// things give way to fit the target (see Fit); nil for GiveSteps.
+	GiveOrder []GiveStep
+	// Fit is how far fitting to Target has gone, set by the pass that
+	// fits (nil: nothing gives); FitReport its outcome, once done.
+	Fit       *Fit
+	FitReport *FitReport
 }
 
 // New returns an empty scene.

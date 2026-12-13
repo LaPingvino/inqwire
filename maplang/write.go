@@ -256,6 +256,16 @@ func (w *writer) mapTable() {
 			w.p("size = { %s }\n", strings.Join(parts, ", "))
 		}
 	}
+	if g := s.GiveOrder; g != nil {
+		q := make([]string, len(g))
+		for i, x := range g {
+			q[i] = quote(string(x))
+		}
+		w.p("give = [%s]\n", strings.Join(q, ", "))
+	}
+	if v, ok := s.Knobs[scene.KnobMinType]; ok {
+		w.p("min-type = %s\n", num(v))
+	}
 	if lo.Margin != 0 {
 		w.p("margin = %s\n", num(lo.Margin))
 	}

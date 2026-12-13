@@ -33,3 +33,17 @@ func TestMaplangDeps(t *testing.T) {
 		}
 	}
 }
+
+// The embedding API (the root package) links no Graphviz: a host that
+// wants DOT passes gv.Engine and so chooses to link it.
+func TestEmbedLinksNoGraphviz(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}", ".").Output()
+	if err != nil {
+		t.Skipf("go list: %v", err)
+	}
+	for _, p := range strings.Fields(string(out)) {
+		if strings.Contains(p, "graphviz") || strings.HasSuffix(p, "/inqwire/gv") {
+			t.Errorf("the embedding API depends on %s", p)
+		}
+	}
+}

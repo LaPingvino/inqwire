@@ -311,7 +311,7 @@ func HeadingHeight(s *scene.Scene, rows bool) float64 {
 // nothing when the legend is off or has no entries.
 func LayoutLegend(s *scene.Scene, m text.Measurer) {
 	s.Legend.Box = geom.Rect{}
-	w, h, ok := legendSize(s, m)
+	w, h, ok := legendSize(s, m, s.Knob(scene.KnobLegendColumnsShare), s.Knob(scene.KnobLegendTallShare))
 	if !ok {
 		return
 	}
@@ -338,7 +338,9 @@ func LayoutLegend(s *scene.Scene, m text.Measurer) {
 
 // legendSize is the legend box's size; ok is false when there is no
 // legend to draw.
-func legendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
+// Columns take at most share of the canvas width, and only when the
+// rows take more than tall of its height.
+func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h float64, ok bool) {
 	entries := s.LegendEntries()
 	if !s.Legend.Show {
 		entries = nil
@@ -370,11 +372,11 @@ func legendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
 	cols, rows := 1, len(entries)
 	if s.CanvasFixed && float64(len(entries)) >= s.Knob(scene.KnobLegendColumnsMin) {
 		for float64(cols) < s.Knob(scene.KnobLegendColumnsMax) {
-			if float64(rows)*row <= s.Knob(scene.KnobLegendTallShare)*s.Canvas.H() {
+			if float64(rows)*row <= tall*s.Canvas.H() {
 				break
 			}
 			c := cols + 1
-			if float64(c)*ew+float64(c-1)*LegendColumnGap > s.Knob(scene.KnobLegendColumnsShare)*s.Canvas.W() {
+			if float64(c)*ew+float64(c-1)*LegendColumnGap > share*s.Canvas.W() {
 				break
 			}
 			cols, rows = c, (len(entries)+c-1)/c

@@ -60,6 +60,10 @@ type Options struct {
 	// keeps its default. The house-style layer to come sets the same
 	// properties.
 	Knobs map[string]float64
+	// Give is the order in which things give way to fit Target
+	// (scene.Fit, docs/STYLES.md); nil for the source's or the default
+	// (minor-labels, detail, spacing, type), empty for nothing.
+	Give []scene.GiveStep
 	// Assert are extra assertions (the assertion language of docs/
 	// MAPS.md) checked on the drawing as if the source had them: a
 	// host's own tests. Their outcomes follow the source's in
@@ -91,7 +95,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	)
 	switch f {
 	case Map:
-		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs})
+		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs, Give: opt.Give})
 		if err != nil {
 			return nil, err
 		}
@@ -121,12 +125,10 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			t.Height = opt.Target.Height
 			s.Target = t
 		}
-		res = label.Solve(s, opt.Measurer, opt.Solve)
-		s.Scale = 1
-		if !s.Target.IsZero() {
-			b := s.Bounds()
-			s.Scale = s.Target.Fit(b.W(), b.H())
+		if opt.Give != nil {
+			s.GiveOrder = opt.Give
 		}
+		res = fitDOT(s, opt)
 	default:
 		return nil, fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
 	}
@@ -134,6 +136,8 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	var outcomes []check.Outcome
 	if f == DOT {
 		ps, outcomes = check.Evaluate(s, co)
+		ps = append(ps, check.FitProblems(s.FitReport, len(res.Unplaced))...)
+		check.Sort(ps)
 	} else {
 		// maplang.Draw has checked; its problems include the reader's.
 		outcomes = check.Assert(s, co, sources(s.Assertions)...)
@@ -148,6 +152,36 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		}
 	}
 	return r, nil
+}
+
+// fitDOT labels a DOT diagram and, with a target, fits it: Graphviz
+// has laid it out and it is scaled into the target, so of the give
+// steps only minor-labels applies (spacing and type are Graphviz's);
+// the FitReport says so by what it gave.
+func fitDOT(s *scene.Scene, opt Options) label.Result {
+	res := label.Solve(s, opt.Measurer, opt.Solve)
+	s.Scale = 1
+	if s.Target.IsZero() {
+		return res
+	}
+	var gave []scene.GiveStep
+	for _, g := range s.Give() {
+		if g == scene.GiveMinorLabels && len(res.Unplaced) > 0 {
+			s.Fit = &scene.Fit{Labels: true}
+			res = label.Solve(s, opt.Measurer, opt.Solve)
+			gave = append(gave, g)
+		}
+	}
+	b := s.Bounds()
+	s.Scale = s.Target.Fit(b.W(), b.H())
+	_, spec := s.ResolveTarget(s.Target)
+	r := &scene.FitReport{Class: s.Target.Class, Width: b.W() * s.Scale, Height: b.H() * s.Scale, Scale: s.Scale,
+		Font: label.FontOf(s.Default).Size * s.Scale, MinType: s.MinType(spec), Gave: gave, Fits: len(res.Unplaced) == 0}
+	for _, u := range res.Dropped {
+		r.Dropped = append(r.Dropped, u.Name)
+	}
+	s.FitReport = r
+	return res
 }
 
 func sources(as []scene.Assertion) []string {
@@ -192,7 +226,11 @@ type Result struct {
 	// Options.Assert, in order.
 	Assertions []check.Outcome
 	Size       Size
-	Nodes      []Node
+	// Fit is how the drawing was fitted to Options.Target, success
+	// included: size class, scale, type size, the give steps taken and
+	// every name left out; nil without a target.
+	Fit   *scene.FitReport
+	Nodes []Node
 	Edges      []Edge
 	Groups     []Group
 	Lines      []Line
@@ -339,7 +377,7 @@ func (r *Result) Line(id string) *Line {
 }
 
 func build(f Format, s *scene.Scene, res label.Result, ps []check.Problem, outcomes []check.Outcome) *Result {
-	r := &Result{Format: f, Scene: s, Problems: ps, Assertions: outcomes}
+	r := &Result{Format: f, Scene: s, Problems: ps, Assertions: outcomes, Fit: s.FitReport}
 	t := s.Target
 	r.Size = Size{Class: t.Class, Width: s.Canvas.W(), Height: s.Canvas.H(), Scale: s.Scale,
 		Font: label.FontOf(s.Default).Size * s.Scale}

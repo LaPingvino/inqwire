@@ -105,12 +105,17 @@ func ringProblems(where string, ring []scene.GeoPos) []check.Problem {
 		return append(out, check.Problem{Severity: check.Error, Code: check.CodeRingDegenerate, Subject: where,
 			Message: fmt.Sprintf("has %d distinct points; a ring needs three or more, going once round the area", len(pts))})
 	}
-	area := 0.0
-	for i := range pts {
-		j := (i + 1) % len(pts)
-		area += pts[i].Lon*pts[j].Lat - pts[j].Lon*pts[i].Lat
+	// All on one line: no point off the line through the first two
+	// distinct ones (a signed area would also be zero for a bow tie).
+	flat := true
+	for _, p := range pts[2:] {
+		ax, ay := pts[1].Lon-pts[0].Lon, pts[1].Lat-pts[0].Lat
+		bx, by := p.Lon-pts[0].Lon, p.Lat-pts[0].Lat
+		if math.Abs(ax*by-ay*bx) > 1e-12 {
+			flat = false
+		}
 	}
-	if math.Abs(area) < 1e-12 {
+	if flat {
 		return append(out, check.Problem{Severity: check.Error, Code: check.CodeRingDegenerate, Subject: where,
 			Message: "encloses no area: its points lie on one line"})
 	}

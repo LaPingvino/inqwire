@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
@@ -70,6 +71,8 @@ const (
 	CodeEdgeTouchesLabel = "edge_touches_label"
 	CodeExpandGrown      = "expand_grown"
 	CodeExpandAuto       = "expand_auto"
+	CodeFit              = "fit"
+	CodeFitFloor         = "fit_floor"
 	CodeLabelAmbiguous   = "label_ambiguous"
 	CodeLowContrast      = "line_low_contrast"
 	CodeLegendOverlap    = "legend_overlap"
@@ -109,6 +112,8 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelAmbiguous, Warning, "a station's name lies as near another station as its own, so it reads as the other's"},
 	{CodeLowContrast, Info, "a line's colour is hard to see on white (contrast under scene.LowContrast) and it has no casing"},
 	{CodeExpandGrown, Info, "the map's enlarged centre was enlarged further, because that leaves fewer problems"},
+	{CodeFit, Info, "a drawing with a target size says how it was fitted: size class, scale, type size, what gave way and every name left out (also when nothing had to give)"},
+	{CodeFitFloor, Warning, "even with everything in the give order given, down to the min-type floor, some names find no place"},
 	{CodeExpandAuto, Info, "a schematic map without expand has its crowded centre enlarged, because that leaves fewer problems"},
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
@@ -585,3 +590,21 @@ func outside(r, s geom.Rect) float64 {
 }
 
 func f1(f float64) string { return fmt.Sprintf("%.1f", f) }
+
+// FitProblems are the notes a fitting pass's outcome gives: fit always
+// (success too), and fit_floor when unplaced names still find no place.
+func FitProblems(r *scene.FitReport, unplaced int) []Problem {
+	if r == nil {
+		return nil
+	}
+	out := []Problem{{Severity: Info, Code: CodeFit, Subject: string(r.Class), Message: r.String()}}
+	if !r.Fits {
+		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
+			Message: fmt.Sprintf("%d names find no place even with everything in give given (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+	}
+	return out
+}
+
+// Sort puts problems in the order Run gives them: by code, subject,
+// message.
+func Sort(ps []Problem) { sortProblems(ps) }

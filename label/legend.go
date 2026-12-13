@@ -120,6 +120,17 @@ func edgePlaces(r geom.Rect, w, h float64, corner scene.Compass) []geom.Rect {
 	return out
 }
 
+// legendCostAt is what the legend at b covers (legendCost).
+func legendCostAt(s *scene.Scene, b geom.Rect) float64 {
+	var paths []geom.Polyline
+	for _, e := range s.Edges {
+		if p := s.EdgePath(e); len(p) > 1 {
+			paths = append(paths, p)
+		}
+	}
+	return legendCost(s, b, paths, FontOf(s.Default).Size)
+}
+
 func legendCost(s *scene.Scene, b geom.Rect, paths []geom.Polyline, fs float64) float64 {
 	cost := 0.0
 	clear := b.Inset(-legendClearance)

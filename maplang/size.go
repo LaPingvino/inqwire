@@ -13,11 +13,16 @@ import (
 // type size, and line widths, station sizes and every other text size
 // keep their proportion to the type. The grid, margin and coastline
 // tolerance are kept in proportion to the canvas. The map then prints
-// one canvas point per point (Scene.Scale 1), and a name that finds no
-// room may give way (label.Weights.DropNormal).
-func (m *Map) fit(t scene.Target) {
+// one canvas point per point (Scene.Scale 1). st is how far fitting has
+// given: its type size instead of the class's, the margin tightened
+// when spacing has given; it is put on the scene for the solver.
+func (m *Map) fit(t scene.Target, st scene.Fit) {
 	s := m.Scene
 	t, spec := s.ResolveTarget(t)
+	if st.Font > 0 {
+		spec.Font = st.Font
+	}
+	s.Fit = &st
 	w0, h0 := s.Canvas.W(), s.Canvas.H()
 	if w0 <= 0 || h0 <= 0 {
 		w0, h0 = DefaultWidth, DefaultHeight
@@ -85,6 +90,9 @@ func (m *Map) fit(t scene.Target) {
 		lo.Margin = math.Max(lo.Margin*k, spec.Font)
 	} else {
 		lo.Margin = math.Max(24*k, spec.Font)
+	}
+	if st.Spacing {
+		lo.Margin = math.Max(lo.Margin*s.Knob(scene.KnobSpacing), spec.Font/2)
 	}
 	lo.Grid *= k
 	lo.Simplify *= k

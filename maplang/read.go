@@ -613,6 +613,26 @@ func (r *reader) readMap(v any) ([]string, error) {
 			return nil, err
 		}
 	}
+	if gs, err := t.strs("give"); err != nil {
+		return nil, err
+	} else if gs != nil {
+		order, err := scene.ParseGive(strings.Join(gs, ","))
+		if err != nil {
+			return nil, &Error{"map.give", err.Error()}
+		}
+		if order == nil {
+			order = []scene.GiveStep{} // give = []: nothing gives
+		}
+		s.GiveOrder = order
+	}
+	if v, ok, err := t.num("min-type"); err != nil {
+		return nil, err
+	} else if ok {
+		if v <= 0 {
+			return nil, &Error{"map.min-type", "must be a positive type size in points"}
+		}
+		setKnobs(s, map[string]float64{scene.KnobMinType: v})
+	}
 	if m, ok, err := t.num("margin"); err != nil {
 		return nil, err
 	} else if ok {
