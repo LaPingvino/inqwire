@@ -366,7 +366,7 @@ func (r *Result) Assert(assertions ...string) []check.Outcome {
 // (Fit nil) gets a fit report here, its floor the size class's its
 // printed width falls in.
 func (r *Result) ScaleBy(k float64) {
-	if k <= 0 || k == 1 {
+	if k <= 0 || (k == 1 && r.Fit != nil) {
 		return
 	}
 	s := r.Scene
@@ -429,6 +429,9 @@ func (r *Result) ShrinkTo(w, h float64) float64 {
 		k = math.Min(k, float64(h-2*m)/float64(ph-2*m))
 	}
 	if k >= 1 || k <= 0 {
+		if r.Fit == nil {
+			r.ScaleBy(1) // a drawing without a target still gets its report
+		}
 		return 1
 	}
 	r.ScaleBy(k)

@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-13
+
+### Fixed
+
+- `Result.ShrinkTo` on a drawing made without a target that already fits its room now gives a fit
+  report too (judged at the class of its printed width), so hosts need no fit check of their own.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

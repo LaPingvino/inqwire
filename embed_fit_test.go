@@ -237,3 +237,18 @@ func TestScaleByWithoutTarget(t *testing.T) {
 		t.Errorf("fit %v, problems %v", r.Fit, codes)
 	}
 }
+
+// A drawing without a target that already fits its room still gets a fit
+// report from ShrinkTo, judged at the class of its printed width.
+func TestShrinkToFitsWithoutTarget(t *testing.T) {
+	r, err := inqwire.Draw(context.Background(), []byte(smallDOT), inqwire.Options{DOT: gv.Engine{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k := r.ShrinkTo(1e6, 1e6); k != 1 {
+		t.Fatalf("shrank by %v in a huge room", k)
+	}
+	if r.Fit == nil || r.Fit.HostScale != 1 || math.Abs(r.Fit.Font-14) > 1e-9 || !r.Fit.Fits {
+		t.Errorf("fit %v", r.Fit)
+	}
+}
