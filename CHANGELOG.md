@@ -39,7 +39,7 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   need of a full `Ask`. Where the target's width fits, a step's need is where the run of fitting
   widths holding it ends below; else the first width that fits going up, the widest drawn first
   (a map that fits nowhere is answered after one drawing). Pocket guide (nine maps, 252 pt
-  column, pocket-guide): Ask 39.9 s → 15.9 s in all; Berlin 172.5 s → 27.2 s.
+  column, pocket-guide): Ask 39.9 s → 14.3 s in all (lisbon-metro 13.2 → 4.2 s); Berlin 172.5 s → 27.2 s.
   `AskWidths` and `AskRefine` are gone.
 - `Ask` and `Draw` are cancelled with their context for maps too (between and inside layouts and
   label searches), returning its error.

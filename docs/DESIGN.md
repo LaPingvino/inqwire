@@ -758,11 +758,10 @@ drawing fits in with nothing given and after each give step, with the
 type it prints at there. A DOT diagram is laid out once as Draw would
 for the target (reflow included) and once with tight spacing; since it
 is scaled, its needs follow by arithmetic. A map is laid out for the
-size it is drawn at, so Ask draws it at widths from twice the target's
-down by 15% steps (`AskWidths`), stopping at the first width where even
-everything given does not fit; for each give prefix the smallest width
-that fitted having given no more is the need. A step that changes
-nothing is not listed.
+size it is drawn at, so Ask draws it at a range of widths and reports,
+for each give prefix, the smallest that fitted having given no more. A
+step that changes nothing is not listed. (How the widths are chosen
+changed in the asks round, below.)
 
 ### DOT layout for the page
 
@@ -939,6 +938,120 @@ take it. The octilinear code path is unchanged, so octilinear maps draw as befor
   dot's job, and dot does it better than routing after.
 - Bundles are not drawn with a visible split marker.
 - tcp-states with the full router at 800 pt leaves one edge name unplaced (`rcv ACK of FIN`).
+
+## The asks round: what InQuire 0.21 asked of Ask, sheets and errors
+
+InQuire 0.21.0 embeds 0.5.0 with style sheets; its author listed nine gaps. Each is closed in the
+general layer it belongs to.
+
+### Ask: cost
+
+Ask was the main cost of a nine-map pocket guide. It drew a 15% ladder from twice the target's
+width down, one width at a time, then bisected each step's bound; it drew the target's width that
+the host's Draw had just drawn; for maps it never looked at its context; its bounds were package
+globals. Now:
+
+- **A grid and a search per step.** Widths lie on a grid 2% apart (`AskOptions.Step`) from a
+  quarter to twice the target's (`Min`, `Max`), the target's own at index 0; the grid is made by
+  repeated products each rounded on its own, so every platform has the same widths. Every width
+  is drawn with the whole give order, and the drawing says how many steps of it the map gave to
+  fit (`fitAt`). Step k fits at a width when `fitAt <= k`.
+- **Down from the target, or up to the first fit.** When the target fits having given k steps,
+  the need is where the run of fitting widths that holds the target ends below; else it is the
+  first width that fits going up, the widest drawn first, so a map that fits nowhere (Berlin at
+  pocket) is answered after one drawing. Each round draws `Probes` (4) widths evenly between the
+  widths known to fit and not to fit nearest that boundary; a width drawn for an earlier step
+  counts without drawing.
+- **Parallel, deterministic.** A round's widths are fixed from what earlier rounds found, drawn on
+  up to `Workers` goroutines and recorded by index, so the answer depends on `Probes`, `Min`, `Max`
+  and `Step`, never on scheduling (a test compares one worker with eight; `-race` is clean).
+- **A prior Draw.** `AskOptions.Prior` takes the host's `Draw` result for the target: Draw keeps a
+  copy of its fit report and print size and a key of the source (SHA-256) and options, so a later
+  `ScaleBy` does not matter and a result of another source, target, give order, knobs, family,
+  fit or host sheet is ignored.
+- **Cancellable.** `maplang.DrawContext` checks its context before each layout and after the
+  layout and the label search; `label.Options.Done` and `metro.Options.Done` end the solver's
+  passes and the schematic's rounds early. A cancelled Ask or Draw returns the context's error,
+  never a drawing made in part.
+
+Measured with `INQWIRE_ASKBENCH` (askbench_test.go), pocket-guide in a 252 pt pocket column, the
+host's Draw handed in as Prior, on the 8-core VPS:
+
+| | before | after |
+|---|---|---|
+| Ask, the nine guide maps in all | 39.9 s | 14.3 s |
+| lisbon-metro | 13.2 s | 4.2 s |
+| mts | 5.9 s | 2.8 s |
+| Berlin (fits at no width) | 172.5 s | 27.2 s (one drawing, at twice the width) |
+
+### Ask: one answer whatever the give order
+
+Ask with `Give = {}` and the first step of a full Ask disagreed (the author's mts: 309.85 against
+230.97 pt; here, at a 200 pt target with min-type 7: 289 against 272.75). Fitting is not monotone
+in width: mts fits at 272.75 pt with nothing given and not at some width above it. The old ladder
+stopped at the first width where everything given failed, which with `Give = {}` is the first
+failure of any kind, and each step's answer was the smallest over every width drawn, including
+those drawn to refine other steps. So the answer depended on which other steps were searched.
+Neither number was "right"; the order of the search decided. Now each step reads only its own
+predicate on widths chosen from it alone, so a shorter give order's needs are a longer one's
+first by construction (`TestAskPrefixAgrees`, which also draws a frame of each need's width and
+finds it fitted having given no more, at that size and type). The price of a non-monotone map is
+explicit: its need is the boundary nearest the target, a width that fits beside one that does not,
+not the smallest lucky width anywhere. Several guide needs moved for that reason (lisbon-metro
+309.51 → 352.86 pt with nothing given: widths around 332 pt fail; interurban's minor-labels step,
+141.86 pt before, was such a lucky width below a failing one).
+
+### Graphviz lock
+
+go-graphviz runs one WebAssembly module per process. Package gv holds a mutex around every call
+into it (`Parse`, `Layout`, hence `Engine`, `Draw`), checking the context before and after
+waiting; the tests' own lock is gone and a test draws from eight goroutines at once.
+
+### Sheets: the host's fit, a house sheet, origins
+
+- `Options.Fit` is the host's fit and wins over `[style.fit] fit`; Draw and Ask both apply it.
+- `Options.DefaultStyle` is used only when the host gives no sheet and the source names none. A
+  sheet the source names that cannot be used is not replaced by the house sheet (the author asked
+  for that one): the drawing is drawn in none with `style_unresolved`, an error, instead of Draw
+  failing as before: a missing sheet is a problem with the drawing, not an unreadable source.
+- `Result.Sheet` and `SheetFor` say which sheet, from where, and the fit, so a host need not
+  parse specs (InQuire parsed DOT with Graphviz for this).
+- Assertions carry `Origin` from where they are made: the reader's are the spec's, a sheet's are
+  marked as appended, `Options.Assert` and `Result.Assert` are the host's. The same text from a
+  spec and a sheet stays two outcomes with two origins.
+
+### Errors with a place
+
+The TOML decoder gives a place only for syntax errors, and puts an error at a line's end on the
+next line; the place is recounted from its byte offset. A key the reader rejects has none from the
+decoder, so `internal/tomlpos` finds the line that writes the key path (table headers, dotted and
+quoted keys, multi-line strings skipped), or the longest written part of it. `style.Error` and
+`maplang.Error` carry `Line` and `Col`.
+
+### extends
+
+A sheet file's extends is relative to its own folder, then from the top (what 0.6 did, kept so
+existing bundles work), `/name` from the top only; cycles are detected on resolved paths.
+
+### The pocket guide at 252 pt
+
+pocket-guide's `legend-clear` failed on interurban and cp-porto in a 252 pt column: the legend
+keeps its type while the map narrows, and no place along the edge was free. A legend on a canvas
+that is not fixed already goes below the drawing; a map fitted to a width has a free height too,
+so when the best edge place still covers a station, hub or line, the canvas grows by a band for
+the legend below the map (above for a north corner; `legend.band = 0` keeps it on the map). The
+set's problems.txt is unchanged (its maps are drawn as written, mostly with heights or clear
+legends); TestFamily's crowded case now turns the band off to keep testing fitting. Shipped sheets
+are tested at 252 and 300 pt.
+
+### Not done
+
+- Ask still draws whole fitting passes; a pass that could resume from the state another width
+  reached would cost less.
+- A non-monotone map's needs depend on the grid; a host that wants a frame robust to nearby widths
+  should still draw at the frame it settles.
+- tomlpos finds keys written on their own line; a key inside a multi-line inline table is placed
+  at the line of its table.
 
 ## Open for Joop
 
