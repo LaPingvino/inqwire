@@ -90,7 +90,8 @@ func (l *layout) linkVia(lk *link) []geom.Point {
 
 // viaRoute is a link's route from a to b through its shaping points: on
 // a schematic layout each piece at the angle set or with one corner
-// (diagonal first), so the line keeps its tracks; otherwise straight
+// (the set's first, as cornersIn gives them), so the line keeps its
+// tracks; otherwise straight
 // from point to point.
 func (l *layout) viaRoute(a, b geom.Point, via []geom.Point) []geom.Point {
 	pts := append(append([]geom.Point{a}, via...), b)
@@ -101,7 +102,7 @@ func (l *layout) viaRoute(a, b geom.Point, via []geom.Point) []geom.Point {
 	for i := 1; i < len(pts); i++ {
 		p, q := pts[i-1], pts[i]
 		if !inSet(q.Sub(p), l.opt.step()) {
-			out = append(out, corners(p, q)[0])
+			out = append(out, cornersIn(p, q, l.opt.step())[0])
 		}
 		out = append(out, q)
 	}

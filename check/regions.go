@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -164,9 +165,8 @@ func (c *checker) bothMembers(g *scene.Area, p, q geom.Point) bool {
 }
 
 // regionLabels holds that every visible region's, group's and sector's
-// name is inside it (its box's centre, and four fifths of the box: the
-// label solver counts a name more than a fifth off its own area as a
-// conflict), or on a leader that starts inside it.
+// name is inside it (no more than a fifth off it, by the solver's own
+// measure, label.OffArea), or on a leader that starts inside it.
 func (c *checker) regionLabels(fail func(string, ...any)) {
 	for _, a := range c.s.Areas {
 		if !regionLike(a) || !a.Visible() || a.Label == nil || a.Label.Text == "" {
@@ -180,8 +180,12 @@ func (c *checker) regionLabels(fail func(string, ...any)) {
 			if !a.Contains(l.Leader[0]) {
 				fail("the leader of %s's name starts outside it", a.ID)
 			}
-		case !a.Contains(l.Box.Center()) || areaShare(a, l.Box) < 0.8-1e-9:
-			fail("the name of %s is not inside it", a.ID)
+		default:
+			// the solver's own measure (turned names included) and its
+			// line: more than a fifth off is off
+			if off, ok := label.OffArea(c.s, a); !ok || off > label.OffConflict {
+				fail("the name of %s is not inside it", a.ID)
+			}
 		}
 	}
 }
@@ -189,21 +193,6 @@ func (c *checker) regionLabels(fail func(string, ...any)) {
 // regionLike reports whether a is a region, a group of regions or a
 // sector.
 func regionLike(a *scene.Area) bool { return a.Region || len(a.Members) > 0 || a.SectorOf != "" }
-
-// areaShare is the share of box r inside area a (sampled).
-func areaShare(a *scene.Area, r geom.Rect) float64 {
-	in, n := 0, 0
-	for i := 0; i < 5; i++ {
-		for j := 0; j < 3; j++ {
-			p := geom.Pt(r.Min.X+r.W()*(float64(i)+0.5)/5, r.Min.Y+r.H()*(float64(j)+0.5)/3)
-			n++
-			if a.Contains(p) {
-				in++
-			}
-		}
-	}
-	return float64(in) / float64(n)
-}
 
 // ringsArea is the area of rings taken even–odd: outer rings less the
 // holes inside them (a ring inside an odd number of others is a hole).

@@ -1729,9 +1729,9 @@ read as its neighbour's.
 - `borders-source`: every border drawn (area or group outline) runs along the topology's arcs,
   and no arc between two members of one group is drawn as the group's border: no invented
   borders, none lost.
-- `area-labels`: every region's, group's and sector's name is drawn inside it (its centre, and
-  four fifths of its box, the same fifth the solver counts as a conflict), or on a leader from a
-  point inside it.
+- `area-labels`: every region's, group's and sector's name is drawn inside it (no more than a
+  fifth off it, by the solver's own measure `label.OffArea`, turned names included, and its
+  conflict line `label.OffConflict`), or on a leader from a point inside it.
 - `sectors-tile:AREA`: the sectors' areas sum to the parent's (to a millionth) and a point inside
   each lies in no other.
 
@@ -1779,15 +1779,28 @@ paint properties.
 
 - `maplang/testdata/areas/aml-zones.toml`: the 18 municipalities of the Lisbon metropolitan area
   from OpenStreetMap (ODbL; relation IDs and method in the GeoJSON's header members), grouped
-  into seven illustrative zones (not any operator's fares), with values, two ranges, and four
-  connections, one with a shaping point. The GeoJSON was made from the OSM API's relations by
+  into seven illustrative zones (not any operator's fares), with values, two ranges, four
+  connections (two with a shaping point), and the Arrábida group split into three sectors (a
+  group of MultiPolygon members). The GeoJSON was made from the OSM API's relations by
   simplifying every OSM way once (15 m) before joining rings, so neighbours share borders vertex
   for vertex (157 KB, 7761 points).
 - `maplang/testdata/areas/office-floor.toml`: a made-up floor plan in plane metres: rooms as
   regions sharing walls, departments as groups, access level as the value, doors as connections,
   the open office split into three desk sectors.
 
-Both draw with no errors and every region assertion holding.
+Both draw with no errors and every region assertion holding, and are pinned by SVG goldens
+(`TestAreasGolden`, compared within 0.05 as the other goldens, so arm64's fused multiply-adds
+pass and a changed decision fails). `TestRegionAssertionsFail` breaks each assertion on purpose (a
+region in no group, a moved corner, a group drawn as its members, a name moved off) and holds
+that it fails; `TestGroupByAndPrefix`, `TestConnectionPill`, `TestShapingPoints(OnTheSet)` and
+`TestSmallRegionLeader` cover the rest. The existing set draws exactly as before: every map's
+errors, warnings and crossings are unchanged in flowline and no sheet at 252, 300 and 800 pt, and
+no golden moved.
+
+Under the schematic and gridline sheets both fixtures fail the sheets' own
+`angles-in:octilinear` assertion: they are geographic layouts, whose straight connections are not
+on the set, as every geographic map in the set fails it under those sheets (interurban,
+lisbon-suburban, …). A schematic map's connections are routed on its angles.
 
 ### Not done
 

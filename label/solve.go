@@ -1034,6 +1034,10 @@ const hintNear = 0.5
 // counted in 36ths, so the fraction never equals it.
 const offConflict = 0.2
 
+// OffConflict is offConflict for the checks: an area's name more than
+// this fraction off its own area is not on it.
+const OffConflict = offConflict
+
 // areaCandidates places an area's name: around its anchor when it has
 // one (centred on it first, then the compass points), else at points
 // inside the area where the whole name fits, the most central first.

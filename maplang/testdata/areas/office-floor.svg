@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="360" viewBox="0 0 520 360">
+<title>Second floor</title>
+<defs><clipPath id="canvas"><rect x="0" y="0" width="520" height="360"/></clipPath></defs>
+<g clip-path="url(#canvas)">
+<rect x="0" y="0" width="520" height="360" fill="white"/>
+<path id="area-visitors" d="M149.87,321.6 L149.87,227.2 L149.87,132.8 L24,132.8 L24,227.2 L24,321.6 Z" fill-rule="evenodd" fill="#fbe3a6" stroke="#ffffff" stroke-width="1.4"/>
+<path id="area-shared" d="M24,132.8 L149.87,132.8 L149.87,227.2 L149.87,321.6 L212.8,321.6 L212.8,132.8 L212.8,38.4 L149.87,38.4 L24,38.4 Z" fill-rule="evenodd" fill="#df7559" stroke="#ffffff" stroke-width="1.4"/>
+<path id="area-engineering" d="M212.8,321.6 L496,321.6 L496,132.8 L496,38.4 L354.4,38.4 L212.8,38.4 L212.8,132.8 Z" fill-rule="evenodd" fill="#6c3b7a" stroke="#ffffff" stroke-width="1.4"/>
+<path id="area-desks-a" d="M212.8,321.6 L280.98,321.6 L343.91,132.8 L212.8,132.8 Z" fill-rule="evenodd" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<path id="area-desks-b" d="M280.98,321.6 L444.87,321.6 L350.47,132.8 L343.91,132.8 Z" fill-rule="evenodd" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<path id="area-desks-c" d="M444.87,321.6 L496,321.6 L496,132.8 L354.4,132.8 L350.47,132.8 Z" fill-rule="evenodd" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<path id="edge-front.1" d="M86.93,274.4 C118.4,242.93 149.87,211.47 181.33,180" fill="none" stroke="#3d3d3d" stroke-width="1.2"/>
+<path id="edge-office.1" d="M181.33,180 C239.02,195.73 296.71,211.47 354.4,227.2" fill="none" stroke="#3d3d3d" stroke-width="1.2"/>
+<path id="edge-labs.1" d="M181.33,180 C215.42,148.53 249.51,117.07 283.6,85.6" fill="none" stroke="#3d3d3d" stroke-width="1.2"/>
+<rect x="132.18" y="233.39" width="28.53" height="12.24" rx="6.12" fill="#3d3d3d"/>
+<text x="146.45" y="241.94" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">door</text>
+<rect x="233.67" y="213.63" width="59.59" height="12.24" rx="6.12" fill="#3d3d3d"/>
+<text x="263.46" y="222.18" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">badge door</text>
+<rect x="183.88" y="106.32" width="59.59" height="12.24" rx="6.12" fill="#3d3d3d"/>
+<text x="213.67" y="114.87" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">badge door</text>
+<text x="86.93" y="229.63" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="black">Visitors</text>
+<text x="164.49" y="89.14" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="black">Staff</text>
+<text x="354.4" y="182.43" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">Engineering</text>
+<text x="267.73" y="190.16" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">Desks A</text>
+<text x="356.68" y="269.51" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">Desks B</text>
+<text x="440.43" y="190.8" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#ffffff">Desks C</text>
+<g id="legend">
+<rect x="399.77" y="277.27" width="114.23" height="76.73" fill="white" stroke="#888"/>
+<text x="405.77" y="294.79" font-family="Helvetica, Arial, sans-serif" font-size="14.4" font-weight="bold" fill="#111">Second floor</text>
+<text x="405.77" y="313.12" font-family="Helvetica, Arial, sans-serif" font-size="7.65" font-weight="bold" fill="black">Access</text>
+<rect x="405.77" y="318.44" width="24" height="6.33" fill="#fbe3a6" stroke="#8a8a8a"/>
+<text x="435.77" y="323.67" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">anyone</text>
+<rect x="405.77" y="329" width="24" height="6.33" fill="#df7559" stroke="#8a8a8a"/>
+<text x="435.77" y="334.23" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">staff</text>
+<rect x="405.77" y="339.55" width="24" height="6.33" fill="#6c3b7a" stroke="#8a8a8a"/>
+<text x="435.77" y="344.79" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">badge</text>
+</g>
+</g>
+</svg>

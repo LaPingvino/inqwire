@@ -18,7 +18,7 @@ width = 520
 height = 620
 layout = "geographic"
 legend = { corner = "nw" }
-assert = ["groups-complete", "borders-source", "area-labels"]
+assert = ["groups-complete", "borders-source", "area-labels", "sectors-tile:arrabida"]
 
 [areas.aml]
 geojson = "aml-municipalities.geojson"
@@ -59,6 +59,23 @@ value = 4
 name = "Arrábida"
 areas = ["Palmela", "Setúbal", "Sesimbra"]
 value = 4
+
+# Arrábida split into illustrative sectors (a zone's numbered parts):
+# each the part of the group nearest its point.
+[sector.a1]
+in = "arrabida"
+name = "A1"
+at = [-9.12, 38.47]
+
+[sector.a2]
+in = "arrabida"
+name = "A2"
+at = [-8.89, 38.53]
+
+[sector.a3]
+in = "arrabida"
+name = "A3"
+at = [-8.78, 38.66]
 
 [scale]
 title = "Zones from Lisboa"
