@@ -44,6 +44,9 @@ func Parse(ctx context.Context, src []byte) (*scene.Scene, error) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if err := ctx.Err(); err != nil { // cancelled while waiting
+		return nil, err
+	}
 	g, err := graphviz.ParseBytes(src)
 	if err != nil {
 		return nil, fmt.Errorf("dot: %w", err)

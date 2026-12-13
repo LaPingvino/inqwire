@@ -77,6 +77,9 @@ func Layout(ctx context.Context, s *scene.Scene, opt Options) error {
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if err := ctx.Err(); err != nil { // cancelled while waiting
+		return err
+	}
 	gz, err := graphviz.New(ctx)
 	if err != nil {
 		return err
