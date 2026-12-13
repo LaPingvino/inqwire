@@ -268,3 +268,20 @@ func TestOrthogonalSet(t *testing.T) {
 		}
 	}
 }
+
+// A cluster's title goes where Graphviz kept room for it: at the foot
+// of its box in a diagram ranked bottom to top.
+func TestTitleWhereGraphvizKeptRoom(t *testing.T) {
+	src := `digraph g { rankdir=BT; subgraph cluster_a { label="a long cluster title"; x; y; } x -> y; z -> x; }`
+	d, err := gv.Draw(context.Background(), []byte(src), gv.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := d.Scene.Groups[0]
+	if g.Label.Hint.Dir != scene.S {
+		t.Fatalf("title side %q, want s", g.Label.Hint.Dir)
+	}
+	if b := g.Label.Box; b.Center().Y < g.Bounds.Center().Y {
+		t.Errorf("title at %v, in the upper half of %v", b, g.Bounds)
+	}
+}

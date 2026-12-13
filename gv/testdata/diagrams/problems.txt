@@ -4,12 +4,6 @@ go-nethttp.dot
 go-timeline.dot
 go-types.dot
 inqwire-packages.dot
-  warning label_gap BurntSushi/toml
-  warning label_gap geom
-  warning label_gap go-graphviz
-  warning label_over_node core (standard library only)
-  warning label_over_node outside dependencies
-  warning label_over_node outside dependencies
 tcp-states.dot
   warning edge_through_label active OPEN / snd SYN
   warning label_far timeout = 2MSL

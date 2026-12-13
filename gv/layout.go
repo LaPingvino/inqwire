@@ -186,6 +186,16 @@ func readGroups(s *scene.Scene, g *cgraph.Graph, flip func(x, y float64) geom.Po
 			if r, ok := rect(sg.GetStr("bb")); ok && grp.Kind == "cluster" {
 				a, b := flip(r.Min.X, r.Max.Y), flip(r.Max.X, r.Min.Y)
 				grp.Bounds = geom.Rect{Min: a, Max: b}
+				// the title goes where Graphviz kept room for it: at the
+				// foot when its lp lies in the lower half (labelloc=b, or
+				// a rank direction bottom to top)
+				if x, y, ok := points(sg.GetStr("lp")); ok && grp.Label != nil && grp.Label.Text != "" {
+					if p := flip(x, y); p.Y > grp.Bounds.Center().Y {
+						grp.Label.Hint.Dir = scene.S
+					} else if grp.Label.Hint.Dir == scene.S {
+						grp.Label.Hint.Dir = scene.N
+					}
+				}
 			}
 		}
 		if err := readGroups(s, sg, flip, depth+1); err != nil {

@@ -22,12 +22,6 @@ go-types.dot at 300: pocket, 300 × 430.48 pt, scale 0.53, type 5.35 pt, prints 
   warning text_too_small pocket
 inqwire-packages.dot at 300: pocket, 300 × 274.72 pt, scale 0.64, type 6.4 pt, prints 300 × 274.72 pt; reflowed: implied edges left out: nothing had to give
   info edges_omitted implied
-  warning label_gap BurntSushi/toml
-  warning label_gap geom
-  warning label_gap go-graphviz
-  warning label_over_node core (standard library only)
-  warning label_over_node outside dependencies
-  warning label_over_node outside dependencies
   info reflow layout
 tcp-states.dot at 300: pocket, 300 × 342.29 pt, scale 0.62, type 4.99 pt, prints 300 × 342.29 pt; gave spacing; type under the 5.5 pt floor
   warning edge_through_label SEND / snd SYN
@@ -55,12 +49,6 @@ go-types.dot at 800: page, 800 × 1132.41 pt, scale 1.16, type 11.57 pt, prints 
   info edges_omitted implied
   info reflow layout
 inqwire-packages.dot at 800: page, 800 × 391.15 pt, scale 0.92, type 9.19 pt, prints 800 × 391.15 pt: nothing had to give
-  warning label_gap BurntSushi/toml
-  warning label_gap geom
-  warning label_gap go-graphviz
-  warning label_over_node core (standard library only)
-  warning label_over_node outside dependencies
-  warning label_over_node outside dependencies
 tcp-states.dot at 800: page, 800 × 978.13 pt, scale 1.5, type 11.98 pt, prints 800 × 978.13 pt: nothing had to give
   warning edge_through_label active OPEN / snd SYN
   warning label_far timeout = 2MSL
