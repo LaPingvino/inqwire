@@ -7,6 +7,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/goccy/go-graphviz"
 	"github.com/goccy/go-graphviz/cgraph"
@@ -19,6 +20,13 @@ import (
 	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/text"
 )
+
+// mu serialises every call into Graphviz: go-graphviz runs one
+// WebAssembly module for the whole process, which is not safe for
+// concurrent use. Parse and Layout (and so Engine and Draw) hold it, so
+// a host may call them from any goroutine; DOT work then runs one call
+// at a time, maps beside it in parallel.
+var mu sync.Mutex
 
 // Engines are the Graphviz layout engines Layout accepts.
 var Engines = []string{"dot", "neato", "fdp", "sfdp", "circo", "twopi", "osage", "patchwork"}
@@ -64,6 +72,11 @@ func Layout(ctx context.Context, s *scene.Scene, opt Options) error {
 		return fmt.Errorf("unknown layout engine %q (have %s)", engine, strings.Join(Engines, ", "))
 	}
 	src := dot.Bytes(s, dot.Options{Layout: true})
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	mu.Lock()
+	defer mu.Unlock()
 	gz, err := graphviz.New(ctx)
 	if err != nil {
 		return err

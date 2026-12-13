@@ -151,22 +151,10 @@ func firstDiff(a, b string) string {
 	return "the drawing with it has more lines"
 }
 
-// gvMu serialises Graphviz: its WebAssembly module is not safe for
-// concurrent layouts.
-var gvMu sync.Mutex
-
 // baseline draws a fixture once per target, with no sheet.
 type baseline struct {
 	once sync.Once
 	out  string
-}
-
-func drawLocked(t *testing.T, path string, target scene.Target, sh *style.Sheet) string {
-	if strings.HasSuffix(path, ".dot") {
-		gvMu.Lock()
-		defer gvMu.Unlock()
-	}
-	return drawFixture(t, path, target, sh)
 }
 
 // TestPaintMovesNothing draws every fixture at its own size once per
@@ -203,8 +191,8 @@ func TestPaintMovesNothing(t *testing.T) {
 					t.Skip("a large map: run without -short")
 				}
 				t.Parallel()
-				own.once.Do(func() { own.out = drawLocked(t, path, scene.Target{}, nil) })
-				if got := drawLocked(t, path, scene.Target{}, sh); got != own.out {
+				own.once.Do(func() { own.out = drawFixture(t, path, scene.Target{}, nil) })
+				if got := drawFixture(t, path, scene.Target{}, sh); got != own.out {
 					t.Errorf("paint property %s moved the layout:\n\t%s", p, firstDiff(own.out, got))
 				}
 			})
@@ -214,8 +202,8 @@ func TestPaintMovesNothing(t *testing.T) {
 				t.Skip("a large map: run without -short")
 			}
 			t.Parallel()
-			base := drawLocked(t, path, pocket, nil)
-			if got := drawLocked(t, path, pocket, every); got != base {
+			base := drawFixture(t, path, pocket, nil)
+			if got := drawFixture(t, path, pocket, every); got != base {
 				t.Errorf("paint moved the pocket layout:\n\t%s", firstDiff(base, got))
 			}
 		})
@@ -253,8 +241,6 @@ func TestPaintInvisibleToLayout(t *testing.T) {
 		}
 		read := func() *scene.Scene {
 			if strings.HasSuffix(path, ".dot") {
-				gvMu.Lock()
-				defer gvMu.Unlock()
 				s, err := gv.Parse(context.Background(), src)
 				if err != nil {
 					t.Fatal(err)

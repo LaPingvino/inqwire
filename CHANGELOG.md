@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- Graphviz is safe to call from any goroutine: package `gv` holds its own lock around every call
+  into go-graphviz's one WebAssembly module (`Parse`, `Layout`, and so `Engine` and `Draw`), and
+  stops before Graphviz on a cancelled context. A host needs no lock of its own.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

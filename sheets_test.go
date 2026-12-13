@@ -73,10 +73,6 @@ func TestShippedSheetsHold(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if strings.HasSuffix(f, ".dot") {
-					gvMu.Lock()
-					defer gvMu.Unlock()
-				}
 				r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: tg.target, Style: sh})
 				if err != nil {
 					t.Fatal(err)
@@ -117,8 +113,6 @@ func TestSheetAttaches(t *testing.T) {
 	draw := func(src string, opt inqwire.Options) *inqwire.Result {
 		t.Helper()
 		opt.DOT = gv.Engine{}
-		gvMu.Lock()
-		defer gvMu.Unlock()
 		r, err := inqwire.Draw(context.Background(), []byte(src), opt)
 		if err != nil {
 			t.Fatal(err)

@@ -35,8 +35,15 @@ import (
 
 // Parse reads DOT source into a scene. Nothing is laid out yet; call
 // Layout for positions. The context is passed to Graphviz.
+//
+// Parse holds the package's Graphviz lock (see Layout): it is safe to
+// call from several goroutines.
 func Parse(ctx context.Context, src []byte) (*scene.Scene, error) {
-	_ = ctx
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	mu.Lock()
+	defer mu.Unlock()
 	g, err := graphviz.ParseBytes(src)
 	if err != nil {
 		return nil, fmt.Errorf("dot: %w", err)

@@ -857,8 +857,8 @@ reference, this the reasoning.
 - **The test is the contract.** `TestPaintMovesNothing` draws every fixture once per paint
   property (taken from `style.Props`, so new ones are covered) and compares an exact fingerprint
   of the layout; `TestPaintInvisibleToLayout` holds that the layout phase writes nothing paint.
-  Graphviz's WebAssembly module is not safe for concurrent layouts, so DOT draws in tests are
-  serialised.
+  Graphviz's WebAssembly module is not safe for concurrent layouts, so DOT draws are
+  serialised (since the asks round by package gv's own lock, for every host).
 - **min-type as a hard floor.** On a map fitted to its target, `Scene.TypeFloor` (fit.min-type or
   fit.shrink, else the class's min-font) holds every text at or above it: label styles in
   `Scene.Labels`, sublabels and badges in `label.measureBlock`, legend and note fonts. A scaled DOT
