@@ -1433,7 +1433,7 @@ probes 46, 33, 41, 17 at its own size); 150–190 pt errors 1421 → 1413; the g
 157 → 159. Goldens: every map at its own size draws as before (problems.txt unchanged; lisbon's
 golden SVG unchanged).
 
-### Ask resumes### Ask resumes
+### Ask resumes
 
 Ask's grid was anchored at each target's width (index 0), so two targets shared no widths and no
 drawing could be handed on. Now the widths other than the target's are the rungs of one ladder,
@@ -1473,11 +1473,113 @@ probes are spread over its range and seldom land on the narrowed width), and it 
 width up to 2%, so it is not kept. The target's own capped drawing is not rebuilt from samples:
 it would need the frame's judgement (errors, the legend) in every sample.
 
+## The curvy round: the crowded centre under flowline (handover 110)
+
+The first user drew his Lisbon suburban map with ferries (lisbon-suburban-ferries) in a curvy
+sheet and found the centre cramped beside his hand-drawn map: Cais do Sodré and Belém colliding,
+label_far Entrecampos 30.1 pt, label_gap Belém / Belém pier 1.1 pt, lines through Cacilhas, Cais
+do Sodré and Terreiro do Paço.
+
+**What his render was.** Not this version's flowline: its curves are straight cubics (collinear
+controls), its ground white, its centre enlarged 2.6 times (not grown). It matches this version
+drawn in the *schematic* sheet (the factor kept at 2.6), which reports the same problems but
+label_far. In flowline the map's centre grows to 4.68 and draws without label_far or label_gap.
+
+### Centre metrics
+
+A crowded centre is now measured, not judged by eye (`check.CentreOf`, docs/MAPS.md
+"Assertions"): the stations within `centre.reach` (1.5) times the enlarged centre's radius
+(`Scene.Core`, set by maplang from `expand` or the automatic centre's place), else the densest
+core (the automatic enlargement's radius, by geography when the stations have it, so every sheet
+measures the same stations); their names' least gap to any name, overlaps, names far from their
+station, names with a line through them, and the least spacing of named stations, gaps and
+spacing in em of the type (a hand map at 16 pt and a pocket map at 6 pt compare). The reach is
+wider than the enlargement because the names just outside it crowd against it: at 1.0 the
+reported Belém and Entrecampos (3.03 and 3.9 km from the middle of a 3 km enlargement) were
+outside. The `centre-*` assertions hold a map or sheet to them; the contact sheet prints them.
+
+**His hand map in numbers** (`internal/handmeasure`; the numbers only are kept, in
+`maplang/testdata/maps/centre-targets.txt`): 9 stations and names in the centre; least gap
+0.35 em (Liberation or Noto Sans Bold; in DejaVu Sans Bold, wider, Belém and Cais do Sodré overlap
+by about 3 pt, so the measure depends on the face by that much); no name far; 3 names with a line
+through; named stations at least 4.14 em apart. `TestCentreTargets` holds flowline to that at the
+map's own size, his: gap 0.77 em, no overlap, none far, 2 through, spacing 4.18 em. At the guide's
+sizes the spacing target is out of reach (300 pt: 3.48 em; 252 pt: 2.92 em, gap 0.31 em; 800 pt:
+3.77 em): pocket type on a pocket page leaves fewer ems between stations than his 16 pt on 620 pt.
+
+### Why flowline's cores were worse than schematic's
+
+At 300 pt the set drew in flowline with 89 crossings against schematic's 52, and more names with
+a line through them in every crowded core (Berlin 13 → 15, Helsinki 8 → 10, Toronto 8 → 12).
+Flowline with `route-shape = "polyline"` drew with 57: the curves, not flowline's wider lines and
+markers or its enlargement choices, made the difference. Each link was one cubic on its chord,
+whose ends followed the line's direction through its stops: on a schematic layout that leaves the
+track the layout chose for it, so lines that share a corridor on different links (Helsinki's
+trunks) cross back and forth, and curves cut across names the layout had given room. Making the
+lines side by side on a link share their ends' directions (so a bundle never crosses itself) was
+not enough: Helsinki 41 → 40, Lindau 9 → 16.
+
+**Now a smooth line keeps the layout's track.** On a schematic layout it is its octilinear route
+with every corner rounded as far as its runs allow (half the shorter run): the corridors, the
+bundles and the room the enlargement made are the schematic's, and every curve leaves and meets
+its stops along the angle set (flowline passes `angles-in:octilinear` on Prague,
+`TestSmoothKeepsTracks`). On a geographic layout, which has no tracks, it stays one cubic a link
+through the stops, and lines side by side share their ends' directions: where they part at a stop
+the curve leaves it in the link's own direction. A line still turns at a stop where its links meet
+at an angle (hidden under the stop's dot); that is the cost of keeping to the track.
+
+The set in flowline, errors / warnings / crossings, before → after:
+
+| | 252 × 391 | 300 pt | 800 pt |
+|---|---|---|---|
+| all 16 maps | 103 / 466 / 212 → 106 / 502 / 144 | 77 / 360 / 89 → 63 / 322 / 58 | 6 / 77 / 45 → 7 / 67 / 23 |
+
+Crowded cores at 300 pt: Berlin 30 / 135 / 31 → 24 / 131 / 16; Helsinki 29 / 115 / 41 → 27 / 89 /
+29 (centre overlaps 3 → 0, through 10 → 7); Toronto 13 / 46 / 3 → 7 / 26 / 0; Lindau 4 / 27 / 9 →
+3 / 24 / 7; Prague 1 / 4 / 0 → 1 / 6 / 0. Geographic maps (both Lisbon suburban maps) are
+unchanged. Worse: at 252 pt Berlin's warnings (179 → 224, with crossings 171 → 120), lisbon-metro
+leaves Campo Grande without a place (1 → 2 errors), norway-rail 4 → 6 errors; norway-rail at 300
+pt 0 → 1 error and 11 → 25 warnings, where its probes now pick the automatic factor 3 over 2.2 (329
+against 367, where they were 342 against 333) and the fitted drawing at 3 is worse (the probe and
+fit mismatch the steady round left open); Helsinki at 800 pt 2 → 3 errors. The schematic sheet and
+drawings in no sheet draw as before (problems.txt and the goldens unchanged).
+
+**Route shape on lines.** `route-shape` applies to lines as well as the drawing
+(`[rule."line.rail"] route-shape = "smooth"`, `scene.Line.RouteShape`); lines side by side on a
+link keep one shape: the link is curved only when all of them are.
+
+### Tried and not kept
+
+- **Names of termini and interchanges in the centre kept clear of lines** (a line through such a
+  name costing twice as much, `label.centre-key-cross = 2`): flowline errors 106 → 109, 63 → 67,
+  7 → 9 at 252/300/800, and both Lisbon suburban maps at 300 pt flipped to a worse factor (centre
+  gap 0.62 → 0.02 em). Termini (key) and interchanges (major) keep the protection they had: they
+  are never left out.
+- **Larger enlargement candidates under flowline.** The probe scores per factor (Prague, Toronto,
+  lisbon-suburban-ferries at 300 pt) differ by noise more than by factor, and the least spacing in
+  a schematic core is the grid step (2.2 em at pocket type) whatever the factor: more enlargement
+  spreads the median link, not the shortest.
+
+### The adoption gate: not passed, the default not flipped
+
+The owner asked that train lines default to curves like the metro, once flowline on
+lisbon-suburban-ferries meets the hand map's centre with no regressions elsewhere. At the map's
+own size it does; at 252, 300 and 800 pt the spacing target is not reached, and the change above
+regresses some maps at 252 pt (and norway-rail at 300 pt). So rail lines stay straight by default.
+Measured for when it is taken up: drawing rail lines smooth in no sheet (a rail default in the
+pipeline, `route-shape = "polyline"` in schematic and gridline) changes the no-sheet set at 252
+and 800 pt by nothing in the totals and at 300 pt by two warnings (lisbon-suburban keeps Belém and
+Algés pier, which it dropped, at 5.5 pt type instead of 6; centre gap 0 → 0.53 em, spacing 2.49 →
+3.48 em). A sheet that wants it now writes `[rule."line.rail"] route-shape = "smooth"`.
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted
   at 8 pt and now draws 71 of its 194 edges (a twenty-sixth of the crossings, 10 pt). A floor
   trigger would keep every edge there and still reduce where the type fails; the class trigger was
   chosen because 1439 crossings do not read at any type. Say if the floor is the rule you want.
+- Curvy rail by default waits on the gate ("The curvy round"): the hand map's centre is met at
+  its own size, not at the guide's sizes, and a few maps regress at 252 pt. Say if the own-size
+  verdict is the one you want; the flip itself is measured and small.
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written
   and with his ferries.

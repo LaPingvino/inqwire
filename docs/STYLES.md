@@ -116,7 +116,13 @@ step (deviation sin²(180°/step·θ)), one-corner routes between the set's two 
 of a link, coastlines simplified to the set. A map whose `layout` is `"schematic"` takes the
 sheet's set; `layout = "orthogonal"` or `"hexalinear"` in the map wins over the sheet.
 
-Not built: `angles` `curved` (`route-shape = "smooth"` curves the lines), `label-rule` `any`, text `case`, interchange shapes `capsule` and `connector`.
+`route-shape = "smooth"` curves the lines: on a schematic layout each keeps its octilinear track,
+every corner rounded as far as its runs allow; on a geographic layout each link is one curve
+through its stops, lines side by side sharing their directions. It applies to the drawing and to
+lines (`[rule."line.rail"] route-shape = "smooth"`); lines side by side on a link keep one shape,
+curved only when all of them are.
+
+Not built: `angles` `curved`, `label-rule` `any`, text `case`, interchange shapes `capsule` and `connector`.
 
 ### Edge routing (DOT diagrams)
 
@@ -229,7 +235,7 @@ names. A test keeps house names and their typefaces out.
 |---|---|---|---|
 | `base` | anything | nothing: InqWire's defaults | none |
 | `schematic` | metro maps | octilinear, corners 0.9em, ticks for stops, rings for interchanges, heavy lines | `angles-in:octilinear:not=ferry`, `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
-| `flowline` | metro and tram maps | each line one flowing curve (`route-shape = "smooth"`), dots, warm paper | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
+| `flowline` | metro and tram maps | flowing lines (`route-shape = "smooth"`: rounded tracks on a schematic layout, one curve a link on a geographic one), dots, warm paper | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
 | `gridline` | metro maps | octilinear on a coarse grid, sharp corners, dots | `angles-in:octilinear:not=ferry`, `markers:station=dot` |
 | `mainline` | national and regional rail | geography kept (`angles = "any"`), thin lines, open circles | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
 | `technical` | DOT diagrams | DejaVu Sans, straight segments, boxes, open arrows, black on white | `labels:horizontal`, `legend-clear` |
@@ -250,6 +256,7 @@ A sheet's `[style.asserts] all` uses the assertion language of maps (docs/MAPS.m
 | `min-type:SIZE` | no text prints under SIZE (names, sublabels, badges, the legend, notes) |
 | `label-distance:LENGTH` | every name beside its node lies within LENGTH of it (points or em; a name on a leader is tied by its line) |
 | `legend-clear` | the legend covers no node, hub or box, name or line |
+| `centre-gap:LENGTH`, `centre-overlaps:N`, `centre-far:N`, `centre-through:N`, `centre-spacing:LENGTH` | the crowded centre reads at least so well (docs/MAPS.md, "Assertions"); e.g. `centre-gap:0.5em`, `centre-through:0` |
 
 Failures are reported with their place, like every other problem (`assert_failed`, the first
 places named and how many more), in `inqwire check`, in InQuire's `check` and in `inquire test`.

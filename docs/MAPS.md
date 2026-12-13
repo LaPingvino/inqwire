@@ -328,8 +328,28 @@ where a line does.
 
 A style sheet adds its own assertions (`[style.asserts]`): `angles-in:SET[:not=A,B]`,
 `labels:horizontal`, `markers:CLASS=MARKER`, `min-type:SIZE`, `label-distance:LENGTH` and
-`legend-clear`, which a map may also write in its `assert` list; docs/STYLES.md says what each
+`legend-clear` (and may use the centre assertions below), which a map may also write in its `assert` list; docs/STYLES.md says what each
 holds.
+
+**The crowded centre** has assertions of its own, for a map or a sheet that wants its centre to
+read at least so well. The centre is the enlarged centre's circle (`expand`'s, or the one the
+automatic enlargement found) widened by the style property `centre.reach` (1.5: the stations
+just outside the enlargement crowd against it too), else the densest core of the stations; its
+names are those of its stations and hubs.
+
+| Assertion | Holds when |
+|---|---|
+| `centre-gap:LENGTH` | no centre name lies nearer another name than LENGTH (points, or em of the smaller type; an overlap is 0) |
+| `centre-overlaps:N` | at most N centre names overlap another name |
+| `centre-far:N` | at most N centre names lie further from their station than `label_far` allows |
+| `centre-through:N` | at most N centre names have a line through them |
+| `centre-spacing:LENGTH` | no two named centre stations (not of one hub) lie nearer each other than LENGTH (points or em) |
+
+`check.CentreOf` gives the numbers themselves, and `go run ./internal/sheet` prints them for every
+drawing. `go run ./internal/handmeasure -map MAP.toml HAND.svg` measures a hand-drawn SVG of the
+same map the same way (station marks and names matched by name, boxes by InqWire's measurer), so
+a hand map can be a target in numbers: `maplang/testdata/maps/centre-targets.txt` keeps such
+targets, checked by `TestCentreTargets`.
 
 An `only` name that is no line ID, mode or class but looks like some
 lines (a network name, `mts` for lines `mts1`…`mts3`) is reported as

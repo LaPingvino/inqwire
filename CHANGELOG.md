@@ -6,6 +6,31 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Changed
+
+- **Smooth lines keep their tracks.** `route-shape = "smooth"` (the flowline sheet) on a schematic
+  layout draws each line on its octilinear track, every corner rounded as far as its runs allow,
+  instead of one cubic per link across it; on a geographic layout lines side by side share their
+  ends' directions and no longer cross. The set in flowline at 300 pt: errors 77 → 63, warnings
+  360 → 322, crossings 89 → 58 (Helsinki 41 → 29, Toronto errors 13 → 7); at 800 pt crossings 45 →
+  23; at 252 pt crossings 212 → 144 but errors 103 → 106 (docs/DESIGN.md, "The curvy round").
+  Train lines are not curved by default: the adoption gate did not pass.
+
+### Added
+
+- **Centre metrics.** `check.CentreOf` measures a drawing's crowded centre (the enlarged centre's
+  circle, `Scene.Core`, widened by the style property `centre.reach`, else the densest core): the
+  least gap between its names and any other (em and pt), overlaps, names far from their station,
+  names with a line through them, and the least spacing of its named stations. The assertions
+  `centre-gap:LENGTH`, `centre-overlaps:N`, `centre-far:N`, `centre-through:N` and
+  `centre-spacing:LENGTH` hold a map or a sheet to them; the contact sheet prints them per drawing.
+- `internal/handmeasure` measures a hand-drawn SVG of a map the same way, so a hand map can be a
+  target in numbers; `maplang/testdata/maps/centre-targets.txt` (`TestCentreTargets`) holds
+  lisbon-suburban-ferries in flowline to the numbers of the first user's hand map (only the numbers
+  are kept).
+- `route-shape` applies to lines too (`[rule."line.rail"] route-shape = "smooth"`):
+  `scene.Line.RouteShape`, over the drawing's.
+
 ## [0.10.0] - 2026-12-13
 
 ### Changed
