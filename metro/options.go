@@ -13,6 +13,10 @@ type Options struct {
 	// Schematic draws lines at multiples of 45°; false keeps the
 	// projected geography (straight lines from stop to stop).
 	Schematic bool
+	// Angles is the schematic angle set, the step between directions in
+	// degrees: Octilinear (45, also 0), Orthogonal (90) or Hexalinear
+	// (60).
+	Angles float64
 	// Expand enlarges the centre; nil for none.
 	Expand *Expand
 	// Grid is the spacing of the schematic grid in points; 0 chooses one

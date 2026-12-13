@@ -188,7 +188,7 @@ func TestErrors(t *testing.T) {
 		{"[rule.station]\ncolour = \"redd\"\n", "no colour"},
 		{"[rule.station]\nangles = \"octilinear\"\n", "drawing only"},
 		{"[rule.node]\nline-width = 2\n", "applies to"},
-		{"[rule.\"*\"]\nangles = \"hexalinear\"\n", "not built"},
+		{"[rule.\"*\"]\nangles = \"curved\"\n", "not built"},
 		{"[style]\nextends = \"nope\"\n", "unknown style sheet"},
 		{"[style.fit]\nmin-type = \"1em\"\n", "type size"},
 		{"[style.fit]\ngive = [\"colours\"]\n", "give"},

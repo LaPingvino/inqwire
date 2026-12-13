@@ -178,3 +178,30 @@ at = [2, 1]
 		t.Errorf("Options.Style does not replace [map] style: %v", r.Assertions)
 	}
 }
+
+// The orthogonal and hexalinear angle sets run through the octilinear
+// machinery: drawn in each, the metro maps' lines keep to the set.
+func TestAngleSets(t *testing.T) {
+	for _, set := range []string{"orthogonal", "hexalinear"} {
+		src := "[style]\nname = \"t\"\n[style.asserts]\nall = [\"angles-in:" + set + ":not=ferry\"]\n[rule.\"*\"]\nangles = \"" + set + "\"\n"
+		sh, err := style.Parse([]byte(src), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{maps + "porto.toml", maps + "prague-metro.toml", maps + "lisbon-metro.toml"} {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := inqwire.Draw(context.Background(), b, inqwire.Options{Format: inqwire.Map, Style: sh})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range r.Problems {
+				if p.Code == check.CodeAssertFailed && strings.Contains(p.Message, "angles") {
+					t.Errorf("%s in %s: %s", filepath.Base(f), set, p.Message)
+				}
+			}
+		}
+	}
+}

@@ -41,7 +41,7 @@ func (l *layout) areas() {
 				continue
 			}
 			if l.opt.Schematic {
-				ring = roundRing(octiRing(ring, tol, keep), l.grid/2)
+				ring = roundRing(setRing(ring, tol, keep, l.opt.step()), l.grid/2)
 			}
 			a.Rings = append(a.Rings, geom.Polygon(ring))
 		}
@@ -291,6 +291,11 @@ func between(p []geom.Point, keep []geom.Point) bool {
 // octiRing simplifies a closed ring and draws each kept piece at
 // multiples of 45°, never moving the shore across a keep point.
 func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
+	return setRing(ring, tol, keep, Octilinear)
+}
+
+// setRing is octiRing in the angle set of step degrees.
+func setRing(ring []geom.Point, tol float64, keep []geom.Point, step float64) []geom.Point {
 	n := len(ring)
 	if n < 4 {
 		return ring
@@ -333,7 +338,7 @@ func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
 		}
 		a, b := open[i], open[j]
 		out = append(out, a)
-		if octilinear(b.Sub(a)) || a.Dist(b) < 1 {
+		if inSet(b.Sub(a), step) || a.Dist(b) < 1 {
 			continue
 		}
 		// The corner on the side where the original shore between them
@@ -344,7 +349,7 @@ func octiRing(ring []geom.Point, tol float64, keep []geom.Point) []geom.Point {
 			c = c.Add(open[t])
 			m++
 		}
-		cs := corners(a, b)
+		cs := cornersIn(a, b, step)
 		order := [2]int{0, 1}
 		// The two corners lie symmetric about a–b, so a choice by
 		// distance can tie; ties must not fall to rounding (arm64's fused

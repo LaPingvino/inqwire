@@ -509,8 +509,13 @@ func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 		m.styled = true
 	}
 	dp := sh.DrawingProps(s, style.Context{PtScale: m.scale()})
-	if dp.Angles != "" && !m.LayoutGiven {
-		lo.Schematic = dp.Angles == "octilinear"
+	if set, ok := map[string]float64{"octilinear": metro.Octilinear, "orthogonal": metro.Orthogonal, "hexalinear": metro.Hexalinear}[dp.Angles]; dp.Angles != "" {
+		switch {
+		case !m.LayoutGiven:
+			lo.Schematic, lo.Angles = ok, set
+		case lo.Schematic && !m.AnglesGiven && ok:
+			lo.Angles = set // the source said schematic; the sheet says which
+		}
 	}
 	if dp.Grid != nil && lo.Grid == 0 {
 		lo.Grid = *dp.Grid

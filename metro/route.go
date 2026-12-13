@@ -22,7 +22,7 @@ func (l *layout) route(res *Result) {
 		switch {
 		case lk.context != nil:
 			continue // after the corridor
-		case lk.ferry || !l.opt.Schematic || octilinear(b.Sub(a)):
+		case lk.ferry || !l.opt.Schematic || inSet(b.Sub(a), l.opt.step()):
 			lk.route = []geom.Point{a, b}
 		default:
 			lk.route = l.bestCorner(k)
@@ -89,7 +89,7 @@ func sign(f float64) float64 {
 func (l *layout) bestCorner(k int) []geom.Point {
 	lk := l.links[k]
 	a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
-	cs := corners(a, b)
+	cs := cornersIn(a, b, l.opt.step())
 	best, bestCost := 0, math.Inf(1)
 	for i, c := range cs {
 		cost := 0.0

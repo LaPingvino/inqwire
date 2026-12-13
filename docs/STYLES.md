@@ -88,7 +88,7 @@ So a paint property cannot move anything, and a test holds that (below).
 
 | Kind | Properties |
 |---|---|
-| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
+| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `orthogonal`, `hexalinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
 | Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background` |
 
 `inqwire styles` prints the full table with what each property applies to.
@@ -100,8 +100,13 @@ would make "paint moves nothing" false. Halo width is paint: the halo is drawn u
 takes no room. A sheet that wants room for halos says so with layout properties (`label.reach`,
 the solver's gaps).
 
-Not built: `angles` `orthogonal`, `hexalinear` and `curved` (`route-shape = "smooth"` curves the
-lines), `label-rule` `any`, text `case`, interchange shapes `capsule` and `connector`.
+`angles = "orthogonal"` (horizontal and vertical) and `"hexalinear"` (horizontal and at 60° to
+it) run through the octilinear layout's machinery: the same grid, the same costs with the set's
+step (deviation sin²(180°/step·θ)), one-corner routes between the set's two directions either side
+of a link, coastlines simplified to the set. A map whose `layout` is `"schematic"` takes the
+sheet's set; `layout = "orthogonal"` or `"hexalinear"` in the map wins over the sheet.
+
+Not built: `angles` `curved` (`route-shape = "smooth"` curves the lines), `label-rule` `any`, text `case`, interchange shapes `capsule` and `connector`.
 
 ### Edge routing (DOT diagrams)
 
@@ -179,7 +184,7 @@ A sheet's `[style.asserts] all` uses the assertion language of maps (docs/MAPS.m
 
 | Assertion | Holds when |
 |---|---|
-| `angles-in:SET[:not=A,B]` | every line's straight runs and curve ends lie in SET (`octilinear`, `orthogonal`), lines A, B (ids or classes) excepted |
+| `angles-in:SET[:not=A,B]` | every line's straight runs and curve ends lie in SET (`octilinear`, `orthogonal`, `hexalinear`), lines A, B (ids or classes) excepted |
 | `labels:horizontal` | every name is set horizontally (none turned along its feature) |
 | `markers:CLASS=MARKER` | every node of CLASS has that marker |
 | `min-type:SIZE` | no text prints under SIZE (names, sublabels, badges, the legend, notes) |

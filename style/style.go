@@ -605,7 +605,7 @@ func parseValue(p Prop, v any) (Value, error) {
 
 // unbuilt names values a property will take but does not yet.
 var unbuilt = map[string]string{
-	"angles":     " (orthogonal, hexalinear and curved are not built; route-shape = \"smooth\" curves the lines)",
+	"angles":     " (curved is not built; route-shape = \"smooth\" curves the lines)",
 	"label-rule": " (any is not built)",
 }
 

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LaPingvino/inqwire/metro"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -269,9 +270,14 @@ func (w *writer) mapTable() {
 	if lo.Margin != 0 {
 		w.p("margin = %s\n", num(lo.Margin))
 	}
-	if !lo.Schematic {
+	switch {
+	case !lo.Schematic:
 		w.p("layout = \"geographic\"\n")
-	} else if w.m.LayoutGiven {
+	case lo.Angles == metro.Orthogonal:
+		w.p("layout = \"orthogonal\"\n")
+	case lo.Angles == metro.Hexalinear:
+		w.p("layout = \"hexalinear\"\n")
+	case w.m.LayoutGiven:
 		w.p("layout = \"schematic\"\n")
 	}
 	if s.StyleSheet != "" {

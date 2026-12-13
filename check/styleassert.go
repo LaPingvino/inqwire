@@ -14,7 +14,7 @@ import (
 // Style assertions: what a style sheet promises about every drawing in
 // it ([style.asserts] in docs/STYLES.md), checked like a source's.
 var styleAssertionKinds = []string{
-	"angles-in:SET[:not=A,B] — every straight piece of every edge, and both end directions of every curve, runs at an angle of SET (octilinear: multiples of 45°; orthogonal: of 90°; any); not= leaves out lines and edges of those classes or modes (ferries cross water straight)",
+	"angles-in:SET[:not=A,B] — every straight piece of every edge, and both end directions of every curve, runs at an angle of SET (octilinear: multiples of 45°; orthogonal: of 90°; hexalinear: horizontal and at 60°; any); not= leaves out lines and edges of those classes or modes (ferries cross water straight)",
 	"labels:horizontal — every name lies horizontal (none turned along its feature)",
 	"markers:CLASS=MARKER — every drawn node of class CLASS has that marker (circle, dot, tick, box, none)",
 	"min-type:SIZE — every drawn text prints at SIZE points at least (5.5 or 5.5pt)",
@@ -85,6 +85,9 @@ func angleIn(set string, d geom.Point) bool {
 		return ax <= eps || ay <= eps
 	case "octilinear":
 		return ax <= eps || ay <= eps || math.Abs(ax-ay) <= float64(eps*math.Sqrt2)
+	case "hexalinear":
+		// horizontal, or at 60° to it: |dy| = √3·|dx|
+		return ay <= eps || math.Abs(ay-float64(ax*math.Sqrt(3))) <= 2*eps
 	}
 	return true
 }
@@ -103,8 +106,8 @@ func (c *checker) anglesIn(a scene.Assertion, laid bool, bad, fail func(string, 
 		return
 	}
 	set := a.Args[0]
-	if set != "octilinear" && set != "orthogonal" && set != "any" {
-		bad("the set is octilinear, orthogonal or any")
+	if set != "octilinear" && set != "orthogonal" && set != "hexalinear" && set != "any" {
+		bad("the set is octilinear, orthogonal, hexalinear or any")
 		return
 	}
 	except := map[string]bool{}

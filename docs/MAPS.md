@@ -29,7 +29,7 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `width`, `height` | 800, 600 | the canvas; labels and stations past it are errors |
 | `margin` | 24 | kept free around the stations |
 | `style` | none | the style sheet the map is drawn in: a shipped sheet (`"schematic"`, `"pocket-guide"`, …) or a sheet file next to the map (`"guide.toml"`); see docs/STYLES.md. The map's own `[style.X]` tables and keys win over it; a host's sheet replaces it |
-| `layout` | `"schematic"` | `"schematic"` (lines at multiples of 45°) or `"geographic"` (projected, straight from stop to stop); `rules = "tfl"` is the same as schematic |
+| `layout` | `"schematic"` | `"schematic"` (lines at multiples of 45°, or the style sheet's `angles`), `"octilinear"`, `"orthogonal"` (horizontal and vertical), `"hexalinear"` (horizontal and at 60°) or `"geographic"` (projected, straight from stop to stop); `rules = "tfl"` is the same as schematic |
 | `projection` | `"equirect"` | the only one: x = longitude × cos(mean latitude) |
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
 | `simplify` | grid / 3 | coastline tolerance in points |

@@ -271,7 +271,7 @@ func octilinear(d geom.Point) bool {
 func (sc *schem) bends() int {
 	n := 0
 	for _, lk := range sc.l.links {
-		if !lk.free() && !octilinear(sc.pos[lk.b].Sub(sc.pos[lk.a])) {
+		if !lk.free() && !inSet(sc.pos[lk.b].Sub(sc.pos[lk.a]), sc.l.opt.step()) {
 			n++
 		}
 	}
@@ -292,7 +292,7 @@ func (sc *schem) linkCost(k int) (float64, bool) {
 	if dev > maxTurnDir {
 		return 0, false
 	}
-	c := wOctilinear * octDev(d)
+	c := wOctilinear * setDev(d, sc.l.opt.step())
 	c += wDirection * sq(dev/(math.Pi/4))
 	if L0 > 0 {
 		c += wLength * sq(math.Log(L/L0))

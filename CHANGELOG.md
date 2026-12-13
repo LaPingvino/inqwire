@@ -6,6 +6,32 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- InqWire's own edge router (package `route`): on the nodes and group boxes Graphviz placed, edges
+  run around every node box and group title, cross a group's frame only where they must, leave
+  and enter by ports spread along node sides (a crowded side spills onto its neighbours), cross
+  as little as a greedy rip-up-and-reroute finds, keep to Graphviz's channels on the rank lines,
+  and are moved apart where they share a channel. Shapes `spline`, `polyline`, `orthogonal`;
+  `edge-bundle` shares a port and a trunk between edges with a common end.
+- Style properties `edge-router` (`graphviz`, `inqwire`, `repair`) and `edge-bundle`;
+  `edge-routing = "orthogonal"`; DOT `router=`, `bundle=`, and `splines=ortho` drawn by InqWire.
+- `check.Crossings`, and a crossings line per drawing in the contact sheet; `internal/sheet`
+  takes `-router`, `-routing`, `-bundle` and `-rule`.
+- Names along their feature: `scene.Label.Angle`; an area's name (a river) is offered places
+  centred across its feature, walking along it and turned where it bends; `label-rule = "along"`
+  (style property `label.along`) sets edges' names along their edges. The solver, the checks and
+  the SVG work on the turned text; `labels:horizontal` fails on a turned name.
+- Angle sets `orthogonal` and `hexalinear` for schematic maps (`angles`, `[map] layout`), through
+  the octilinear machinery; `angles-in:hexalinear`.
+
+### Changed
+
+- DOT diagrams are drawn with `edge-router = "repair"` by default: Graphviz's routes, with only
+  those through a node or a group's title rerouted. The UN chart and inqwire-packages lose all
+  their title crossings (gv/testdata/diagrams goldens updated).
+- Prague's Vltava lies on the river, turned along its bend (map set golden updated).
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

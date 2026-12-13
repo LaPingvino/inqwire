@@ -44,6 +44,9 @@ type Map struct {
 	// LayoutGiven says the source chose the layout ([map] layout), which
 	// a style sheet's angles then leave alone.
 	LayoutGiven bool
+	// AnglesGiven says it named the angle set too ("octilinear",
+	// "orthogonal", "hexalinear"; "schematic" leaves it to the sheet).
+	AnglesGiven bool
 
 	// typeScale is how fit scaled the map's lengths with its type (1
 	// when not fitted): a style sheet's lengths in points scale alike.
@@ -683,13 +686,18 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	}
 	r.m.LayoutGiven = layout != ""
+	r.m.AnglesGiven = layout == "octilinear" || layout == "orthogonal" || layout == "hexalinear"
 	switch layout {
 	case "", "schematic", "tfl", "octilinear":
 		r.m.Layout.Schematic = true
+	case "orthogonal":
+		r.m.Layout.Schematic, r.m.Layout.Angles = true, metro.Orthogonal
+	case "hexalinear":
+		r.m.Layout.Schematic, r.m.Layout.Angles = true, metro.Hexalinear
 	case "geographic":
 		r.m.Layout.Schematic = false
 	default:
-		return nil, &Error{"map.layout", `wants "schematic" or "geographic"`}
+		return nil, &Error{"map.layout", `wants "schematic" (or "octilinear"), "orthogonal", "hexalinear" or "geographic"`}
 	}
 	if v, _, ok := t.get("expand"); ok && v == false {
 		r.m.NoExpand = true
