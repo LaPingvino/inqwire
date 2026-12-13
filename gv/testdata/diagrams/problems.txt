@@ -1,0 +1,59 @@
+arch-git-deps.dot
+  warning line_detour audit->glibc
+  warning line_detour coreutils->glibc
+  warning line_detour gnutls->glibc
+  warning line_detour libldap->glibc
+  warning line_detour libnghttp2->glibc
+  warning line_detour libnghttp3->glibc
+  warning line_detour libngtcp2->glibc
+  warning line_detour shadow->glibc
+go-nethttp.dot
+  warning line_detour crypto/tls->sync
+  warning line_detour fmt->errors
+  warning line_detour mime->unicode/utf8
+  warning line_detour mime/multipart->errors
+  warning line_detour mime/multipart->slices
+  warning line_detour mime/multipart->strconv
+  warning line_detour net/http->bytes
+  warning line_detour net/http->errors
+  warning line_detour net/http->io
+  warning line_detour net/http->path
+  warning line_detour net/http->reflect
+  warning line_detour net/http->slices
+  warning line_detour net/http->strconv
+  warning line_detour net/http->strings
+  warning line_detour net/http->sync
+  warning line_detour net/http->sync/atomic
+  warning line_detour net/http->time
+  warning line_detour net/http->unicode
+  warning line_detour net/http->unicode/utf8
+  warning line_detour path/filepath->errors
+  warning line_detour path/filepath->unicode/utf8
+  warning line_detour strings->unicode/utf8
+go-timeline.dot
+inqwire-packages.dot
+  warning label_gap BurntSushi/toml
+  warning label_gap geom
+  warning label_gap go-graphviz
+  warning label_over_node core (standard library only)
+  warning label_over_node outside dependencies
+  warning label_over_node outside dependencies
+  warning line_detour cmd/inqwire->scene
+  warning line_detour gv->geom
+  warning line_detour gv->text
+tcp-states.dot
+  warning edge_through_label active OPEN / snd SYN
+  warning label_far timeout = 2MSL
+un-system.dot
+  warning edge_through_label Departments
+  warning edge_through_label Funds and programmes
+  warning edge_through_label Funds and programmes
+  warning edge_through_label Funds and programmes
+  warning edge_through_label Principal organs
+  warning edge_through_label Principal organs
+  warning edge_through_label Regional commissions
+  warning edge_through_label Regional commissions
+  warning edge_through_label Regional commissions
+  warning edge_through_label Specialized agencies
+  warning edge_through_label Specialized agencies
+  warning edge_through_label Subsidiary bodies

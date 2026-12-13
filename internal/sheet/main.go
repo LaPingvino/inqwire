@@ -11,6 +11,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -21,7 +22,9 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/gv"
 	"github.com/LaPingvino/inqwire/maplang"
+	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/svg"
 )
 
@@ -50,23 +53,23 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		d, err := maplang.Draw(src, maplang.Options{})
+		sc, probs, err := draw(f, src)
 		if err != nil {
 			fail(fmt.Errorf("%s: %w", f, err))
 		}
-		name := strings.TrimSuffix(filepath.Base(f), ".toml")
+		name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(f), ".toml"), ".dot")
 		if seen[name] {
 			name = filepath.Base(filepath.Dir(f)) + "-" + name
 		}
 		seen[name] = true
-		b := svg.Bytes(d.Scene, svg.Options{Background: "white"})
+		b := svg.Bytes(sc, svg.Options{Background: "white"})
 		if err := os.WriteFile(filepath.Join(*out, name+".svg"), b, 0o644); err != nil {
 			fail(err)
 		}
 		vb := size(b)
-		cells = append(cells, cell{name, b, vb, d.Problems})
+		cells = append(cells, cell{name, b, vb, probs})
 		fmt.Printf("== %s\n", name)
-		for _, p := range d.Problems {
+		for _, p := range probs {
 			fmt.Printf("  %s %s %s\n", p.Severity, p.Code, p.Subject)
 		}
 	}
@@ -119,12 +122,29 @@ func main() {
 	}
 }
 
-// fixtures are the map fixtures: every .toml in maplang/testdata and
-// maplang/testdata/maps, sorted.
+// draw runs a map (.toml) or a DOT diagram through its pipeline.
+func draw(f string, src []byte) (*scene.Scene, []check.Problem, error) {
+	if strings.EqualFold(filepath.Ext(f), ".dot") || strings.EqualFold(filepath.Ext(f), ".gv") {
+		d, err := gv.Draw(context.Background(), src, gv.Options{})
+		if err != nil {
+			return nil, nil, err
+		}
+		return d.Scene, d.Problems, nil
+	}
+	d, err := maplang.Draw(src, maplang.Options{})
+	if err != nil {
+		return nil, nil, err
+	}
+	return d.Scene, d.Problems, nil
+}
+
+// fixtures are the real fixtures: every map in maplang/testdata/maps
+// and every diagram in gv/testdata/diagrams, then the synthetic maps
+// of maplang/testdata, each folder sorted.
 func fixtures() []string {
 	var out []string
-	for _, dir := range []string{"maplang/testdata/maps", "maplang/testdata"} {
-		m, _ := filepath.Glob(filepath.Join(dir, "*.toml"))
+	for _, glob := range []string{"maplang/testdata/maps/*.toml", "gv/testdata/diagrams/*.dot", "maplang/testdata/*.toml"} {
+		m, _ := filepath.Glob(glob)
 		sort.Strings(m)
 		out = append(out, m...)
 	}

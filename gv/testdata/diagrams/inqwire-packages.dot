@@ -1,0 +1,46 @@
+// The packages of InqWire and the imports among them (the module's own,
+// plus its two outside dependencies): an architecture diagram in
+// layers. Source: go list on this repository, 2026-12-12.
+digraph inqwire {
+  rankdir=BT;
+  node [shape=box, fontsize=10];
+  subgraph cluster_core { label="core (standard library only)"; geom; scene; text; label; check; svg; dot; metro; }
+  subgraph cluster_ext { label="outside dependencies"; node [style=dashed]; "BurntSushi/toml"; "go-graphviz"; }
+  maplang; gv; "cmd/inqwire";
+  "check" -> "geom";
+  "check" -> "label";
+  "check" -> "scene";
+  "cmd/inqwire" -> "check";
+  "cmd/inqwire" -> "dot";
+  "cmd/inqwire" -> "gv";
+  "cmd/inqwire" -> "label";
+  "cmd/inqwire" -> "maplang";
+  "cmd/inqwire" -> "scene";
+  "cmd/inqwire" -> "svg";
+  "dot" -> "geom";
+  "dot" -> "scene";
+  "gv" -> "check";
+  "gv" -> "dot";
+  "gv" -> "geom";
+  "gv" -> "go-graphviz";
+  "gv" -> "label";
+  "gv" -> "scene";
+  "gv" -> "text";
+  "label" -> "geom";
+  "label" -> "scene";
+  "label" -> "text";
+  "maplang" -> "BurntSushi/toml";
+  "maplang" -> "check";
+  "maplang" -> "geom";
+  "maplang" -> "label";
+  "maplang" -> "metro";
+  "maplang" -> "scene";
+  "maplang" -> "text";
+  "metro" -> "geom";
+  "metro" -> "scene";
+  "scene" -> "geom";
+  "svg" -> "geom";
+  "svg" -> "label";
+  "svg" -> "scene";
+  "svg" -> "text";
+}

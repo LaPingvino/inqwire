@@ -1,0 +1,519 @@
+# Norwegian long-distance trains (F4 Bergen, F5 Stavanger, F6 Dovre,
+# F7 Nordland, R 65 Rauma, 25 Røros): a long-distance rail network,
+# sparse and long, from Stavanger to Bodø. Written on a first try as a
+# guide author would, then left alone: no label hints.
+# Source: OpenStreetMap, route=train relations and their stop nodes,
+# via the Overpass API (maps.mail.ru instance), retrieved 2026-12-12.
+# Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# The relations tag one colour for all lines (or none), so the line
+# colours and names are the author's. A station is the mean of its stop
+# positions within 2 km, by name. The relations' stop order is not the
+# travel order on every line, so each line's stops are ordered as the
+# shortest path between its termini (Hamar–Støren, Oslo S–Bergen,
+# Oslo S–Stavanger, Oslo S–Trondheim, Trondheim–Bodø, Åndalsnes–Dombås).
+
+# Relations: 25 1382668, F4 9531101/9531102, F5 9526738/9526737, F6 8854197/8854645, F7 19118349, R 65 950560/18754621
+
+[map]
+title = "Long-distance trains in Norway"
+width = 420
+height = 760
+layout = "schematic"
+font = { family = "Jost, sans-serif", size = 8 }
+legend = { title = "Lines", corner = "se" }
+assert = ["legend"]
+
+[station.hamar]
+name = "Hamar"
+at = [11.07707, 60.79141]
+
+[station.ilseng]
+name = "Ilseng"
+at = [11.22277, 60.77678]
+
+[station.loten]
+name = "Løten"
+at = [11.34253, 60.81883]
+
+[station.elverum]
+name = "Elverum"
+at = [11.54604, 60.88295]
+
+[station.rena]
+name = "Rena"
+at = [11.36953, 61.13458]
+
+[station.steinvik]
+name = "Steinvik"
+at = [11.32417, 61.25117]
+
+[station.opphus]
+name = "Opphus"
+at = [11.26068, 61.33175]
+
+[station.evenstad]
+name = "Evenstad"
+at = [11.09972, 61.42327]
+
+[station.stai]
+name = "Stai"
+at = [11.05900, 61.49431]
+
+[station.koppang]
+name = "Koppang"
+at = [11.04475, 61.57262]
+
+[station.hanestad]
+name = "Hanestad"
+at = [10.87903, 61.83815]
+
+[station.alvdal]
+name = "Alvdal"
+at = [10.63320, 62.10880]
+
+[station.tolga]
+name = "Tolga"
+at = [10.99811, 62.40882]
+
+[station.os]
+name = "Os"
+at = [11.22710, 62.49740]
+
+[station.roros]
+name = "Røros"
+at = [11.37901, 62.57457]
+
+[station.reitan]
+name = "Reitan"
+at = [11.37928, 62.80753]
+
+[station.alen]
+name = "Ålen"
+at = [11.31500, 62.84655]
+
+[station.singsas]
+name = "Singsås"
+at = [10.72895, 62.95624]
+
+[station.kotsoy]
+name = "Kotsøy"
+at = [10.56121, 62.97636]
+
+[station.storen]
+name = "Støren"
+at = [10.28517, 63.05144]
+
+[station.oslo-s]
+name = "Oslo S"
+at = [10.75599, 59.91009]
+
+[station.sandvika]
+name = "Sandvika"
+at = [10.52474, 59.89257]
+
+[station.asker]
+name = "Asker"
+at = [10.43384, 59.83306]
+
+[station.drammen]
+name = "Drammen"
+at = [10.20545, 59.74007]
+
+[station.hokksund]
+name = "Hokksund"
+at = [9.91084, 59.76710]
+
+[station.honefoss]
+name = "Hønefoss"
+at = [10.24859, 60.16913]
+
+[station.fla]
+name = "Flå"
+at = [9.47343, 60.43215]
+
+[station.nesbyen]
+name = "Nesbyen"
+at = [9.11322, 60.57683]
+
+[station.gol]
+name = "Gol"
+at = [8.97140, 60.69906]
+
+[station.al]
+name = "Ål"
+at = [8.56236, 60.62626]
+
+[station.geilo]
+name = "Geilo"
+at = [8.20670, 60.53473]
+
+[station.ustaoset]
+name = "Ustaoset"
+at = [8.04512, 60.49643]
+
+[station.finse]
+name = "Finse"
+at = [7.50398, 60.60191]
+
+[station.hallingskeid]
+name = "Hallingskeid"
+at = [7.25231, 60.66801]
+
+[station.myrdal]
+name = "Myrdal"
+at = [7.12307, 60.73522]
+
+[station.voss]
+name = "Voss"
+at = [6.41035, 60.62918]
+
+[station.dale]
+name = "Dale"
+at = [5.81609, 60.58628]
+
+[station.arna]
+name = "Arna"
+at = [5.46612, 60.42010]
+
+[station.bergen]
+name = "Bergen"
+at = [5.33360, 60.39029]
+
+[station.lysaker]
+name = "Lysaker"
+at = [10.63723, 59.91346]
+
+[station.kongsberg]
+name = "Kongsberg"
+at = [9.65111, 59.67202]
+
+[station.nordagutu]
+name = "Nordagutu"
+at = [9.32284, 59.41810]
+
+[station.bo]
+name = "Bø"
+at = [9.06946, 59.40921]
+
+[station.drangedal]
+name = "Drangedal"
+at = [9.06453, 59.09622]
+
+[station.nelaug]
+name = "Nelaug"
+at = [8.63007, 58.65751]
+
+[station.vennesla]
+name = "Vennesla"
+at = [7.96771, 58.25305]
+
+[station.kristiansand]
+name = "Kristiansand"
+at = [7.98571, 58.14561]
+
+[station.nodeland]
+name = "Nodeland"
+at = [7.83504, 58.15723]
+
+[station.marnardal]
+name = "Marnardal"
+at = [7.51233, 58.21283]
+
+[station.snartemo]
+name = "Snartemo"
+at = [7.21110, 58.33158]
+
+[station.storekvina]
+name = "Storekvina"
+at = [6.95772, 58.37968]
+
+[station.gyland]
+name = "Gyland"
+at = [6.83751, 58.38420]
+
+[station.sira]
+name = "Sira"
+at = [6.66091, 58.41758]
+
+[station.moi]
+name = "Moi"
+at = [6.55140, 58.45819]
+
+[station.egersund]
+name = "Egersund"
+at = [6.00238, 58.46135]
+
+[station.bryne]
+name = "Bryne"
+at = [5.64956, 58.73474]
+
+[station.sandnes-sentrum]
+name = "Sandnes sentrum"
+at = [5.73648, 58.85225]
+
+[station.jattavagen]
+name = "Jåttåvågen"
+at = [5.72887, 58.91405]
+
+[station.stavanger]
+name = "Stavanger"
+at = [5.73260, 58.96613]
+
+[station.lillestrom]
+name = "Lillestrøm"
+at = [11.04485, 59.95345]
+
+[station.oslo-lufthavn]
+name = "Oslo Lufthavn"
+at = [11.09668, 60.19293]
+
+[station.brumunddal]
+name = "Brumunddal"
+at = [10.93789, 60.88023]
+
+[station.moelv]
+name = "Moelv"
+at = [10.69922, 60.92928]
+
+[station.lillehammer]
+name = "Lillehammer"
+at = [10.46127, 61.11425]
+
+[station.hunderfossen]
+name = "Hunderfossen"
+at = [10.43874, 61.22304]
+
+[station.ringebu]
+name = "Ringebu"
+at = [10.13912, 61.52913]
+
+[station.vinstra]
+name = "Vinstra"
+at = [9.74689, 61.59533]
+
+[station.kvam]
+name = "Kvam"
+at = [9.70137, 61.66478]
+
+[station.otta]
+name = "Otta"
+at = [9.53712, 61.77228]
+
+[station.dovre]
+name = "Dovre"
+at = [9.25717, 61.98441]
+
+[station.dombas]
+name = "Dombås"
+at = [9.12559, 62.06819]
+
+[station.hjerkinn]
+name = "Hjerkinn"
+at = [9.54086, 62.21998]
+
+[station.kongsvoll]
+name = "Kongsvoll"
+at = [9.60578, 62.30712]
+
+[station.oppdal]
+name = "Oppdal"
+at = [9.69423, 62.59300]
+
+[station.berkak]
+name = "Berkåk"
+at = [10.01454, 62.82303]
+
+[station.heimdal]
+name = "Heimdal"
+at = [10.35750, 63.35091]
+
+[station.trondheim]
+name = "Trondheim"
+at = [10.39804, 63.43657]
+
+[station.trondheim-lufthavn-vaernes]
+name = "Trondheim lufthavn (Værnes)"
+at = [10.91379, 63.45317]
+
+[station.stjordal]
+name = "Stjørdal"
+at = [10.91376, 63.47039]
+
+[station.levanger]
+name = "Levanger"
+at = [11.30095, 63.74484]
+
+[station.verdal]
+name = "Verdal"
+at = [11.48422, 63.79130]
+
+[station.steinkjer]
+name = "Steinkjer"
+at = [11.49540, 64.01187]
+
+[station.jorstad]
+name = "Jørstad"
+at = [12.24158, 64.20663]
+
+[station.snasa-snaase]
+name = "Snåsa - Snåase"
+at = [12.37978, 64.24590]
+
+[station.grong]
+name = "Grong"
+at = [12.33713, 64.45838]
+
+[station.harran]
+name = "Harran"
+at = [12.49405, 64.56885]
+
+[station.lassemoen]
+name = "Lassemoen"
+at = [12.71514, 64.69635]
+
+[station.namsskogan]
+name = "Namsskogan"
+at = [13.15195, 64.92575]
+
+[station.majavatn-maajehjaevrie]
+name = "Majavatn / Maajehjaevrie"
+at = [13.36758, 65.16471]
+
+[station.trofors]
+name = "Trofors"
+at = [13.38287, 65.53748]
+
+[station.mosjoen]
+name = "Mosjøen"
+at = [13.19956, 65.84505]
+
+[station.drevvatn]
+name = "Drevvatn"
+at = [13.45618, 66.07128]
+
+[station.bjerka]
+name = "Bjerka"
+at = [13.83218, 66.14997]
+
+[station.mo-i-rana-maefie]
+name = "Mo i Rana / Måefie"
+at = [14.13281, 66.31009]
+
+[station.skonseng]
+name = "Skonseng"
+at = [14.34545, 66.36214]
+
+[station.dunderland]
+name = "Dunderland"
+at = [14.83794, 66.44596]
+
+[station.lonsdal-luonosvagge-lonsdalen]
+name = "Lønsdal / Luonosvágge (Lønsdalen)"
+at = [15.46275, 66.74267]
+
+[station.rokland-raevkka]
+name = "Røkland / Rævkka"
+at = [15.31296, 66.98133]
+
+[station.rognan]
+name = "Rognan"
+at = [15.39788, 67.09317]
+
+[station.fauske-fuossko]
+name = "Fauske / Fuossko"
+at = [15.39789, 67.26483]
+
+[station.valnesfjord]
+name = "Valnesfjord"
+at = [15.19331, 67.29914]
+
+[station.oteraga]
+name = "Oteråga"
+at = [14.87006, 67.29935]
+
+[station.tverlandet]
+name = "Tverlandet"
+at = [14.74664, 67.30158]
+
+[station.morkved]
+name = "Mørkved"
+at = [14.55867, 67.28401]
+
+[station.bodo-badaddjo]
+name = "Bodø - Bådåddjo"
+at = [14.39175, 67.28641]
+
+[station.andalsnes]
+name = "Åndalsnes"
+at = [7.69245, 62.56717]
+
+[station.bjorli]
+name = "Bjorli"
+at = [8.20103, 62.25857]
+
+[station.lesjaverk]
+name = "Lesjaverk"
+at = [8.53828, 62.19233]
+
+[station.lesja]
+name = "Lesja"
+at = [8.85403, 62.11868]
+
+[line.25]
+name = "Røros line"
+colour = "#7b3f98"
+stations = [
+  "hamar", "ilseng", "loten", "elverum", "rena", "steinvik", "opphus",
+  "evenstad", "stai", "koppang", "hanestad", "alvdal", "tolga", "os",
+  "roros", "reitan", "alen", "singsas", "kotsoy", "storen"
+]
+
+[line.f4]
+name = "F4 Oslo–Bergen"
+colour = "#d4232b"
+stations = [
+  "oslo-s", "sandvika", "asker", "drammen", "hokksund", "honefoss", "fla",
+  "nesbyen", "gol", "al", "geilo", "ustaoset", "finse", "hallingskeid",
+  "myrdal", "voss", "dale", "arna", "bergen"
+]
+
+[line.f5]
+name = "F5 Oslo–Stavanger"
+colour = "#0b7a3e"
+stations = [
+  "oslo-s", "lysaker", "asker", "drammen", "kongsberg", "nordagutu", "bo",
+  "drangedal", "nelaug", "vennesla", "kristiansand", "nodeland",
+  "marnardal", "snartemo", "storekvina", "gyland", "sira", "moi",
+  "egersund", "bryne", "sandnes-sentrum", "jattavagen", "stavanger"
+]
+
+[line.f6]
+name = "F6 Oslo–Trondheim"
+colour = "#0054a6"
+stations = [
+  "oslo-s", "lillestrom", "oslo-lufthavn", "hamar", "brumunddal", "moelv",
+  "lillehammer", "hunderfossen", "ringebu", "vinstra", "kvam", "otta",
+  "dovre", "dombas", "hjerkinn", "kongsvoll", "oppdal", "berkak", "storen",
+  "heimdal", "trondheim"
+]
+
+[line.f7]
+name = "F7 Trondheim–Bodø"
+colour = "#e07b00"
+stations = [
+  "trondheim", "trondheim-lufthavn-vaernes", "stjordal", "levanger",
+  "verdal", "steinkjer", "jorstad", "snasa-snaase", "grong", "harran",
+  "lassemoen", "namsskogan", "majavatn-maajehjaevrie", "trofors",
+  "mosjoen", "drevvatn", "bjerka", "mo-i-rana-maefie", "skonseng",
+  "dunderland", "lonsdal-luonosvagge-lonsdalen", "rokland-raevkka",
+  "rognan", "fauske-fuossko", "valnesfjord", "oteraga", "tverlandet",
+  "morkved", "bodo-badaddjo"
+]
+
+[line.r-65]
+name = "Rauma line"
+colour = "#00838f"
+stations = [
+  "andalsnes", "bjorli", "lesjaverk", "lesja", "dombas"
+]

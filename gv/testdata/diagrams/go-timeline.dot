@@ -1,0 +1,22 @@
+// Milestones of the Go language, release by release: a timeline, one
+// rank per year, with the feature each release is remembered for.
+// Source: the Go release history (go.dev/doc/devel/release), facts
+// written out here as DOT.
+digraph gotimeline {
+  rankdir=LR;
+  node [shape=box, style=rounded, fontsize=10];
+  edge [arrowhead=none, color="#888888"];
+  y2009 [shape=plaintext, label="2009"]; y2012 [shape=plaintext, label="2012"];
+  y2015 [shape=plaintext, label="2015"]; y2018 [shape=plaintext, label="2018"];
+  y2019 [shape=plaintext, label="2019"]; y2022 [shape=plaintext, label="2022"];
+  y2023 [shape=plaintext, label="2023"]; y2024 [shape=plaintext, label="2024"];
+  y2009 -> y2012 -> y2015 -> y2018 -> y2019 -> y2022 -> y2023 -> y2024 [style=bold];
+  open [label="Open-sourced"]; g1 [label="Go 1.0\ncompatibility promise"];
+  g15 [label="Go 1.5\ncompiler in Go"]; g111 [label="Go 1.11\nmodules, WebAssembly"];
+  g113 [label="Go 1.13\nerror wrapping"]; g118 [label="Go 1.18\ngenerics, fuzzing"];
+  g121 [label="Go 1.21\nmin, max, clear; slog"]; g123 [label="Go 1.23\nrange over functions"];
+  {rank=same; y2009; open} {rank=same; y2012; g1} {rank=same; y2015; g15}
+  {rank=same; y2018; g111} {rank=same; y2019; g113} {rank=same; y2022; g118}
+  {rank=same; y2023; g121} {rank=same; y2024; g123}
+  open -> g1 -> g15 -> g111 -> g113 -> g118 -> g121 -> g123 [color="#00add8", penwidth=2];
+}
