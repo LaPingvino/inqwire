@@ -1363,6 +1363,12 @@ in a box a third its height). `TestCapNoCliff` holds the printed height and the 
 interurban and porto. In the pocket-guide column (189.64 × 294.48) porto is now framed (no names
 off its ends; legend clear) and cp, interurban, cp-porto stay narrowed.
 
+A DOT Ask takes a Prior drawn under another cap when that cap did not bind (`FreeHeight` 0),
+the new one is not reached either, and the type was at the class's size: Draw's choices read the
+cap only through a reflow search (made only for type under the class's) and the spacing step's
+scale, which the cap did not hold. `TestDOTCapReport` (tcp-states at 600 pt: same needs, fewer
+layouts; a prior whose cap bound is not taken).
+
 ### Give keeps fewer errors
 
 With min-type 12 the first user's MTS gave minor-labels and spacing, which left as many names

@@ -6,6 +6,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
@@ -68,9 +69,13 @@ func (v layoutVariant) String() string {
 	return strings.Join(out, ", ")
 }
 
+// dotLayouts counts the DOT layouts made in this process (tests).
+var dotLayouts atomic.Int64
+
 // dotLayout parses and lays out a DOT source as one variant, the
 // host's knobs, family, target and give order set on the scene.
 func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*scene.Scene, error) {
+	dotLayouts.Add(1)
 	s, err := opt.DOT.Parse(ctx, src)
 	if err != nil {
 		return nil, err

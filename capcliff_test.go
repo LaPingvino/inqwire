@@ -2,6 +2,7 @@ package inqwire_test
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"os"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/inqwire"
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/gv"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -96,5 +98,60 @@ func TestGiveKeepsFewerErrors(t *testing.T) {
 	}
 	if len(r.Fit.Gave) == 0 || errorCount(r) >= errorCount(r0) {
 		t.Errorf("kept %v with %d errors; nothing given has %d", r.Fit, errorCount(r), errorCount(r0))
+	}
+}
+
+// A DOT diagram under a height cap: when the cap holds its scale, the
+// report says so and the height it had free; Ask takes a Prior drawn
+// under a cap that did not bind when asked under another that does not
+// either, and answers as without it.
+func TestDOTCapReport(t *testing.T) {
+	src, err := os.ReadFile("gv/testdata/diagrams/tcp-states.dot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	opt := func(h float64) inqwire.Options {
+		// wide enough for its class's type: no reflow reads the cap
+		return inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Width: 600, Height: h, Class: scene.Pocket}, Fit: inqwire.FitWidth}
+	}
+	free, err := inqwire.Draw(ctx, src, opt(3000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := free.Fit; f.FreeHeight != 0 || strings.Contains(f.String(), "bound") || f.Reflow != "" {
+		t.Errorf("a cap that does not bind: %v", f)
+	}
+	c := math.Floor(free.Size.PrintHeight * 0.9)
+	bound, err := inqwire.Draw(ctx, src, opt(c))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := bound.Fit; math.Abs(f.FreeHeight-free.Size.PrintHeight) > 0.01 || bound.Size.PrintHeight > c+0.01 || !strings.Contains(f.String(), "(the cap bound it: ") {
+		t.Errorf("a binding cap of %v: %v, prints %v (free %v)", c, f, bound.Size, free.Size)
+	}
+	cold, err := inqwire.Ask(ctx, src, opt(2500))
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := opt(2500)
+	o.Ask.Prior = free
+	before := inqwire.DOTLayouts()
+	warm, err := inqwire.Ask(ctx, src, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := inqwire.DOTLayouts() - before
+	before = inqwire.DOTLayouts()
+	if _, err := inqwire.Ask(ctx, src, opt(2500)); err != nil {
+		t.Fatal(err)
+	}
+	if fresh := inqwire.DOTLayouts() - before; used >= fresh || fmt.Sprint(cold) != fmt.Sprint(warm) {
+		t.Errorf("a prior from a cap that did not bind: %d layouts, %d without; %v, %v", used, fresh, warm.Steps, cold.Steps)
+	}
+	// a prior whose cap bound is not taken
+	o.Ask.Prior = bound
+	if n, err := inqwire.Ask(ctx, src, o); err != nil || fmt.Sprint(n) != fmt.Sprint(cold) {
+		t.Errorf("with a bound prior %v, without %v (%v)", n, cold, err)
 	}
 }

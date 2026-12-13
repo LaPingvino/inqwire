@@ -27,6 +27,8 @@ steady round").
 
 - `FitReport.FreeHeight` (the height at the target's width when the cap bound it, maps and DOT,
   in the fit note) and `FitReport.Framed`.
+- DOT Ask takes a Prior drawn under a height cap that did not bind, asked under another cap it
+  does not reach either, when its type was at the class's size (no reflow read the cap).
 - `label.Result.Band` (the canvas grown for the legend's band) and `label.Result.LegendCovers`.
 - `maplang.Better` and `maplang.Errors`: the fit's judgement between two drawings.
 - askbench: `INQWIRE_ASKHEIGHT`, `INQWIRE_ASKFIT`.
