@@ -1589,12 +1589,47 @@ and 800 pt by nothing in the totals and at 300 pt by two warnings (lisbon-suburb
 Algés pier, which it dropped, at 5.5 pt type instead of 6; centre gap 0 → 0.53 em, spacing 2.49 →
 3.48 em). A sheet that wants it now writes `[rule."line.rail"] route-shape = "smooth"`.
 
+### After the round: the enlargement choice judged as fitted
+
+Three of the four regressions were one mismatch. An enlargement is chosen from probes drawn with
+nothing given, and only the winner is fitted; under flowline the curves moved the probes' scores
+so that a factor that probes slightly better fits worse. norway-rail at 252 pt probed
+[1402 1273 1209 1169] and took ×3 (before the round ×2.2), which fitted with 6 errors against 4;
+Helsinki at 800 pt probed [681 394 409 433] and took ×1.6.
+
+Now, when the choice is fitted, the runner-up is fitted too if its probe is close to the winner's
+(within the choice slack or a quarter of the winner's score, `ChoiceClose`), and it is kept only
+when its fitted drawing has fewer errors and scores no worse. Errors, not the whole score: the
+warnings move with the solver's weights, and judged on the score the fitted pair flipped lindau-bus
+at 300 pt under a 5% change of one cost (`TestChoicesSteady`). The gate is a quarter, not less,
+for the same reason: the probes' scores move with the weights too (lindau-bus's winner 730 → 677),
+and at 15% the runner-up fell in and out of the gate. One more fitted drawing, on close calls only.
+
+Flowline (errors / warnings / crossings), 0.11.0 → now: 252 pt 111/533/370 → 105/495/370,
+300 pt 65/351/274 → 64/338/275, 800 pt 7/78/312 → 6/83/312; no sheet 252 pt 99/474/376 →
+95/471/372, 300 pt 63/367/276 → 62/361/276, 800 pt unchanged (3/67/312). norway-rail is back:
+252 pt 6 → 4 errors, and at 300 pt 0 errors (0.11.0: 1, an enlargement flip). Helsinki at 800 pt
+3 → 2 errors (warnings 26 → 32). lisbon-metro's Campo Grande at 252 pt is not fixed by it (below).
+
+Campo Grande is a cost tie, not a choice: its only places are ambiguous (nearer another
+station, cost 30) or on a leader (cost 30), and the straight track removed the edge cost that
+used to tip it onto the leader. Charging an ambiguous place the leader's cost once a name is
+offered leaders places it, and Helsinki at 800 pt drops to 0 errors, but it moves the cap search
+(porto in a 306 × 300 pt cap: a narrowed drawing whose band keeps the legend clear while it loses
+eight names beats the frame with none, by the rule "a legend clear of the map first"). Not kept
+this round; the cap rule needs a look first (Open for Joop).
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted
   at 8 pt and now draws 71 of its 194 edges (a twenty-sixth of the crossings, 10 pt). A floor
   trigger would keep every edge there and still reduce where the type fails; the class trigger was
   chosen because 1439 crossings do not read at any type. Say if the floor is the rule you want.
+- The cap search prefers a narrowed drawing whose legend is clear over a frame however few the
+  frame's errors (the steady round). With the leader-for-ambiguity cost above, porto at a 300 pt
+  cap would keep a 136 pt wide drawing that loses eight names over a frame with none whose legend
+  sits over a line. A narrowed drawing that loses names the frame places should probably not win
+  by its clear legend; say if you agree, and Campo Grande follows.
 - Curvy rail by default waits on the gate ("The curvy round"): the hand map's centre is met at
   its own size, not at the guide's sizes, and a few maps regress at 252 pt. Say if the own-size
   verdict is the one you want; the flip itself is measured and small.

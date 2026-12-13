@@ -154,19 +154,19 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 			break // nothing left to gain
 		}
 	}
-	k := steadyChoice(scores)
-	best, bestG := tried[k], GrowFactors[k]
-	if opt.probe { // fit the winner
+	best, k, err := fittedChoice(tried, scores, opt.probe, func(k int) (*Drawing, error) {
 		try, err := Read(src)
 		if err != nil {
 			return nil, err
 		}
 		try.Scene.Knobs, try.Scene.GiveOrder = m.Scene.Knobs, m.Scene.GiveOrder
-		try.Layout.Expand.Factor = given * bestG
-		if best, err = drawOnce(try, full); err != nil {
-			return nil, err
-		}
+		try.Layout.Expand.Factor = given * GrowFactors[k]
+		return drawOnce(try, full)
+	})
+	if err != nil {
+		return nil, err
 	}
+	bestG := GrowFactors[k]
 	if bestG != 1 {
 		// The drawing is of a copy of m; the copy says what m says.
 		best.Map.Layout.Expand.Factor = given
@@ -288,22 +288,22 @@ func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) 
 		}
 		tried, scores, factors = append(tried, d), append(scores, choiceScore(d)), append(factors, f)
 	}
-	k := steadyChoice(scores)
-	best, bestF := tried[k], factors[k]
-	if opt.probe { // fit the winner
+	best, k, err := fittedChoice(tried, scores, opt.probe, func(k int) (*Drawing, error) {
 		try, err := Read(src)
 		if err != nil {
 			return nil, err
 		}
 		try.Scene.Knobs, try.Scene.GiveOrder = m.Scene.Knobs, m.Scene.GiveOrder
-		if bestF != 1 {
+		if factors[k] != 1 {
 			at := c
-			try.Layout.Expand = &metro.Expand{At: &at, Factor: bestF, Radius: r, Fixed: true}
+			try.Layout.Expand = &metro.Expand{At: &at, Factor: factors[k], Radius: r, Fixed: true}
 		}
-		if best, err = drawOnce(try, full); err != nil {
-			return nil, err
-		}
+		return drawOnce(try, full)
+	})
+	if err != nil {
+		return nil, err
 	}
+	bestF := factors[k]
 	if bestF != 1 {
 		best.Map.Layout.Expand = nil // the drawing's copy says what m says
 		best.Problems = append(best.Problems, check.Problem{Severity: check.Info, Code: check.CodeExpandAuto, Subject: "expand",
@@ -359,6 +359,53 @@ func steadyChoice(scores []float64) int {
 		return 0
 	}
 	return best
+}
+
+// ChoiceClose is how near the runner-up's probe score may be to the
+// chosen one's (a share of it, or ChoiceSlack when that is more) for
+// the choice to be a close call, settled on the fitted drawings.
+const ChoiceClose = 0.25
+
+// fittedChoice picks among the probe drawings tried (scored by scores)
+// and, when the drawing is fitted to a target (fit), draws the winner
+// fitted with fitted(k). The probes are drawn with nothing given, at
+// the class's type; the fitted drawing gives way, and what it gives
+// differs between factors, so a probe's lead of a few percent does not
+// carry over (norway-rail at 252 pt in flowline: probes 1169 for the
+// factor 3 against 1209 for 2.2, fitted 6 errors against 4). So a
+// close call (the runner-up within ChoiceClose) is settled on both
+// fitted drawings: the runner-up wins only when its fitted drawing has
+// fewer errors and scores no worse. Its index is returned with the
+// drawing.
+func fittedChoice(tried []*Drawing, scores []float64, fit bool, fitted func(int) (*Drawing, error)) (*Drawing, int, error) {
+	k := steadyChoice(scores)
+	if !fit {
+		return tried[k], k, nil
+	}
+	best, err := fitted(k)
+	if err != nil {
+		return nil, 0, err
+	}
+	r := -1
+	for i, s := range scores {
+		if i != k && (r < 0 || s < scores[r]) {
+			r = i
+		}
+	}
+	if r < 0 || scores[r] > scores[k]+math.Max(ChoiceSlack, math.Floor(scores[k]*ChoiceClose)) {
+		return best, k, nil
+	}
+	other, err := fitted(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	// The runner-up must draw with fewer errors, and no worse in all:
+	// warnings alone move with the solver's weights (a few percent on
+	// a cost flips them), errors are what the fit could not mend.
+	if Errors(other.Problems) < Errors(best.Problems) && choiceScore(other) <= choiceScore(best) {
+		return other, r, nil
+	}
+	return best, k, nil
 }
 
 // score weighs a drawing's problems for GrowFactors.

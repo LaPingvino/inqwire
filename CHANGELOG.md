@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Enlargement choices judged as fitted.** When a fitted map's enlargement choice is close
+  (the runner-up's probe within the slack or a quarter of the winner's), both are fitted and the
+  runner-up is kept only with fewer errors. Under flowline norway-rail is back to 4 errors at
+  252 pt (0.11.0: 6) and 0 at 300 pt (an enlargement flip), Helsinki at 800 pt 3 → 2; flowline at
+  252 pt 111 → 105 errors (docs/DESIGN.md, "After the round"). lisbon-metro's Campo Grande at
+  252 pt stays open.
+
 ## [0.11.0] - 2026-12-13
 
 ### Changed
