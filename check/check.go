@@ -629,8 +629,17 @@ func FitProblems(r *scene.FitReport, unplaced int) []Problem {
 		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
 			Message: fmt.Sprintf("scaled %s times to fit, its type prints at %s pt, under the %s pt floor; a larger target or fewer, shorter labels", strconv.FormatFloat(r.Scale, 'f', 2, 64), strconv.FormatFloat(r.Font, 'f', 2, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
 	} else if !r.Fits {
+		names := ""
+		if len(r.Unplaced) > 0 {
+			unplaced = len(r.Unplaced)
+			names = " (" + strings.Join(r.Unplaced, ", ") + ")"
+		}
+		dropped := ""
+		if len(r.Dropped) > 0 {
+			dropped = fmt.Sprintf("; besides these, %d left out by giving way", len(r.Dropped))
+		}
 		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
-			Message: fmt.Sprintf("%d names find no place even with everything in give given (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+			Message: fmt.Sprintf("%d names find no place even with everything in give given%s%s (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, names, dropped, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
 	}
 	return out
 }

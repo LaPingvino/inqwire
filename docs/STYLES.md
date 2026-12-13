@@ -260,7 +260,8 @@ crowded centres with every label present and none readable.
 nothing given and after each give step, with the type it prints at. For a map it draws widths on a
 grid around the target's own (2% apart, from a quarter to twice the target's; `AskOptions`),
 several at once: when the target's width fits having given a step, that step's need is where the
-run of fitting widths holding the target ends below; else the first width that fits going up.
+run of fitting widths holding the target ends below; else a boundary above the target found by
+probing (where fitting is not monotone in width, a fitting run between probes can be missed).
 Each step's need reads only whether the map fits having given that step's prefix of the give
 order, so `Ask` with a shorter give order (`Give = {}`: nothing given) answers what a longer one
 answers first. Because the target's width is on the grid, a frame `Draw` fits with nothing given

@@ -37,9 +37,11 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   depend on scheduling. Each give step's need depends only on whether the map fits having given
   that step's prefix of the give order: `Ask` with `Give = {}` gives exactly the nothing-given
   need of a full `Ask`. Where the target's width fits, a step's need is where the run of fitting
-  widths holding it ends below; else the first width that fits going up, the widest drawn first
-  (a map that fits nowhere is answered after one drawing). Pocket guide (nine maps, 252 pt
-  column, pocket-guide): Ask 39.9 s → 14.3 s in all (lisbon-metro 13.2 → 4.2 s); Berlin 172.5 s → 27.2 s.
+  widths holding it ends below; else a boundary above it found by probing, the widest drawn
+  first (a map that fits nowhere is answered after one drawing). Pocket guide (nine maps, 252 pt
+  column, pocket-guide, 8 cores): Ask 39.9 s → 14.3 s in all (lisbon-metro 13.2 → 4.2 s), 33.5 s
+  one width at a time; Berlin 172.5 s → 27.2 s. Some needs moved: fitting is not monotone in
+  width, and the old answer was the smallest lucky width (docs/DESIGN.md, "The asks round").
   `AskWidths` and `AskRefine` are gone.
 - `Ask` and `Draw` are cancelled with their context for maps too (between and inside layouts and
   label searches), returning its error.
@@ -50,6 +52,13 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 - `extends` in a sheet file is relative to that sheet's folder, then (as before) from the top of
   the host's files; `/name` is from the top only. Cycles are told by the files' paths.
 - `pocket-guide`'s assertions are tested in 252 and 300 pt columns.
+- A map whose min-type is above its size class's type is laid out at min-type from the start
+  (lines and markers in proportion), giving way from there; the fit report and Ask's needs say
+  that type. Before, it was laid out at the class's type, names were held at the floor, and the
+  report said "type 7 pt … under the 12 pt floor".
+- The fit note says "N left out by giving way: …" and, new, "N still without a place: …"
+  (`FitReport.Unplaced`); fit_floor names the names that find no place and says how many were
+  left out besides, so its count matches the label_unplaced lines.
 
 ### Fixed
 

@@ -238,12 +238,23 @@ func TestAskWorkersAndPrior(t *testing.T) {
 	}
 	r.ShrinkTo(200, 0)
 	opt.Ask.Prior = r
+	opt.Style = pocketGuide(t) // resolved again, as a host's second call does
+	before := inqwire.AskDraws()
 	withPrior, err := inqwire.Ask(ctx, src, opt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if fmt.Sprint(withPrior) != fmt.Sprint(many) {
 		t.Errorf("with a prior %v, without %v", withPrior.Steps, many.Steps)
+	}
+	used := inqwire.AskDraws() - before
+	opt.Ask.Prior = nil
+	before = inqwire.AskDraws()
+	if _, err := inqwire.Ask(ctx, src, opt); err != nil {
+		t.Fatal(err)
+	}
+	if fresh := inqwire.AskDraws() - before; used != fresh-1 {
+		t.Errorf("with the prior %d widths drawn, without %d: the prior was not used", used, fresh)
 	}
 	// A prior of another target is not taken for this one.
 	other, err := inqwire.Draw(ctx, src, inqwire.Options{Target: scene.Target{Width: 180, Class: scene.Pocket}, Style: opt.Style})
@@ -277,5 +288,63 @@ func TestAskCancelled(t *testing.T) {
 	}
 	if _, err := inqwire.Draw(ctx, src, opt); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("Draw with a done context: %v", err)
+	}
+}
+
+// A min-type above the class's type (the first user's MTS at 306 pt,
+// min-type 12) is a hard floor the map is laid out at from the start,
+// giving way from there; Ask's needs are at that type. The fit note
+// and fit_floor say what each count counts: names left out by giving
+// way, and names still without a place, the latter named, as many as
+// label_unplaced lines.
+func TestFloorAboveClassType(t *testing.T) {
+	ctx := context.Background()
+	src := guideSrc(t, "mts")
+	give := []scene.GiveStep{scene.GiveMinorLabels, scene.GiveDetail, scene.GiveSpacing, scene.GiveType}
+	opt := inqwire.Options{Target: scene.Target{Width: 306, Class: scene.Pocket}, Give: give, Knobs: map[string]float64{scene.KnobMinType: 12}}
+	r, err := inqwire.Draw(ctx, src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := r.Fit
+	if f.Font != 12 || f.Smallest < 12-1e-9 || strings.Contains(f.String(), "under the") {
+		t.Errorf("fit %v", f)
+	}
+	var unplaced []string
+	floor := ""
+	for _, p := range r.Problems {
+		switch p.Code {
+		case check.CodeLabelUnplaced:
+			unplaced = append(unplaced, p.Subject)
+		case check.CodeFitFloor:
+			floor = p.Message
+		}
+	}
+	if len(unplaced) != len(f.Unplaced) {
+		t.Errorf("%d label_unplaced, the fit report says %v", len(unplaced), f.Unplaced)
+	}
+	if len(unplaced) > 0 && !strings.Contains(floor, fmt.Sprintf("%d names find no place", len(unplaced))) {
+		t.Errorf("fit_floor %q for %v", floor, unplaced)
+	}
+	for _, u := range unplaced {
+		if !strings.Contains(floor, u) || !strings.Contains(f.String(), u) {
+			t.Errorf("%s not named: %q / %q", u, floor, f)
+		}
+	}
+	if len(f.Dropped) > 0 && !strings.Contains(f.String(), fmt.Sprintf("%d left out by giving way", len(f.Dropped))) {
+		t.Errorf("dropped not counted: %v", f)
+	}
+	opt.Ask.Prior = r
+	n, err := inqwire.Ask(ctx, src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n.Font != 12 {
+		t.Errorf("Ask's ordinary type %v", n.Font)
+	}
+	for _, x := range n.Steps {
+		if x.Found && x.Font != 12 {
+			t.Errorf("need at %v pt type: %v", x.Font, n.Steps)
+		}
 	}
 }

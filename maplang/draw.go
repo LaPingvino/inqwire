@@ -353,6 +353,12 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	knobs, give := m.Scene.Knobs, m.Scene.Give()
 	t, spec := m.Scene.ResolveTarget(t)
 	floor := m.Scene.MinType(spec)
+	raised := floor > spec.Font
+	if raised {
+		// a hard floor above the class's type: laid out at the floor
+		// from the start, giving way from there (type cannot give)
+		spec.Font = floor
+	}
 	first := true
 	try := func(st scene.Fit) (*Drawing, error) {
 		mm := m
@@ -369,6 +375,9 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 		return drawPlain(mm, opt)
 	}
 	var st scene.Fit
+	if raised {
+		st.Font = floor
+	}
 	d, err := try(st)
 	if err != nil || opt.probe {
 		return d, err
@@ -445,6 +454,9 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	}
 	for _, u := range d.Solve.Dropped {
 		r.Dropped = append(r.Dropped, u.Name)
+	}
+	for _, u := range d.Solve.Unplaced {
+		r.Unplaced = append(r.Unplaced, u.Name)
 	}
 	d.Scene.FitReport = r
 	d.Problems = append(d.Problems, check.FitProblems(r, len(d.Solve.Unplaced))...)

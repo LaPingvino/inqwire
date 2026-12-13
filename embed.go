@@ -53,7 +53,9 @@ type Options struct {
 	Family string
 	// Measurer measures text; nil for InqWire's own font metrics
 	// (text.Default). A host that prints with its own fonts passes a
-	// Measurer over them, so that labels measure as they print.
+	// Measurer over them, so that labels measure as they print. It
+	// must be safe for concurrent use: Ask draws several widths at once
+	// (AskOptions.Workers = 1 draws one at a time).
 	Measurer text.Measurer
 	// Target is the frame the drawing must fit: width and height in
 	// points and a size class. A map is laid out at that size with the
@@ -426,13 +428,40 @@ type drawKey struct {
 	target      scene.Target
 	give, knobs string
 	family, fit string
-	style, def  *style.Sheet
+	style, def  [sha256.Size]byte // the host's sheets, by content
 	solve       label.Options
+}
+
+// sheetSum is a sheet's content as a key (zero for none): two sheets
+// resolved apart from the same files are the same.
+func sheetSum(sh *style.Sheet) [sha256.Size]byte {
+	if sh == nil {
+		return [sha256.Size]byte{}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%q %q %q\n", sh.Name, sh.Extends, sh.Asserts)
+	f := sh.Fit
+	fmt.Fprintf(&b, "%q %v %v %v %v %q %q", f.Fit, f.Shrink, f.Grow, f.MinType, f.MaxType, f.Aspect, f.Give)
+	if f.Reflow != nil {
+		fmt.Fprintf(&b, " reflow=%v", *f.Reflow)
+	}
+	for _, r := range sh.Rules {
+		fmt.Fprintf(&b, "\n%q:", r.Selector.Source)
+		names := make([]string, 0, len(r.Props))
+		for n := range r.Props {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			fmt.Fprintf(&b, " %s=%#v", n, r.Props[n])
+		}
+	}
+	return sha256.Sum256([]byte(b.String()))
 }
 
 func keyOf(f Format, src []byte, opt Options) drawKey {
 	k := drawKey{format: f, sum: sha256.Sum256(src), target: opt.Target, family: opt.Family, fit: opt.Fit,
-		style: opt.Style, def: opt.DefaultStyle, solve: opt.Solve}
+		style: sheetSum(opt.Style), def: sheetSum(opt.DefaultStyle), solve: opt.Solve}
 	if opt.Give == nil {
 		k.give = "\x00"
 	}

@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
@@ -340,7 +341,7 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	if give == nil {
 		give = m.Scene.Give()
 	}
-	n := &Needs{Format: Map, Class: rt.Class, Font: spec.Font, MinType: ref.MinType(spec)}
+	n := &Needs{Format: Map, Class: rt.Class, Font: math.Max(spec.Font, ref.MinType(spec)), MinType: ref.MinType(spec)}
 	g := newGrid(rt.Width, ao)
 	never := len(give) + 1
 	// fitAt is how many steps of the give order a drawing gave to fit
@@ -370,6 +371,7 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		}
 	}
 	draw := func(ctx context.Context, i int) (sample, error) {
+		askDraws.Add(1)
 		w := g.width(i)
 		tt := scene.Target{Width: w, Class: rt.Class}
 		switch {
@@ -423,6 +425,9 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	}
 	return n, nil
 }
+
+// askDraws counts the widths Ask has drawn (tests, the bench).
+var askDraws atomic.Int64
 
 // sample is a map drawn at one width of Ask's grid, its whole give
 // order allowed: how many steps it gave to fit (more than the order
@@ -478,18 +483,20 @@ func (g grid) width(i int) float64 {
 // in.
 //
 // When the target's width fits so, the need is where the run of
-// fitting widths that holds it ends below; else the first width that
-// fits going up from the target, the widest drawn first (a map that
-// does not fit even there is answered at once). Each round draws
-// probes evenly between the widths known to fit and not to fit nearest
-// that boundary, and a width already drawn for another step counts
-// without drawing.
+// fitting widths that holds it ends below (as far as the probes see);
+// else, the widest drawn first (a map that does not fit even there is
+// answered at once), a boundary between the target and the widest
+// found by probing: the lowest width seen to fit above the highest
+// seen not to, nearest the target. Where fitting is not monotone in
+// width, a fitting run the probes stepped over is missed. Each round
+// draws probes evenly between the widths known to fit and not to fit
+// nearest that boundary, and a width already drawn for another step
+// counts without drawing.
 func findStep(k int, g grid, memo map[int]sample, probes int, eval func([]int) error) (int, bool, error) {
 	fits := func(i int) bool { return memo[i].fitAt <= k }
 	// lo is known not to fit (or below the grid), hi to fit; down: the
 	// target fits, and the answer is where the run of fitting widths
-	// that holds it ends below; else the first width that fits going
-	// up from the target.
+	// that holds it ends below; else a boundary above the target.
 	hi, lo, down := 0, g.lo-1, fits(0)
 	if !down {
 		if err := eval([]int{g.hi}); err != nil {

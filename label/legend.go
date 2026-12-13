@@ -122,8 +122,8 @@ func edgePlaces(r geom.Rect, w, h float64, corner scene.Compass) []geom.Rect {
 
 // legendBand grows a canvas whose height is free (a map fitted to a
 // width: its target gives no height) by a band for the legend, when
-// the legend's best place along the edge still covers a station, a hub
-// or a line (legendCovers) and style property legend.band is on: below
+// every place along the edge covers a station, a hub or a line
+// (legendCovers) and style property legend.band is on: below
 // the map, or above it for a north corner, at the corner's side. It
 // returns the legend's box in the band; ok false changes nothing.
 func legendBand(s *scene.Scene, best geom.Rect, w, h float64, corner scene.Compass) (geom.Rect, bool) {
@@ -132,6 +132,13 @@ func legendBand(s *scene.Scene, best geom.Rect, w, h float64, corner scene.Compa
 	}
 	if s.Canvas.W()-2*LegendPad < w {
 		return geom.Rect{}, false // no wider than the canvas
+	}
+	if in := s.Canvas.Inset(LegendPad); in.H() >= h {
+		for _, b := range edgePlaces(in, w, h, corner) {
+			if !legendCovers(s, b) {
+				return geom.Rect{}, false // a clear place, if not the cheapest
+			}
+		}
 	}
 	g := float64(h + LegendPad)
 	_, dy := corner.Vector()

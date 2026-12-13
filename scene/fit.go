@@ -172,8 +172,13 @@ type FitReport struct {
 	// no fewer names without a place, so the drawing is the one before
 	// them (a map that cannot fit does not end at the floor for nothing).
 	Undone  []GiveStep
-	Dropped []string // names left out, in drawing order
-	Fits    bool     // false: even at the floor some name has no place
+	// Dropped are the names left out by giving way (minor-labels,
+	// detail), in drawing order: drawn without them on purpose.
+	Dropped []string
+	// Unplaced are the names that found no place even after every step
+	// given (drawn where they collide; label_unplaced names each).
+	Unplaced []string
+	Fits     bool // false: even at the floor some name has no place
 }
 
 // String says the outcome in one line.
@@ -217,11 +222,14 @@ func (r FitReport) String() string {
 		b.WriteString("; " + steps(r.Undone) + " tried and undone (no better)")
 	}
 	if len(r.Dropped) > 0 {
-		fmt.Fprintf(&b, "; %d left out: %s", len(r.Dropped), strings.Join(r.Dropped, ", "))
+		fmt.Fprintf(&b, "; %d left out by giving way: %s", len(r.Dropped), strings.Join(r.Dropped, ", "))
+	}
+	if len(r.Unplaced) > 0 {
+		fmt.Fprintf(&b, "; %d still without a place: %s", len(r.Unplaced), strings.Join(r.Unplaced, ", "))
 	}
 	if !r.Fits && r.Font < r.MinType-1e-9 {
 		fmt.Fprintf(&b, "; type under the %s pt floor", num(r.MinType))
-	} else if !r.Fits {
+	} else if !r.Fits && len(r.Unplaced) == 0 {
 		b.WriteString("; still does not fit")
 	}
 	return b.String()

@@ -654,6 +654,7 @@ min-type` and `give`.
 | `label.leader-cost`, `label.drop-minor-cost`, `label.drop-normal-cost` | 30, 18, 28 | the ladder's weights |
 | `label.title-dodge` | 1 | group titles step aside from edges |
 | `legend.columns-min`, `-max`, `legend.tall-share`, `legend.columns-share`, `legend.columns-share-crowded` | 6, 3, 0.3, 0.6, 1 | legend columns |
+| `legend.band` | 1 | a band of its own for a legend that covers something everywhere on a width-fitted map |
 | `expand.auto`, `-radius`, `-share`, `-density` | 1, 1/8, 0.2, 3 | the automatic centre |
 | `check.far-out-factor`, `check.far-out-km` | 8, 5 | `station_far_out` |
 
@@ -956,9 +957,10 @@ globals. Now:
   repeated products each rounded on its own, so every platform has the same widths. Every width
   is drawn with the whole give order, and the drawing says how many steps of it the map gave to
   fit (`fitAt`). Step k fits at a width when `fitAt <= k`.
-- **Down from the target, or up to the first fit.** When the target fits having given k steps,
-  the need is where the run of fitting widths that holds the target ends below; else it is the
-  first width that fits going up, the widest drawn first, so a map that fits nowhere (Berlin at
+- **Down from the target, or up to a boundary.** When the target fits having given k steps,
+  the need is where the run of fitting widths that holds the target ends below; else it is a
+  boundary between the target and the widest found by probing (the lowest width seen to fit above
+  the highest seen not to), the widest drawn first, so a map that fits nowhere (Berlin at
   pocket) is answered after one drawing. Each round draws `Probes` (4) widths evenly between the
   widths known to fit and not to fit nearest that boundary; a width drawn for an earlier step
   counts without drawing.
@@ -983,6 +985,14 @@ host's Draw handed in as Prior, on the 8-core VPS:
 | lisbon-metro | 13.2 s | 4.2 s |
 | mts | 5.9 s | 2.8 s |
 | Berlin (fits at no width) | 172.5 s | 27.2 s (one drawing, at twice the width) |
+| the nine, one width at a time (`Workers = 1`) | 39.9 s | 33.5 s (prior left out: 36.6 s) |
+| the nine asked at once, as InQuire's Ahead does (wall) | | 10.2 s (`Workers = 1`: 13.8 s) |
+
+Most of the gain on the guide is parallelism: drawn one at a time, the grid search costs about
+what the ladder did (lisbon-metro 14 widths, 9.7 s against 13.2 s), and the prior saves one width
+a map. The real savings in work are the prior and a map that fits nowhere (Berlin). Each Ask
+draws up to 4 widths at once on top of a host's own parallelism; a host with its own pool passes
+`Workers = 1`, and its Measurer must be safe for concurrent use.
 
 ### Ask: one answer whatever the give order
 
@@ -996,10 +1006,12 @@ Neither number was "right"; the order of the search decided. Now each step reads
 predicate on widths chosen from it alone, so a shorter give order's needs are a longer one's
 first by construction (`TestAskPrefixAgrees`, which also draws a frame of each need's width and
 finds it fitted having given no more, at that size and type). The price of a non-monotone map is
-explicit: its need is the boundary nearest the target, a width that fits beside one that does not,
-not the smallest lucky width anywhere. Several guide needs moved for that reason (lisbon-metro
-309.51 → 352.86 pt with nothing given: widths around 332 pt fail; interurban's minor-labels step,
-141.86 pt before, was such a lucky width below a failing one).
+explicit: its need is a width that fits beside one that does not, found from the target, not the
+smallest lucky width anywhere. Several guide needs moved for that reason. lisbon-metro with nothing
+given (drawn with `Give = {}`): 295 pt does not fit, 301–320 pt fit, 332–346 pt do not, 353 pt
+fits; the old ladder answered 309.51, the new search, whose probes at 289 and 332 pt failed and
+at 362 pt fitted, answers 352.86 and steps over the run at 301–320. cp went from 207.89 to 247.06
+pt the other way: the run of fitting widths holding the 252 pt target ends at 247.
 
 ### Graphviz lock
 
@@ -1043,6 +1055,26 @@ the legend below the map (above for a north corner; `legend.band = 0` keeps it o
 set's problems.txt is unchanged (its maps are drawn as written, mostly with heights or clear
 legends); TestFamily's crowded case now turns the band off to keep testing fitting. Shipped sheets
 are tested at 252 and 300 pt.
+
+### min-type above the class's type; counts that reconcile
+
+The first user's MTS at 306 pt with min-type 12 printed every name at 12 pt (the hard floor) but
+was laid out for the class's 7 pt, so names collided, and the report said "type 7 pt … under the
+12 pt floor" with fit_floor, while Ask answered at 7 pt. A floor above the class's type is now the
+type the map is laid out at from the start (`fitPass` starts with `Fit.Font` at the floor, so
+line widths and markers scale with it); type cannot give below it, the other steps give as usual,
+and Ask's needs are at 12 pt. The fit note named "4 left out" while fit_floor said "1 names find
+no place": different counts with one word. Now the note says "N left out by giving way: …" and
+"N still without a place: …" (`FitReport.Unplaced`), and fit_floor names the unplaced and adds how
+many were left out besides; a test holds the count to the label_unplaced lines.
+
+### The band on the whole set
+
+At pocket widths with the set drawn by width (no sheet), the band takes errors at 252 pt from 248
+to 97 and legend problems from 88 to 3, at 300 pt errors from 132 to 69 and legend problems from 34
+to 1, warnings 672 → 539 and 362 → 380. What remains (norway-rail at 252 pt, three; Helsinki at 300
+pt, one) is not looked into yet. The band is used only when every edge place
+covers something, not only the cheapest.
 
 ### Not done
 
