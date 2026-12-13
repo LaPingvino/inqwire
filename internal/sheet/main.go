@@ -81,6 +81,10 @@ func main() {
 		cells = append(cells, cell{name, b, vb, probs})
 		fmt.Printf("== %s\n", name)
 		for _, p := range probs {
+			if p.Code == check.CodeFit {
+				fmt.Printf("  %s %s %s: %s\n", p.Severity, p.Code, p.Subject, p.Message)
+				continue
+			}
 			fmt.Printf("  %s %s %s\n", p.Severity, p.Code, p.Subject)
 		}
 	}
