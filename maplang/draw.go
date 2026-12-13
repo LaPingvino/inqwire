@@ -670,7 +670,6 @@ func (m *Map) scale() float64 {
 func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 	lo := m.Layout
 	if sh == nil {
-		m.defaultLineShapes("")
 		return lo
 	}
 	s := m.Scene
@@ -712,27 +711,7 @@ func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 		lo.LineGap = dp.LineGap
 	}
 	lo.Smooth = dp.RouteShape == "smooth"
-	m.defaultLineShapes(dp.RouteShape)
 	return lo
-}
-
-// RailShape is the route shape of a rail line (mode rail, the default
-// mode) when neither its sheet nor the drawing's says one: train lines
-// flow in curves as a metro in the flowline sheet does (the first
-// user's request, handover 110); style/sheets/base.toml says the same.
-const RailShape = ""
-
-// defaultLineShapes gives rail lines RailShape where the sheet set no
-// route shape on them and the drawing's is drawing (none: "").
-func (m *Map) defaultLineShapes(drawing string) {
-	if drawing != "" {
-		return
-	}
-	for _, l := range m.Scene.Lines {
-		if l.RouteShape == "" && l.Mode == DefaultMode {
-			l.RouteShape = RailShape
-		}
-	}
 }
 
 // sortProblems keeps check.Run's order: by code, subject, message.
