@@ -37,11 +37,12 @@ var sheetTargets = map[string]struct {
 	targets  []scene.Target // nil: the fixture's own size
 	fixtures []string
 }{
-	"schematic": {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "mts.toml", maps + "prague-metro.toml", maps + "cp-porto.toml"}},
-	"flowline":  {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "prague-metro.toml", maps + "toronto-streetcar.toml"}},
-	"gridline":  {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "prague-metro.toml", maps + "mts.toml"}},
-	"mainline":  {fixtures: []string{maps + "cp.toml", maps + "norway-rail.toml", maps + "interurban.toml"}},
-	"technical": {fixtures: []string{dots + "tcp-states.dot", dots + "go-nethttp.dot", dots + "inqwire-packages.dot", dots + "arch-git-deps.dot"}},
+	"schematic":    {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "mts.toml", maps + "prague-metro.toml", maps + "cp-porto.toml"}},
+	"flowline":     {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "prague-metro.toml", maps + "toronto-streetcar.toml"}},
+	"gridline":     {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "prague-metro.toml", maps + "mts.toml"}},
+	"mainline":     {fixtures: []string{maps + "cp.toml", maps + "norway-rail.toml", maps + "interurban.toml"}},
+	"dependencies": {targets: []scene.Target{pocket, {Width: 800, Class: scene.Page}}, fixtures: []string{dots + "go-nethttp.dot", dots + "arch-git-deps.dot", dots + "go-types.dot", dots + "cmd-go.dot", dots + "inqwire-packages.dot"}},
+	"technical":    {fixtures: []string{dots + "tcp-states.dot", dots + "go-nethttp.dot", dots + "inqwire-packages.dot", dots + "arch-git-deps.dot"}},
 	"pocket-guide": {targets: pocketColumns, fixtures: []string{
 		maps + "mts.toml", maps + "lisbon-metro.toml", maps + "porto.toml", maps + "cp.toml",
 		maps + "interurban.toml", maps + "lisbon-suburban.toml", maps + "lisbon-suburban-ferries.toml",

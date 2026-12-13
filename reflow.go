@@ -351,8 +351,8 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 				if err != nil {
 					return err
 				}
-				if t.reduce && len(c.Omitted) == 0 {
-					return nil // nothing implied: the same as unreduced
+				if t.reduce && !asked.reduce && len(c.OmittedBy(scene.OmitImplied)) == 0 {
+					return nil // nothing implied: what the search without it tried
 				}
 				k := judgedScale(c)
 				if k >= float64(bestScale*reflowGain) {

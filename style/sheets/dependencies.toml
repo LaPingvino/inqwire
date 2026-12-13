@@ -1,0 +1,20 @@
+# dependencies: a dependency graph (packages and their imports, build
+# targets, libraries), on top of technical. What leads to what is the
+# point, so the edges a longer path implies are always left out (the
+# transitive reduction) and a base library most packages use is a hub:
+# its edges in are left out and its name says how many. Both are noted
+# by check (edges_omitted), never silent.
+[style]
+name = "dependencies"
+extends = "technical"
+description = "Dependency graph: technical, edges implied by longer paths and edges into a hub left out (and noted)."
+
+[style.asserts]
+all = [
+  "labels:horizontal",
+  "legend-clear",
+]
+
+[rule."*"]
+reduce = "always"
+"graph.hub" = 0.2

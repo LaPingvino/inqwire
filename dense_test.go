@@ -161,3 +161,14 @@ func TestHubNote(t *testing.T) {
 		t.Errorf("hub crossings %d, without %d", check.Crossings(r.Scene), check.Crossings(plain.Scene))
 	}
 }
+
+// reduce always, on a diagram with nothing implied, still reflows as
+// any other: asking for it changes nothing else.
+func TestReduceAlwaysStillReflows(t *testing.T) {
+	src := readDiagram(t, "go-timeline.dot")
+	a := drawDOT(t, src, pocket, map[string]float64{scene.KnobReduce: scene.ReduceAlways})
+	b := drawDOT(t, src, pocket, nil)
+	if a.Fit.Font != b.Fit.Font || a.Fit.Reflow != b.Fit.Reflow {
+		t.Errorf("always: %s; default: %s", a.Fit, b.Fit)
+	}
+}

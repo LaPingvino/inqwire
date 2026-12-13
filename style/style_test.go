@@ -225,7 +225,7 @@ func TestExtendsAndLookup(t *testing.T) {
 // Shipped sheets parse, carry InqWire's own names, and name only fonts
 // InqWire has metrics for: never a real house's name or typeface.
 func TestShippedSheets(t *testing.T) {
-	want := []string{"base", "flowline", "gridline", "mainline", "pocket-guide", "schematic", "technical"}
+	want := []string{"base", "dependencies", "flowline", "gridline", "mainline", "pocket-guide", "schematic", "technical"}
 	if got := strings.Join(Names(), " "); got != strings.Join(want, " ") {
 		t.Errorf("shipped %s", got)
 	}
