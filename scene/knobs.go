@@ -29,6 +29,7 @@ const (
 	// label: the ladder for a name with no room.
 	KnobLeaders        = "label.leaders"
 	KnobLeaderCost     = "label.leader-cost"
+	KnobReach          = "label.reach"
 	KnobDropMinorCost  = "label.drop-minor-cost"
 	KnobDropNormalCost = "label.drop-normal-cost"
 	// label: group titles step aside from edges running through them.
@@ -74,6 +75,7 @@ var Properties = func() []Property {
 	ps := []Property{
 		{KnobLeaders, 1, "1: a name with no room beside its node may go further out with a leader line; 0: never"},
 		{KnobLeaderCost, 30, "what a leader line costs a name, against the solver's other weights"},
+		{KnobReach, 2.4, "the furthest a name beside its node goes without a leader line, in its own font sizes from the node's edge (the solver's outermost ring; capped at 2.4, check's label_far)"},
 		{KnobDropMinorCost, 18, "what leaving out a minor name costs"},
 		{KnobDropNormalCost, 28, "what leaving out a normal name costs (only on a drawing with a target size)"},
 		{KnobTitleDodge, 1, "1: a group's title moves to the left or right of its band when edges run through it centred; 0: always centred"},

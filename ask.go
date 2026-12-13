@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 
 	"github.com/LaPingvino/inqwire/label"
@@ -76,8 +77,15 @@ func (n Need) String() string {
 // times the target's width down to AskWidths[1] times it, in steps of
 // AskWidths[2]. Each width is a whole fitting pass, so a crowded map
 // takes a while (Berlin: about half a minute a width); the answer is
-// good to a step (15%).
+// refined between steps (AskRefine). The target's own width is always
+// among those drawn, so a map that Draw fits in its frame with nothing
+// given never needs more than that frame by Ask.
 var AskWidths = [3]float64{2, 0.25, 0.85}
+
+// AskRefine is how many times Ask halves the gap between a step's
+// smallest fitting width and the next smaller width drawn (3: to about
+// 2% of the width, one more draw each).
+var AskRefine = 3
 
 // Ask says what a drawing needs of its frame, for the target in opt
 // (its size class, and its proportions when it gives a height; a zero
@@ -227,27 +235,47 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 	}
 	n := &Needs{Format: Map, Class: rt.Class, Font: spec.Font, MinType: ref.MinType(spec)}
 	type try struct {
-		w, h, font float64
+		tw         float64 // the target width it was drawn for
+		w, h, font float64 // as printed
 		gave       []scene.GiveStep
 		fits       bool
 	}
 	var tries []try
-	for w := float64(rt.Width * AskWidths[0]); w >= float64(rt.Width*AskWidths[1])-1e-9; w = math.Floor(float64(w*AskWidths[2])*100) / 100 {
+	done := map[float64]bool{}
+	draw := func(w float64) (try, bool, error) {
+		w = math.Round(float64(w*100)) / 100
+		if done[w] {
+			return try{}, false, nil
+		}
+		done[w] = true
 		tt := scene.Target{Width: w, Class: rt.Class}
 		if aspect > 0 {
 			tt.Height = float64(w * aspect)
 		}
 		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: tt, Knobs: opt.Knobs, Give: give, Family: opt.Family, Style: sh, Lookup: opt.Lookup})
 		if err != nil {
-			return nil, err
+			return try{}, false, err
 		}
 		r := d.Scene.FitReport
 		if r == nil {
-			break
+			return try{}, false, nil
 		}
 		pw, ph := d.Scene.PrintSize()
-		tries = append(tries, try{pw, ph, r.Font, r.Gave, r.Fits})
-		if !r.Fits {
+		tr := try{w, pw, ph, r.Font, r.Gave, r.Fits}
+		tries = append(tries, tr)
+		return tr, true, nil
+	}
+	// The target's own width first: what Draw prints there, Ask
+	// reports no more than (a need is never above a frame that held it).
+	if _, _, err := draw(rt.Width); err != nil {
+		return nil, err
+	}
+	for w := float64(rt.Width * AskWidths[0]); w >= float64(rt.Width*AskWidths[1])-1e-9; w = math.Floor(float64(w*AskWidths[2])*100) / 100 {
+		tr, ok, err := draw(w)
+		if err != nil {
+			return nil, err
+		}
+		if ok && !tr.fits && w < rt.Width {
 			break // smaller still fits no better
 		}
 	}
@@ -271,11 +299,40 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 		}
 		return true
 	}
+	// Each step's smallest fitting width is refined between it and the
+	// next smaller width tried, by bisection (AskRefine halvings).
+	for _, allowed := range steps {
+		for k := 0; k < AskRefine; k++ {
+			lo, hi := 0.0, math.Inf(1)
+			for _, tr := range tries {
+				if tr.fits && within(tr.gave, allowed) {
+					hi = math.Min(hi, tr.tw)
+				}
+			}
+			if math.IsInf(hi, 1) {
+				break
+			}
+			for _, tr := range tries {
+				if tr.tw < hi && (!tr.fits || !within(tr.gave, allowed)) {
+					lo = math.Max(lo, tr.tw)
+				}
+			}
+			if lo == 0 || hi-lo < 1 {
+				break
+			}
+			if _, ok, err := draw((lo + hi) / 2); err != nil {
+				return nil, err
+			} else if !ok {
+				break
+			}
+		}
+	}
+	sort.SliceStable(tries, func(i, j int) bool { return tries[i].tw > tries[j].tw })
 	var last Need
 	for i, allowed := range steps {
 		x := Need{Gave: allowed}
 		for _, tr := range tries {
-			if tr.fits && within(tr.gave, allowed) {
+			if tr.fits && within(tr.gave, allowed) && (!x.Found || tr.w < x.Width) {
 				x.Width, x.Height, x.Font, x.Found = tr.w, tr.h, tr.font, true
 			}
 		}

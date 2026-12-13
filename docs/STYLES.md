@@ -1,185 +1,228 @@
-# Styles, style tests and fitting (design; fitting partly built)
+# Styles, style tests and fitting
 
-Status: design, revised with the first user feedback (handover 105). Style sheets, selectors
-and style assertions do not exist in code yet; the fitting vocabulary is partly built (see
-"Fitting, shared with InQuire" below and docs/DESIGN.md). It is published early so users can see
-where InqWire is going and push back before it is built.
+Status: built in 0.5 (unreleased), from the design revised with the first user's feedback
+(handover 105). What is not built yet is marked **(not built)** where it comes up. The code is
+package `style` (sheets, the cascade, the shipped sheets), `check/styleassert.go` (style
+assertions) and the fitting in `scene/fit.go` and `maplang`.
 
 ## The idea
 
 A spec says **what** a diagram is and what must hold: the stations and the order of their lines,
 the nodes and edges of a flowchart, "Fertagus doesn't run via Rossio", "Barreiro is in Área 4".
 A **style sheet** says **how it looks**, the way CSS separates content from presentation. The
-same Lisbon spec can then print as a TfL-style schematic, in the Lisbon Metro's own look, or as
-an NS-style map, just by swapping the sheet. A flowchart can print plain, as a whiteboard sketch,
-or in a corporate house style.
+same Lisbon spec prints as an octilinear schematic, as flowing curves, on a grid or as a national
+rail map by swapping the sheet; a flowchart prints plain or in a house style.
+
+Styles work in diagram terms: nodes, edges, lines, groups, areas and the legend. Maps are one use
+among many; a map's kinds (station, interchange, river) are classes.
 
 Two differences from CSS shape the design:
 
 1. **Much of a diagram's style shapes the layout, not only the paint.** "Lines run at 45° only"
-   changes where every station goes. CSS mostly paints boxes that a fixed layout produced.
+   changes where every station goes.
 2. **A style is a promise that can be checked.** A sheet that says "octilinear, horizontal
-   labels" can verify that the result really is.
+   labels" verifies that the result really is (style assertions, below).
 
-## Properties: layout-shaping and paint
+## A sheet
 
-| Kind | Examples |
-|---|---|
-| Layout-shaping | angle set (`octilinear`, `hexalinear`, `orthogonal`, `any`, `curved`), corner radius, spacing of parallel lines, grid, stop marker (`tick`, `dot`, `none`), interchange shape (`ring`, `capsule`, `connector`), label rules (`horizontal`, `along-line`, `any`), label side preference, detail levels, how centres expand, edge routing for diagrams (`spline`, `orthogonal`, `straight`, `bundled`), rank direction and wrapping |
-| Paint | colours, line widths, casing, halos, typography (family, size, weight, case), marker sizes, fills, dash patterns, legend look |
-
-Layout-shaping properties are read before and during layout. Paint properties are read only when
-the scene is drawn. Keeping the two apart means a paint-only change never moves anything, and
-the docs can say of every property which kind it is.
-
-## Selectors and the cascade
-
-Sheets select by element kind, class and id, with a cascade like CSS, written in TOML like the
-rest of InqWire and like InQuire's own styles:
-
-```toml designed
+```toml
 [style]
-name = "tfl-like"
-extends = "base"
+name = "my-metro"
+extends = "schematic"          # a shipped sheet, or another sheet file (my-base.toml)
+description = "…"
 
-[rule."*"]
-angles = "octilinear"
-corner-radius = "1.2em"
-label-rule = "horizontal"
-font = "Johnston, Gill Sans, sans-serif"
+[style.fit]                    # fitting defaults (below)
+min-type = 6
+give = ["minor-labels", "detail", "spacing", "type"]
 
-[rule.station]
+[style.asserts]                # checked on every drawing in this sheet
+all = ["angles-in:octilinear:not=ferry", "labels:horizontal", "legend-clear"]
+
+[rule."*"]                     # the drawing and every element
+font-family = "Jost, sans-serif"
+corner-radius = "0.9em"
+label.reach = 2                # any style property (scene.Properties) by name
+
+[rule.station]                 # a map's stations are nodes of class station
 marker = "tick"
 
 [rule."station.interchange"]
-marker = "ring"
-ring-stroke = "0.6pt"
+marker = "circle"
+marker-size = "1.1em"
 
-[rule."line.river"]
-casing = "none"
-label-rule = "along-line"
+[rule."line.ferry"]
+dash = [4, 3]
+
+[rule."#azul"]                 # one element by id
+colour = "#0b7ec2"
 ```
 
-Order of precedence: built-in defaults, then the sheet (`extends` chains first), then the spec's
-own per-element hints, then the host (InQuire), which may fix size and fonts. Every knob added in
-earlier rounds (size classes, detail thresholds, leader-line rules, labels along paths, casing)
-becomes a named property here, with its default in one place.
+Lengths are points (`3`, `"3pt"`) or em of the drawing's type size (`"0.9em"`). An unknown
+table, key or property, a property on an element it does not apply to, or a value that is not
+built is an error naming its place (`rule.station.marker: wants one of …`).
 
-## House styles as shipped sheets
+### Selectors and the cascade
 
-InqWire ships a small set of sheets, each written from the published conventions of a real house
-style, never copying its artwork, names or fonts. Shipped sheets carry InqWire's own names; names
-like "tfl-like" in this document are only illustrations. Transit house styles are recognisable and
-protected, so this line stays bright. The candidates:
+A selector is a type, classes and an id, as in CSS: `node`, `edge`, `line`, `group`, `area`,
+`legend`, `drawing` or `*`; then `.class` and `#id` parts (`station.interchange`, `line.river`,
+`#azul`, `.minor`). A bare word that is not a type is a class: `station` selects nodes of class
+`station` (a map's stations), `hub`/`box` groups of that kind. Classes come from the source: a
+map station's role (`station`, `interchange`, `terminus`), a line's mode and class (`ferry`,
+`river`), a box's class, a DOT element's `class` attribute.
 
-- **Geometric octilinear:** the classic schematic: 45° angles, ticks, ring interchanges.
-- **Hexalinear and curvy:** 60° angles, and smooth curves, as in some newer metro maps.
-- **Geographic-light:** real positions, lightly straightened, for regional and bus maps.
-- **Lisbon-style, NS-style, Vignelli-style:** each as its sheet's own rules, under its own name.
-- **Plain flowchart, sketch and architecture:** for diagrams.
+Rules apply in order of specificity (ids, then classes, then the type), then in the order they
+are written; `extends` chains come first. Relational selectors (`line > station`, `group station`)
+and a `label` selector are **(not built)**.
 
-A user's own sheet extends one of these, or starts from `base`.
+**Precedence:** built-in defaults, then the sheet, then the spec's own hints (a `[style.X]` table
+in a map, a DOT attribute), then the host (`Options.Knobs`, `Options.Give`, `Options.Family`).
+A sheet only fills what the source leaves unset: a map that colours its lines keeps its colours
+in every sheet.
 
-## Styles carry their own tests
+## Properties: layout-shaping and paint
 
-A sheet can carry assertions in the same language specs use, run after layout:
+Every property has a kind, and the code enforces it: a sheet is applied in two phases. The
+**layout phase** runs before layout and writes only layout-shaping properties; the **paint
+phase** runs after the label solver has placed every name, just before the checks and the SVG.
+So a paint property cannot move anything, and a test holds that (below).
 
-```toml designed
-[style.asserts]
-all = ["angles-in:octilinear", "labels:horizontal", "markers:station=tick", "min-type:6pt"]
-```
-
-So applying a style also checks that the result really is that style. When a layout can't honour
-the style on a particular diagram (a curve that won't fit at 45°, a name that can't stay
-horizontal), the failure is reported with its place, like every other problem, instead of the
-style drifting silently. These show up in `inqwire check`, in InQuire's `check`, and in
-`inquire test`.
-
-## Fitting, shared with InQuire
-
-One fitting vocabulary serves both engines: InqWire for diagrams, and InQuire for text frames
-(copy-fitting, as in InDesign and Scribus).
-
-| Hint | Meaning |
+| Kind | Properties |
 |---|---|
-| `fit` | `frame` (fill the given box), `content` (take the size it needs), `width` / `height` |
-| `shrink`, `grow` | allowed range, e.g. `shrink = "70%"`, `grow = "120%"` |
-| `min-type`, `max-type` | type size limits. `min-type` is a **hard floor**, never a target to shrink toward: below it something else gives, never the type. If even the floor can't be met after everything else gave, that is a style-assertion failure with its place, never a quietly smaller render |
-| `aspect` | `keep`, or `free` (allow reflow) |
-| `reflow` | for diagrams: wrap ranks, fold long chains, change direction; for text: columns |
-| `give` | the order in which things give way when they don't fit. Default for pocket and guide sheets: `["minor-labels", "detail", "spacing", "type"]`: first drop (or leader-line) the least important names, then minor stops and branches, then tighten spacing, and type last, only down to the floor |
+| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`), and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
+| Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background` |
 
-A style carries default fit rules, so a "pocket guide" sheet brings its minimum type size and its
-`give` order with it.
+`inqwire styles` prints the full table with what each property applies to.
 
-Built so far, as style properties (`scene.Properties`) a host sets through `Options.Knobs`:
-`min-type` (`fit.min-type`, else the class's `min-font`), `max-type` (`fit.max-type`, else the
-class's `max-font`), `grow` as a factor (`fit.grow`), `give` (`[map] give`, `Options.Give`), the
-printed margin counted inside the frame (`fit.margin`), and for DOT diagrams `reflow` as a switch
-(`fit.reflow`: the other rank direction, wide ranks of leaves staggered, chosen by what prints
-largest in the frame). `fit` is the host's: InQuire's `fit=width|frame|content`. `shrink`,
-`aspect` and the remaining reflow forms (folding chains) are not built.
+This differs from the first design's table, deliberately: **line widths, typography and marker
+sizes are layout-shaping.** Lines side by side take their widths' room, a station's marker covers
+its lines, and names are measured in their type before they are placed; treating them as paint
+would make "paint moves nothing" false. Halo width is paint: the halo is drawn under the text and
+takes no room. A sheet that wants room for halos says so with layout properties (`label.reach`,
+the solver's gaps).
 
-**Dropping is part of fitting.** There is no separate "level of detail" feature: leaving out minor
-labels, stops or branches is one kind of giving way, done by the same pass that tightens spacing
-and shrinks type, in the order `give` names, stopping as soon as the result fits. Importance
-(terminus, interchange, major, minor) only says what may go first. The same idea applies to
-documents: content marked optional (a sidebar, a decorative picture, a "more" paragraph) can give
-way to make a page count or a frame fit, and is reported the same way.
+Not built: `angles` `orthogonal`, `hexalinear` and `curved` (`route-shape = "smooth"` curves the
+lines), `label-rule` `along-line` and `any`, `edge-routing` `orthogonal`, text `case`, interchange
+shapes `capsule` and `connector`.
+
+## Attaching a sheet
+
+- In a map: `[map] style = "schematic"` or `style = "my-metro.toml"` (next to the map).
+- In DOT: `graph [style="technical"]` (or `style = "technical"` at the top of the graph). Graphviz's
+  own style words (`filled`, `dashed`, `rounded`, …) stay Graphviz's; a cluster's `style=filled`
+  is untouched.
+- On the command line: `inqwire draw --style schematic map.toml` or `--style my.toml`.
+- From a host: `Options.Style`, a `*style.Sheet`, replaces the source's sheet; `Options.Lookup`
+  finds `extends` and sheet files the source names.
+
+### For InQuire
+
+A diagram block that names a sheet path (or a shipped name) resolves it against the document's
+directory and passes it in:
+
+```go
+lookup := style.FSLookup(os.DirFS(docDir))
+sh, err := style.Resolve(name, lookup)      // "pocket-guide", or "styles/guide.toml"
+// or, from bytes: sh, err := style.Parse(src, lookup)
+r, err := inqwire.Draw(ctx, diagram, inqwire.Options{
+	Style: sh, Lookup: lookup, Target: target, Measurer: m, Family: family})
+needs, err := inqwire.Ask(ctx, diagram, inqwire.Options{Style: sh, Lookup: lookup, Target: target})
+```
+
+`sh.Fit` holds the sheet's fitting defaults (`Fit`, `Shrink`, `Grow`, `MinType`, `MaxType`,
+`Aspect`, `Reflow`, `Give`): InQuire reads `sh.Fit.Fit` (`frame`, `content`, `width`, `height`)
+for a block that names no `fit` of its own. InqWire applies the rest itself. Errors are
+`*style.Error` (sheet, place, message); an unknown name is `style.ErrUnknown`.
+
+## Shipped sheets
+
+Each is written from published conventions of its kind, never copying any house's artwork, names
+or fonts; they use free fonts (Jost, DejaVu Sans, Noto Sans, Liberation Sans) and InqWire's own
+names. A test keeps house names and their typefaces out.
+
+| Sheet | For | What it says | Asserts |
+|---|---|---|---|
+| `base` | anything | nothing: InqWire's defaults | none |
+| `schematic` | metro maps | octilinear, corners 0.9em, ticks for stops, rings for interchanges, heavy lines | `angles-in:octilinear:not=ferry`, `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
+| `flowline` | metro and tram maps | each line one flowing curve (`route-shape = "smooth"`), dots, warm paper | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
+| `gridline` | metro maps | octilinear on a coarse grid, sharp corners, dots | `angles-in:octilinear:not=ferry`, `markers:station=dot` |
+| `mainline` | national and regional rail | geography kept (`angles = "any"`), thin lines, open circles | its own |
+| `technical` | DOT diagrams | DejaVu Sans, straight segments, boxes, open arrows, black on white | its own |
+| `pocket-guide` | pocket transit guides | fitting only: min-type 6 (hard floor), give order `minor-labels, detail, spacing, type`; extends `base`, so combine it by extending it or copying its `[style.fit]` | `min-type:6`, `label-distance:2.4em`, `legend-clear` |
+
+Every shipped sheet's assertions hold on the fixtures it targets (`TestShippedSheetsHold`).
+
+## Style assertions
+
+A sheet's `[style.asserts] all` uses the assertion language of maps (docs/MAPS.md), and adds:
+
+| Assertion | Holds when |
+|---|---|
+| `angles-in:SET[:not=A,B]` | every line's straight runs and curve ends lie in SET (`octilinear`, `orthogonal`), lines A, B (ids or classes) excepted |
+| `labels:horizontal` | every name is set horizontally |
+| `markers:CLASS=MARKER` | every node of CLASS has that marker |
+| `min-type:SIZE` | no text prints under SIZE (names, sublabels, badges, the legend, notes) |
+| `label-distance:LENGTH` | every name beside its node lies within LENGTH of it (points or em; a name on a leader is tied by its line) |
+| `legend-clear` | the legend covers no node, hub or box, name or line |
+
+Failures are reported with their place, like every other problem (`assert_failed`, the first
+places named and how many more), in `inqwire check`, in InQuire's `check` and in `inquire test`.
+
+## Fitting
+
+One fitting vocabulary serves both engines: InqWire for diagrams, InQuire for text frames.
+
+| Hint | Meaning | Built |
+|---|---|---|
+| `fit` | `frame`, `content`, `width`, `height` | the host's (InQuire's `fit=`); a sheet's is a default the host reads; `inqwire.Draw` takes it from `Options.Target` |
+| `shrink`, `grow` | `shrink = "70%"`: type no smaller than that share of the class's; `grow = "120%"` | yes (`fit.shrink`, `fit.grow`) |
+| `min-type`, `max-type` | type limits; `min-type` is a **hard floor** | yes (`fit.min-type`, `fit.max-type`) |
+| `aspect` | `keep`: the drawing keeps its proportions in the frame; `free` | yes (`fit.aspect`) |
+| `reflow` | diagrams: change direction, stagger wide ranks | the switch (`fit.reflow`); folding long chains **(not built)** |
+| `give` | the order things give way | yes (`[map] give`, a sheet's, `Options.Give`) |
+
+**min-type is a hard floor.** When a fitted drawing has a floor set (`min-type` or `shrink`, from
+the sheet or the host), every text is held at or above it: names, sublabels, badges, the legend
+and notes. Sublabels are sized from the name's type but never under the floor. A name that
+cannot then find room gives way by the give order (dropped or leader-lined, and named); if
+nothing works the outcome is `fit_floor`, never a quietly smaller render. A fit report never says
+"nothing had to give" together with text under the floor.
+
+**Dropping is part of fitting.** Leaving out minor labels, stops or branches is one kind of
+giving way, done by the same pass that tightens spacing and shrinks type, in the order `give`
+names, stopping as soon as the result fits. Everything dropped is reported **by name**, success
+included (`fit` note: class, scale, type, printed size, what gave, what was tried and undone,
+names left out). A step that changes nothing (detail on a map with no detail-level stops) is
+skipped.
 
 Why labels give before spacing: in a real pocket transit guide, tightening spacing first produced
-crowded centres with every label present and none readable. A map that drops minor labels and says
-so beats one that is complete and unreadable. Whatever order a sheet chooses, everything dropped is
-reported **by name**, in `check` as well as in tests.
+crowded centres with every label present and none readable.
 
-**Negotiation.** When a diagram sits in an InQuire frame, the two negotiate before anything is
-drawn. The diagram states its needs ("needs 9 cm width to keep 7 pt type with every stop"), and
-the document either gives it room (grows the frame, moves it to its own page), or the diagram fits
-by its `give` order. The outcome is **always** reported, success included: the final size class,
-scale and type size, labels and stops dropped by name, and any change to the frame (grown, moved to
-its own page, fitted exactly). Silent success is how a page ends up nearly empty, or a map lands on
-the wrong page with nobody told. The report has the same shape as a font substitution.
+**Negotiation.** `inqwire.Ask` states the needs before anything is drawn: the smallest frame with
+nothing given and after each give step, with the type it prints at. For a map it draws the target's
+own width and a ladder of widths, and narrows each step's bound by bisection (`AskWidths`,
+`AskRefine`); because the target's width is among those drawn, a frame `Draw` fits with nothing
+given is never smaller than Ask's nothing-given need. `Draw` fits into the frame the document
+settles; `Result.ScaleBy` records a shrink the document makes afterwards. Growing the frame or
+moving the diagram to its own page is InQuire's half.
 
-Built: the diagram's side. `inqwire.Ask` states the needs before anything is drawn (the smallest
-frame with nothing given, and after each give step, with the type it prints at there); `Draw`
-fits into the frame the document settles, its `FitReport` says the outcome (class, scale, type,
-printed size, what gave and was dropped, a reflow, a growth limit that held); and
-`Result.ScaleBy` records a shrink the document makes afterwards. Growing the frame or moving the
-diagram to its own page is the document's (InQuire's) half.
+## How it is tested
 
-## How it will be tested
-
-- **First real test: a pocket transit guide.** Nine maps (five already drawn by InqWire, four still
-  hand-drawn with specs ready) at pocket size, in five languages. A `pocket-guide` sheet carrying
-  the minimum type size and what may be dropped, applied to all nine, with style assertions and
-  negotiation reports checked by `inquire test`, exercises styles, diagram blocks and fitting at
-  once, against the hand maps as the baseline.
-
-- Restyle the same fixtures (the guide maps, Prague, Toronto, Berlin, Helsinki, the DOT diagrams)
-  in several house styles. Each must pass its own style assertions, or report exactly where it
-  can't.
-- **Paint-only changes move nothing,** as a hard regression test per fixture in CI, not an
-  intention. For every paint property, every fixture is laid out with and without it, and every
-  position must be identical. The property table is the contract, and this test keeps a future
-  paint property from quietly becoming layout-shaping. Halo width affecting label placement is the
-  obvious trap: if halos need room, that room is a separate layout-shaping property.
-- Fitting is tested by rendering each fixture at pocket, page and poster sizes and checking the
-  reported outcome against what was drawn.
-
-## Style assertions worth shipping
-
-Beyond angles and label rules, the guide rounds asked for these as mechanical checks a style can
-require. Some already exist as checks, and styles can make them hard:
-
-- a label's distance from its own station (`label-distance:max`), building on `label_ambiguous`;
-- the legend never covering a station, name or line, which is already an error since 0.2.0;
-- centre expansion, which is layout-shaping and gated by the crowded-centre fixtures (Prague,
-  Toronto, Berlin, Helsinki), judged on all fixtures, never tuned to one.
+- **Paint moves nothing** (`TestPaintMovesNothing`, `TestPaintInvisibleToLayout`): for every
+  paint property in the table, every fixture (the map set, the synthetic maps, the DOT diagrams)
+  is laid out with and without a changed value; every node, route, group, area, label box,
+  leader, the legend and the names left out must be identical to the bit. Once more at pocket
+  size with every paint property changed at once. A new paint property is tested without being
+  listed; one that starts to move things fails. A control test shows layout-shaping properties do
+  move things.
+- **Shipped sheets hold** on their targets (`TestShippedSheetsHold`), and sheets attach every
+  way listed (`TestSheetAttaches`).
+- **The pocket guide** (`pocket-guide` on the guide maps at 300 pt), as contact sheets and its
+  asserts in the test above.
+- **Ask agrees with Draw** on the guide map at 306 pt with min-type 7.
 
 ## Open questions
 
 - How far the curved style can go with the current layout engines, or whether it needs its own
-  layout.
-- Whether house-style sheets live in InqWire, or in a separate repository of sheets.
-- Which selectors are worth having beyond kind, class, id and a few relations (`line > station`,
-  `group station`).
+  layout (hexalinear and curved angle sets).
+- Whether more house-style sheets live in InqWire, or in a separate repository of sheets.
+- Which relational selectors are worth having (`line > station`, `group station`).

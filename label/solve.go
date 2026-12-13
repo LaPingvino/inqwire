@@ -641,13 +641,14 @@ func sideOrder(h scene.LabelHint) map[scene.Compass]float64 {
 var RingsEm = []float64{0.6, 1.4, 2.2}
 
 // rings are the gaps from the anchor of the candidate rings for a label
-// in font size fs.
+// in font size fs, none further than label.reach font sizes.
 func (sv *solver) rings(fs float64) []float64 {
 	out := []float64{sv.gap}
+	reach := math.Min(sv.s.Knob(scene.KnobReach), farEm)
 	for _, r := range RingsEm {
 		g := sv.gap + r*fs
-		if g > farEm*fs {
-			g = farEm * fs
+		if g > reach*fs {
+			g = reach * fs
 		}
 		if g > out[len(out)-1]+0.5 {
 			out = append(out, g)
@@ -767,6 +768,47 @@ func (sv *solver) leaders(a geom.Rect, w, h, fs float64, pref map[scene.Compass]
 	return out
 }
 
+// inside is candidate c slid back onto a fixed canvas when it runs past
+// the edge across its side (a name above a station at the map's rim,
+// wider than the room to the edge): above or below, sideways by up to
+// half its width; beside, up or down by up to half its height, so it
+// still faces its station. ok is false when c is on the canvas, or no
+// such slide brings it on.
+func (sv *solver) inside(c cand, dx, dy, w, h float64) (cand, bool) {
+	if !sv.fixed || sv.canvas.Empty() {
+		return c, false
+	}
+	b, k := c.box, sv.canvas
+	var sl geom.Point
+	if dy != 0 {
+		switch {
+		case b.Min.X < k.Min.X:
+			sl.X = k.Min.X - b.Min.X
+		case b.Max.X > k.Max.X:
+			sl.X = k.Max.X - b.Max.X
+		}
+		if math.Abs(sl.X) > w/2 {
+			return c, false
+		}
+	} else {
+		switch {
+		case b.Min.Y < k.Min.Y:
+			sl.Y = k.Min.Y - b.Min.Y
+		case b.Max.Y > k.Max.Y:
+			sl.Y = k.Max.Y - b.Max.Y
+		}
+		if math.Abs(sl.Y) > h/2 {
+			return c, false
+		}
+	}
+	if sl == (geom.Point{}) {
+		return c, false
+	}
+	c.box = b.Translate(sl)
+	c.static += 0.5 * sv.w.Preference
+	return c, true
+}
+
 // around makes the compass candidates on rings around box a.
 func (sv *solver) around(a geom.Rect, w, h, fs float64, pref map[scene.Compass]float64) []cand {
 	var out []cand
@@ -797,6 +839,9 @@ func (sv *solver) around(a geom.Rect, w, h, fs float64, pref map[scene.Compass]f
 			c := cand{box: geom.R(x, y, w, h), dir: d}
 			c.static = pref[d]*sv.w.Preference + (g-sv.gap)/math.Max(fs, 1)*sv.w.Distance
 			out = append(out, c)
+			if in, ok := sv.inside(c, dx, dy, w, h); ok {
+				out = append(out, in)
+			}
 			if ring > 0 || sv.noSlide {
 				continue
 			}

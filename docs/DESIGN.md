@@ -832,6 +832,55 @@ Before is the old scale times the labels' own size (the old report said
 - Folding a long chain into rows (a snake) is not tried: the other
   rank direction already turns a strip into a column.
 
+## The styles round: sheets, paint that moves nothing, the pocket guide
+
+Built from docs/STYLES.md as revised with the first user's feedback; that document is now the
+reference, this the reasoning.
+
+- **Package `style`.** Sheets in TOML (`[style]`, `[style.fit]`, `[style.asserts]`,
+  `[rule.SELECTOR]`), resolved by name (shipped sheets embedded from `style/sheets`) or file
+  (`Lookup`), `extends` chained with cycle detection. The cascade is CSS's: specificity (id,
+  classes, type), then rule order as written (TOML's key order from the decoder's metadata, not a
+  map's). A bare word that is not a type is a class, so `station` reads as a map's stations.
+- **Two phases enforce the split.** `Sheet.Apply(s, PhaseLayout)` runs before layout and writes
+  only layout-kind properties; `PhasePaint` runs after `label.Solve`, before the checks and the
+  SVG. Each element carries a `Sheet` style layer merged on top of its resolved style, holding only
+  what the source left unset (`Scene.Given`: the source's `[style.X]` tables and `[map] font`), so
+  the source wins without the sheet needing to know the source's syntax. Drawing-level knobs go to
+  `Scene.SheetKnobs` and `SheetGive`, between the defaults and the host's `Knobs`/`GiveOrder`.
+- **Which properties are layout-shaping** was decided by what they move, not by habit: line width
+  (parallel lines take its room, markers widen), type family, size, weight and slant (names are
+  measured before they are placed), marker kind and size, arrows (Graphviz shortens edges by
+  them). Paint is colour, fill, text colour, dash, casing, outline width, halo and halo width, and
+  the background. The legend is frozen when it is measured (`Scene.FreezeLegend`): its rows were
+  grouped by line colour, so a paint colour applied later would have regrouped and resized it.
+- **The test is the contract.** `TestPaintMovesNothing` draws every fixture once per paint
+  property (taken from `style.Props`, so new ones are covered) and compares an exact fingerprint
+  of the layout; `TestPaintInvisibleToLayout` holds that the layout phase writes nothing paint.
+  Graphviz's WebAssembly module is not safe for concurrent layouts, so DOT draws in tests are
+  serialised.
+- **min-type as a hard floor.** With a floor set (`fit.min-type` or `fit.shrink`, from a sheet or
+  the host) on a fitted drawing, `Scene.TypeFloor` holds every text at or above it: label styles in
+  `Scene.Labels`, sublabels and badges in `label.measureBlock`, legend and note fonts. Without a
+  floor set nothing changes, so the goldens did not move. The first user's probe ("type 7 pt
+  (smallest 5.95 pt) … nothing had to give") is a test now.
+- **Ask agrees with Draw by construction.** A map's Ask drew a 15% ladder, so its nothing-given
+  need could sit a step above a frame Draw fitted (319 against 306 pt). It now draws the target's
+  own width too, and bisects each step's bound three times between the smallest fitting width and
+  the next smaller one drawn (about 2%), each width drawn once.
+- **Pocket fixes, judged on the set.** A name above or beside a station at the rim of a fixed
+  canvas gets one more candidate, slid back onto the canvas by up to half its size: Reboleira
+  (lisbon-metro at pocket), Hönow, Fauske, Oberhochsteg and Roncesvalles & Howard Park no longer
+  clip, and the set has three errors fewer (Berlin and Toronto trade a few names). Boxes flowed
+  over the canvas leave the legend room at its side when centring would put it over them
+  (aml-boxes). Tried and dropped: widening the margin when a name runs past the edge (a re-solve
+  of the whole map for a 1–3 pt overhang: it moved maps with no error and fixed neither), and
+  clamping a water feature's place onto the canvas (Mar da Palha: it cost Rio Tejo its place).
+- **label.reach** caps the solver's rings (2.4 font sizes, label_far's distance). pocket-guide
+  first asserted `label-distance:1.5em` with `label.reach = 1.5`; on the guide maps that left more
+  names unplaced or dropped (lisbon-metro, lisbon-suburban) than it gained in closeness, so the
+  sheet holds the solver's own limit, 2.4em.
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written

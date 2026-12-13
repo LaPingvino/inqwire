@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/LaPingvino/inqwire"
+	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/gv"
 	"github.com/LaPingvino/inqwire/scene"
 )
@@ -66,5 +67,45 @@ func TestAskMap(t *testing.T) {
 	}
 	if !r.Fit.Fits || len(r.Fit.Gave) != 0 || r.Size.PrintWidth != x.Width {
 		t.Errorf("drawn in %v: %v", x, r.Fit)
+	}
+}
+
+// The first user's guide map in a 306 pt pocket column with min-type 7
+// (his InQuire probe): min-type is a hard floor for every label,
+// sublabels included, so no text prints under it, and Ask agrees with
+// Draw: a frame Draw fits with nothing given is never smaller than what
+// Ask says the map needs with nothing given.
+func TestAskAgreesWithDrawMTS(t *testing.T) {
+	ctx := context.Background()
+	src, err := os.ReadFile("maplang/testdata/maps/mts.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt := inqwire.Options{Target: scene.Target{Width: 306, Class: scene.Pocket}, Knobs: map[string]float64{scene.KnobMinType: 7}}
+	r, err := inqwire.Draw(ctx, src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Fit == nil {
+		t.Fatal("no fit report")
+	}
+	if r.Fit.Smallest < 7-1e-9 {
+		t.Errorf("smallest text %v pt under the 7 pt floor: %v", r.Fit.Smallest, r.Fit)
+	}
+	for _, p := range r.Problems {
+		if p.Code == check.CodeTextTooSmall {
+			t.Errorf("%s %s", p.Code, p.Message)
+		}
+	}
+	n, err := inqwire.Ask(ctx, src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(n.Steps) == 0 || len(n.Steps[0].Gave) != 0 {
+		t.Fatalf("needs %+v", n)
+	}
+	t.Logf("draw: %v; ask: %v", r.Fit, n.Steps)
+	if x := n.Steps[0]; len(r.Fit.Gave) == 0 && r.Fit.Fits && (!x.Found || x.Width > r.Size.PrintWidth+1e-9) {
+		t.Errorf("Draw fits %v × %v pt with nothing given; Ask needs %v", r.Size.PrintWidth, r.Size.PrintHeight, x)
 	}
 }

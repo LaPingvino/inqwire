@@ -18,7 +18,7 @@ var styleAssertionKinds = []string{
 	"labels:horizontal — every name lies horizontal",
 	"markers:CLASS=MARKER — every drawn node of class CLASS has that marker (circle, dot, tick, box, none)",
 	"min-type:SIZE — every drawn text prints at SIZE points at least (5.5 or 5.5pt)",
-	"label-distance:LENGTH — every name placed beside its node lies within LENGTH of it (points, or em of its own type); a name on a leader line is tied to its node by the line",
+	"label-distance:LENGTH — every name placed beside its node lies within LENGTH of it (points, or em of its own type; a tenth of an em of slack); a name on a leader line is tied to its node by the line",
 	"legend-clear — the legend covers no node, hub, box, name or line",
 }
 
@@ -273,7 +273,9 @@ func (c *checker) labelDistance(a scene.Assertion, laid bool, bad, fail func(str
 		if em {
 			max = float64(d * label.FontOf(l.Style).Size)
 		}
-		if g := c.anchorDist(l); g > max+1e-6 {
+		// A tenth of a font size of slack, as label_far has: the solver
+		// measures from the marker, the check from the node's drawn edge.
+		if g := c.anchorDist(l); g > max+0.1*label.FontOf(l.Style).Size {
 			off = append(off, fmt.Sprintf("%s %s pt from it", l.Name(), num(g)))
 		}
 	}

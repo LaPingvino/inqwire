@@ -46,6 +46,7 @@ func main() {
 	class := flag.String("size", "pocket", "size class drawn for: pocket, page, poster, or none for the source's own size")
 	sheetName := flag.String("style", "", "draw in this shipped style sheet")
 	each := flag.Bool("each-style", false, "draw each file in no sheet and in every shipped sheet")
+	why := flag.Bool("why", false, "print the message of every error")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -117,7 +118,7 @@ func main() {
 		cells = append(cells, cell{name, b, vb, pw, ph, probs})
 		fmt.Printf("== %s\n", name)
 		for _, p := range probs {
-			if p.Code == check.CodeFit {
+			if p.Code == check.CodeFit || (*why && p.Severity == check.Error) {
 				fmt.Printf("  %s %s %s: %s\n", p.Severity, p.Code, p.Subject, p.Message)
 				continue
 			}

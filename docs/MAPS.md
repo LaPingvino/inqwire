@@ -28,6 +28,7 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `show_title` | true | `false` keeps title and subtitle off the drawing (the SVG's title stays) |
 | `width`, `height` | 800, 600 | the canvas; labels and stations past it are errors |
 | `margin` | 24 | kept free around the stations |
+| `style` | none | the style sheet the map is drawn in: a shipped sheet (`"schematic"`, `"pocket-guide"`, …) or a sheet file next to the map (`"guide.toml"`); see docs/STYLES.md. The map's own `[style.X]` tables and keys win over it; a host's sheet replaces it |
 | `layout` | `"schematic"` | `"schematic"` (lines at multiples of 45°) or `"geographic"` (projected, straight from stop to stop); `rules = "tfl"` is the same as schematic |
 | `projection` | `"equirect"` | the only one: x = longitude × cos(mean latitude) |
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
@@ -316,6 +317,11 @@ where a line does.
 | `in:THING:PLACE` | THING (an item of a box, a station, a hub or a note) lies in PLACE (a box, by ID or title, or an area, by ID or name): listed in the box, or drawn inside it or inside the area's rings |
 | `legend` | the legend is shown, inside the canvas, covers no station, and lists every drawn line except those with `legend = false` |
 | `legend:LINE` | it lists that line |
+
+A style sheet adds its own assertions (`[style.asserts]`): `angles-in:SET[:not=A,B]`,
+`labels:horizontal`, `markers:CLASS=MARKER`, `min-type:SIZE`, `label-distance:LENGTH` and
+`legend-clear`, which a map may also write in its `assert` list; docs/STYLES.md says what each
+holds.
 
 An `only` name that is no line ID, mode or class but looks like some
 lines (a network name, `mts` for lines `mts1`…`mts3`) is reported as

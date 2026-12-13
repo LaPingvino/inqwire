@@ -453,7 +453,7 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	}
 	if len(m.Boxes) > 0 {
 		label.Measure(m.Scene, opt.Measurer)
-		placeBoxes(m)
+		placeBoxes(m, opt.Measurer)
 	}
 	d.Layout = res
 	d.Solve = label.Solve(m.Scene, opt.Measurer, opt.Solve)

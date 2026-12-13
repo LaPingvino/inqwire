@@ -18,9 +18,14 @@ give = ["minor-labels", "detail", "spacing", "type"]
 [style.asserts]
 all = [
   "min-type:6",
-  "label-distance:1.5em",
+  "label-distance:2.4em",
   "legend-clear",
 ]
 
+# A name stays within the solver's reach of its station (2.4 font sizes,
+# label.reach); further out it takes a leader line. A tighter reach
+# (label.reach = 1.5 with label-distance:1.5em) cost the crowded guide
+# maps more names than it gained in closeness, so the sheet holds the
+# solver's own limit.
 [rule."*"]
 halo-width = 0.32

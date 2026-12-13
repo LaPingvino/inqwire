@@ -6,6 +6,33 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- Style sheets (docs/STYLES.md): package `style` reads TOML sheets with `extends`, fitting
+  defaults (`[style.fit]`: fit, shrink, grow, min-type, max-type, aspect, reflow, give), style
+  assertions and rules with type, class and id selectors under CSS's cascade. Every property is
+  layout-shaping or paint, applied in two phases, so paint never moves anything; every
+  `scene.Properties` knob is settable from a sheet.
+- Sheets attach by `[map] style`, a DOT graph's `style` attribute, `inqwire draw --style`, and
+  `Options.Style` / `Options.Lookup` for hosts; `inqwire styles` lists sheets and properties.
+- Shipped sheets: `schematic`, `flowline`, `gridline`, `mainline`, `technical`, `pocket-guide`
+  (and `base`), each with assertions that hold on the fixtures it targets.
+- Style assertions `angles-in`, `labels:horizontal`, `markers`, `min-type`, `label-distance` and
+  `legend-clear`.
+- The station marker `tick`, smooth routes (`route-shape = "smooth"`), a drawing
+  background and halo colour/width, legend colours, and the knobs `label.reach`, `fit.shrink`,
+  `fit.aspect`.
+
+### Changed
+
+- A set min-type (or shrink) is a hard floor for every text of a fitted drawing: sublabels,
+  badges, the legend and notes included.
+- `Ask` for maps draws the target's own width and refines each step by bisection
+  (`AskRefine`), so a frame `Draw` fits with nothing given never needs more by Ask.
+- A name at the rim of a fixed canvas may slide back onto it; boxes leave the legend room when
+  centring would put it over them. Goldens updated (the map set: three errors fewer).
+- The CLI draws maps and DOT through `inqwire.Draw`.
+
 ## [0.4.1] - 2026-12-13
 
 ### Fixed

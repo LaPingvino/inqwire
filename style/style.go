@@ -278,6 +278,7 @@ func parse(src []byte, file string, lookup Lookup, seen []string) (*Sheet, error
 			return nil, bad("rule."+selSrc, "%v", err)
 		}
 		r := Rule{Selector: sel, Props: map[string]Value{}, order: base + i}
+		body = flatten(body)
 		keys := make([]string, 0, len(body))
 		for k := range body {
 			keys = append(keys, k)
@@ -607,4 +608,20 @@ var unbuilt = map[string]string{
 	"angles":       " (orthogonal, hexalinear and curved are not built; route-shape = \"smooth\" curves the lines)",
 	"label-rule":   " (along-line and any are not built)",
 	"edge-routing": " (orthogonal is not built)",
+}
+
+// flatten turns TOML's dotted keys (label.reach = 1.5 reads as a table
+// label with a key reach) back into the property names they spell.
+func flatten(m map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range m {
+		if sub, ok := v.(map[string]any); ok {
+			for k2, v2 := range flatten(sub) {
+				out[k+"."+k2] = v2
+			}
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }

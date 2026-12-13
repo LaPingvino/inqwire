@@ -6,6 +6,8 @@ import (
 
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/text"
 )
 
 // BoxGap is the space between boxes flowed over the canvas, in points.
@@ -16,8 +18,12 @@ const BoxGap = 14.0
 // others in rows, columns per row (row given, or the next with room),
 // each row centred, the block centred on the canvas less the margin,
 // every flowed box as wide as the widest text needs (no wider than its
-// column), wider when its own text needs it and its row has room.
-func placeBoxes(m *Map) {
+// column), wider when its own text needs it and its row has room. When
+// the centred block would leave the legend (or the title block) too
+// little room at the side of its corner and the canvas has it, the
+// block is centred in what is left beside it, so the legend covers no
+// box.
+func placeBoxes(m *Map, meas text.Measurer) {
 	s := m.Scene
 	cols := m.Columns
 	if cols <= 0 {
@@ -73,14 +79,37 @@ func placeBoxes(m *Map) {
 	}
 	sort.Ints(order)
 	heights := make([]float64, len(order))
-	total := BoxGap * float64(len(order)-1)
+	sum := 0.0
 	for i, r := range order {
 		for _, b := range rows[r] {
 			heights[i] = math.Max(heights[i], need[b.ID].Y)
 		}
-		total += heights[i]
+		sum += heights[i]
 	}
-	y := inner.Min.Y + math.Max(0, (inner.H()-total)/2)
+	gap := BoxGap
+	total := sum + gap*float64(len(order)-1)
+	area := inner
+	if _, lh, ok := label.LegendSize(s, meas); ok && (inner.H()-total)/2 < lh+gap {
+		// The centred block leaves the legend no room at its side: make
+		// it room there, the gaps between rows closing to half if need be.
+		g := gap
+		if sum+lh+g*float64(len(order)) > inner.H()+1e-9 {
+			g = (inner.H() - sum - lh) / float64(len(order))
+		}
+		if g >= BoxGap/2-1e-9 {
+			gap, total = g, sum+g*float64(len(order)-1)
+			corner := s.Legend.Corner
+			if corner == "" {
+				corner = scene.SE
+			}
+			if _, dy := corner.Vector(); dy < 0 {
+				area.Min.Y += lh + gap
+			} else {
+				area.Max.Y -= lh + gap
+			}
+		}
+	}
+	y := area.Min.Y + math.Max(0, (area.H()-total)/2)
 	for i, r := range order {
 		bs := rows[r]
 		ws := make([]float64, len(bs))
@@ -104,6 +133,6 @@ func placeBoxes(m *Map) {
 			s.Group(b.ID).Bounds = geom.R(x, y, ws[k], h)
 			x += ws[k] + BoxGap
 		}
-		y += heights[i] + BoxGap
+		y += heights[i] + gap
 	}
 }

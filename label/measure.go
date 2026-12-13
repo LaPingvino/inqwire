@@ -308,6 +308,13 @@ func HeadingHeight(s *scene.Scene, rows bool) float64 {
 	return h
 }
 
+// LegendSize is the size the legend box takes (its title block, rows
+// and notes), as LayoutLegend lays it out; ok is false when there is no
+// legend to draw. Labels must have been measured.
+func LegendSize(s *scene.Scene, m text.Measurer) (w, h float64, ok bool) {
+	return legendSize(s, m, s.Knob(scene.KnobLegendColumnsShare), s.Knob(scene.KnobLegendTallShare))
+}
+
 // LayoutLegend sets s.Legend.Box. On a fixed canvas the legend goes
 // inside it, along its edge, where it covers no station, hub or line:
 // the chosen corner when that is free, else the free place along the
