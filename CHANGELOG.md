@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Added
 
 - `AskOptions` (`Options.Ask`): the search bounds and grid (`Min`, `Max`, `Step`), `Probes` per
