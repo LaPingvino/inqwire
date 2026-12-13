@@ -1276,8 +1276,8 @@ a margin wider than half the canvas keeps the centre (at Ask's narrowest widths 
 map). The reach held is the marker as drawn: a station carrying two lines grows after placing
 (sizeStations, 12 → 14 pt), which the first version missed (mts at 306 pt, min-type 12, Cacilhas
 0.6 pt past in a 306 × 600 frame); the bundle's width is known before routing, so the schematic
-takes the grown size. The set at its own size and at 800 pt is unchanged; at 252 and 300 pt only the maps that
-clipped changed.
+takes the grown size. The set at its own size and at 800 pt is unchanged (what changed at 252 and
+300 pt, with the legend changes below, is listed under "Not done").
 
 ### The band covers nothing
 
@@ -1308,15 +1308,20 @@ reading on every DOT fixture and twenty sources made to mislead it. `SheetFor` a
   source, options and cap (the drawKey without the target). About a day; it changes every map's
   needs slightly (the grid moves).
 - Berlin's auto-expand choice (above).
-- The cap search is at most five drawings of a map, and Ask under a cap may draw each width that
-  often: InQuire's pocket guide (with the changes below) checks in 26.4 s, not 19.4 (median of
-  three). Widths above the one that narrows all come to about the same drawing; sharing it across
-  Ask's rounds (never within one, where the order drawings finish in would decide) would win most
-  of that back.
-- **On InQuire's guide** (a scratch copy with the changes the handover lists, InqWire here): pocket
-  page legend-clear 3 → 0, legend_overlap 7 → 0, node_clipped 2 → 0, errors 40 → 40 (other
-  maps' names), the last map still on page 17 (the narrowed maps still take the column's height);
-  A4 13.4 s → 7.9 s, unchanged problems.
+- The cap search is at most five drawings of a map. InQuire's pocket guide (with the changes the
+  handover lists) checks in 26.7 s, not 19.9 (median of three): the narrowed maps cost their
+  search in Draw and once more at Ask's target width. Sharing the search's drawings between Draw
+  and Ask (keyed by width, never within one round, where finishing order would decide) would win
+  most of that back.
+- **On InQuire's guide** (a scratch copy with those changes, InqWire here): pocket page
+  legend-clear 3 → 0, legend_overlap 7 → 0, node_clipped 2 → 0, errors 40 → 36, the last map still
+  on page 17. The trade: porto narrowed to 152 pt leaves two names unplaced (was one) and four
+  terminus assertions fail (names float off their ends); lisbon-suburban (narrowed to 164.5 pt)
+  three names clipped and three more unplaced. A4: errors 1 → 0, warnings 21 → 23 (two label gaps
+  on lisbon-suburban, 3.1 and 3.5 pt for 4.2), 13.4 s → 7.5 s.
+- **Whole set** (252, 300 pt pocket; 800 pt page): 800 unchanged; errors 105 → 99 at 252, 71 → 70
+  at 300. Moved: berlin (above), helsinki, norway-rail, lindau (+1 error at 252), prague (-2 errors
+  at 300); every map at its own size unchanged (goldens).
 
 ## Open for Joop
 
