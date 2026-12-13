@@ -48,6 +48,8 @@ digraph flow {
 - `line` (edge): the edge is a piece of a named line (a route, a flow).
 - `legend` (graph): `true` or a title; `legendpos=se|sw|ne|nw`.
 - `labeldir` (node): the preferred side for its `xlabel`.
+- `importance` (node, edge): `minor`, `normal`, `major` or `key` for its
+  label: what may give way first when the diagram is fitted to a size.
 - A `label` on a `shape=point` node is drawn beside it, as an xlabel.
 
 ## Maps
@@ -91,6 +93,27 @@ contributed by Muĉjo) and lisbon.toml a larger synthetic one.
 
 ## Library
 
+One call reads a map or DOT, lays it out for the host's page and fonts,
+fits it, and returns everything a host renderer or test needs:
+
+```go
+r, err := inqwire.Draw(ctx, src, inqwire.Options{
+    Measurer: myFonts,                                    // nil: InqWire's metrics
+    Target:   scene.Target{Width: 300, Class: scene.Pocket},
+    DOT:      gv.Engine{},                                // only if DOT is wanted
+    Assert:   []string{"terminus:a:Depot"},               // a host's own tests
+})
+// r.Scene for svg.Render or the host's renderer; r.Problems with stable
+// codes; r.Assertions with their source text; r.Fit: class, scale, type
+// size, what gave way and every name left out; r.Nodes, r.Labels,
+// r.Lines (stops in drawn order), r.Areas, r.Legend.
+```
+
+The root package does not import Graphviz: a host links it only by
+passing `gv.Engine`. Style properties (`Options.Knobs`, listed in
+`scene.Properties`) set type sizes, floors and the solver's ladder.
+The packages can also be used one by one:
+
 ```go
 d, err := gv.Draw(ctx, src, gv.Options{Measurer: myFonts})
 // d.Scene: the laid-out scene; d.Solve: how the label solver did;
@@ -130,7 +153,8 @@ Go 1.23 or newer.
 
 Phases 1 and 2 of [docs/DESIGN.md](docs/DESIGN.md): the model, SVG, DOT
 with Graphviz layout, the solver, checks; the map language with its
-schematic layout and map assertions. Next: draw.io and Mermaid, then
+schematic layout and map assertions; drawing for a size, with fitting,
+and an embedding API. Next: draw.io and Mermaid, then
 Visio.
 
 ## Licence

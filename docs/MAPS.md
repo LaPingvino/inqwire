@@ -32,7 +32,10 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `projection` | `"equirect"` | the only one: x = longitude × cos(mean latitude) |
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
 | `simplify` | grid / 3 | coastline tolerance in points |
-| `expand` | none | an enlarged centre: `{ centre = STATION, factor = 2, radius = 3 }` or `{ at = [lon, lat], … }`; radius in **kilometres**; `outer = 0.6` draws everything beyond the radius at 60 % (shorter arms); `grow = false` keeps the factor exactly (see below) |
+| `size` | none | the size the map is drawn for: `"pocket"`, `"page"` or `"poster"`, `[width, height]` in points, or `{ class = "pocket", width = 300, height = 220 }`; see "Size and fitting" below. A host's target overrides it |
+| `give` | `["minor-labels", "detail", "spacing", "type"]` | what gives way, in order, when the map does not fit its size; `[]` for nothing |
+| `min-type` | the class's | the smallest type, in points, fitting may shrink to: a hard floor |
+| `expand` | none | an enlarged centre: `{ centre = STATION, factor = 2, radius = 3 }` or `{ at = [lon, lat], … }`; radius in **kilometres**; `outer = 0.6` draws everything beyond the radius at 60 % (shorter arms); `grow = false` keeps the factor exactly (see below); `false`: no enlargement, not even the automatic one |
 | `casing` | none | `"auto"`: every line too light to see on white (contrast under 1.8:1, such as an official yellow) gets a dark grey outline; or a colour for that outline |
 | `columns` | 2 | how many boxes without `pos` go side by side (see `[box.ID]`) |
 | `font` | size 9 | `{ family = "…", size = 9 }` for every label; see "Fonts" below |
@@ -61,11 +64,58 @@ on a tie, so a map that draws cleanly is drawn as written. The note
 `expand_grown` gives the factor used; `grow = false` keeps the written
 one.
 
+**A crowded centre is found by itself.** A schematic map with no
+`expand` whose stations crowd round one place (at least a fifth of them
+within an eighth of the map's extent, three times as dense as the
+average) is also drawn with that place enlarged 1.6, 2.2 and 3 times;
+the drawing with the fewest problems is kept, the plain map on a tie.
+The note `expand_auto` says where and how much; `expand = false` keeps
+the map plain.
+
+### Size and fitting
+
+A map drawn for a size (`size`, or a host's target) is laid out at that
+size: the canvas becomes the target box (a height left out keeps the
+written proportions), labels take the size class's type size (pocket
+7 pt, page 8.5 pt, poster 14 pt) and lines, stations and every other
+text keep their proportion to it. Then it is **fitted**, in one pass: it
+is drawn with nothing given up, and while a name finds no place things
+give way in the order `give` names, stopping as soon as every name has a
+place:
+
+| Step | What gives |
+|---|---|
+| `minor-labels` | names that are not major may be left out where they find no room, minor ones first |
+| `detail` | the names of stops marked `importance = "minor"` go, all of them |
+| `spacing` | the room kept round names and the margin shrink |
+| `type` | the type shrinks half a point at a time, never below `min-type` (pocket 5.5 pt, page 6.5 pt, poster 10 pt by default) |
+
+Every name left out is reported by name (`label_dropped`), and the note
+`fit` always says how the map was fitted, success included: `pocket,
+300 × 225 pt, scale 1, type 7 pt: nothing had to give`, or the steps
+taken and every name left out. When even the floor leaves names without
+a place, the warning `fit_floor` says how many. A map drawn with no size
+is not fitted: no name is left out.
+
+**Importance.** Every station's name has an importance: a terminus is
+`key`, an interchange (three or more neighbours, two or more modes, or a
+hub member) `major`, every other `normal`; `importance = "minor"` (or
+any of the four) on a station says it. Major and key names are never
+left out: when one has no room beside its station it may go further out
+with a thin leader line, and only then is it an error.
+
+The type sizes, floors and every threshold above are style properties
+with defaults (docs/DESIGN.md, "Style properties").
+
 **The legend** goes inside the canvas along its edge, where it covers no
 station, hub, box or line: in `corner` when that is free, else at the
-free place along the edge nearest to it (the few best places are tried
-with every name placed, and the one leaving the fewest names unplaced
-wins). Named places of areas and the room stations' names need count
+free place along the edge nearest to it (of the few best places, the
+one that takes the fewest names' free places wins, so a station added
+far away never moves it). A legend of six or more entries taller than
+three tenths of the canvas goes into up to three columns, taking at most
+six tenths of its width, or all of it when that frees stations it would
+otherwise cover. Lines drawn alike (colour, width, dash, casing) share
+one entry: "Tram 1, 2, 3". Named places of areas and the room stations' names need count
 against a place too. Every check, asserted or not, reports a legend that
 covers a station, hub or name (`legend_overlap`, an error) or a line
 (`legend_over_line`).
@@ -101,6 +151,7 @@ style sets no colour of its own.
 | `pin` | `true`: keep the projected position (no schematic move) |
 | `modes` | kinds of service not drawn as lines (`["ferry", "bus"]`); `only` counts them |
 | `label` | `false`, or `{ prefer = ["e", "se"], sublabel = "…", offset = [dx, dy] }` |
+| `importance` | `"minor"`, `"normal"`, `"major"` or `"key"`: what may give way first when the map is fitted (see "Size and fitting"); default from the station's role |
 | `class`, drawing keys | |
 | `assert` | assertions where this station is the first argument may leave it out: `only:mts,ferry` |
 
@@ -225,6 +276,24 @@ or fare zones: no station dots.
 Boxes without `pos` are flowed: each row centred, the rows centred on the
 canvas, every box as wide as the widest text needs. A map may hold only
 boxes (maplang/testdata/aml-boxes.toml).
+
+## Checks of the source
+
+Besides what the drawing shows, the source itself is checked, and each
+message says how to fix it:
+
+| Code | |
+|---|---|
+| `geo_swapped` | a station far from the rest that would lie among them with its two numbers swapped: positions are `[longitude, latitude]` |
+| `station_far_out` | a station more than eight times the stations' median distance from their middle, and over 5 km (a digit off, or another place of the same name) |
+| `ring_degenerate` (error) | a ring of fewer than three distinct points, or all on one line |
+| `ring_self_touch` | a point of a ring on one of its own edges: the ring comes back along itself (a slab, or a sliver) |
+| `ring_self_cross` | two edges of a ring cross |
+| `ring_covers_stations` | a water ring holding most of the stations: closed along the wrong shore |
+
+A position off the globe is an error when reading, which says when the
+swapped numbers would be on it. Colours may be any CSS colour name as
+well as `#rgb` or `#rrggbb`; the contrast check knows them all.
 
 ## Assertions
 
