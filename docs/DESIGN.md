@@ -903,12 +903,14 @@ Graphviz's routes. All costs are integers; positions are snapped to 1/1024 pt (F
 `repair`, the default, keeps every Graphviz route except those through a node that is not one of
 its ends or through a group's title, and reroutes those over the same grid with the kept routes
 as crossable obstacles. On the DOT set it changes nothing in five drawings at 800 pt and removes
-every title crossing of the UN chart and inqwire-packages (11 `edge_through_label` lines at
+every title crossing of the UN chart and inqwire-packages (6 `edge_through_label` lines at
 800 pt, 13 at 300), at +5 crossings on the UN chart (39 → 44) and +8 on packages at 300 pt.
 
-The full router wins on crossings where Graphviz spends them on long edges (UN chart 39 → 15,
-net/http 1416 → 1372 at 300 pt, packages 43 → 40) and loses on the git tree (328 → 571): dot's
-crossing minimisation over virtual nodes beats a greedy router on a dense DAG. Bundled, the UN
+The full router wins clearly only on the UN chart (39 → 15 crossings at both sizes). At 300 pt it
+also wins on net/http (1416 → 1372) and packages (43 → 40), but at 800 pt it loses on both
+(1439 → 1452, 43 → 55) and leaves one tcp-states name unplaced, and it loses on the git tree at
+both (328 → 571): dot's crossing minimisation over virtual nodes beats a greedy router on a
+dense DAG. Bundled, the UN
 chart has 2 crossings and net/http 1132, but a trunk reads as one edge, which a reader of a
 dependency graph does not always want. So both are offered, neither is the default. Tried and not
 kept: grid lines along group frames (routes rode the frames), a guide cost on every row

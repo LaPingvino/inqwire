@@ -277,6 +277,8 @@ func (w *writer) mapTable() {
 		w.p("layout = \"orthogonal\"\n")
 	case lo.Angles == metro.Hexalinear:
 		w.p("layout = \"hexalinear\"\n")
+	case w.m.AnglesGiven:
+		w.p("layout = \"octilinear\"\n")
 	case w.m.LayoutGiven:
 		w.p("layout = \"schematic\"\n")
 	}
