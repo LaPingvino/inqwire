@@ -92,7 +92,7 @@ var Properties = func() []Property {
 		{KnobGrow, 0, "the most a diagram scaled into its target may grow past its own size (1: never larger than its source says); 0: no limit"},
 		{KnobMaxType, 0, "the largest the ordinary type may print, in points; 0: the size class's max-font. A diagram scaled into its target grows no further; a map's type is no larger"},
 		{KnobMargin, 4, "the white margin round a drawing whose canvas is not fixed (a DOT diagram), as printed, in points; it is counted inside the target, and 0 is none. A map prints its canvas, its own margin inside it"},
-		{KnobTallAspect, 1.4142, "a DOT diagram drawn for a target with a width and no height may be at most this many times as tall as wide (its layouts are compared in that box when reflowing); 0: any height. A map keeps its own proportions"},
+		{KnobTallAspect, 1.4142, "when a DOT diagram drawn for a target with a width and no height is reflowed, its layouts are compared as if the target were this many times as tall as wide, so a long strip does not win by its width alone (it still prints at any height); 0: by the width alone"},
 		{KnobPolyline, 2, "a DOT diagram with at least this many edges per node whose type prints under the class's size, and whose source names no splines, draws its edges as straight segments (Graphviz splines=polyline) where curves tangle; 0: never"},
 		{KnobReflow, 1, "1: a DOT diagram drawn for a target whose layout as written prints its type under the class's size may be laid out again (another rank direction, wide ranks staggered, tighter spacing) when that prints it larger; 0: as written"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},

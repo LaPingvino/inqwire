@@ -57,9 +57,6 @@ func TestReflowDirection(t *testing.T) {
 	if r.Fit.Font < 1.5*kept.Fit.Font {
 		t.Errorf("reflowed type %v pt, as written %v pt: no gain", r.Fit.Font, kept.Fit.Font)
 	}
-	if r.Fit.PrintHeight > 300*1.4142+0.01 {
-		t.Errorf("reflowed: prints %v tall, past the target's tall aspect", r.Fit.PrintHeight)
-	}
 	off := drawDOT(t, strings.Replace(b.String(), "rankdir=LR;", "rankdir=LR; reflow=false;", 1), pocket, nil)
 	if off.Fit.Reflow != "" || off.Fit.Font != kept.Fit.Font {
 		t.Errorf("reflow=false: %v", off.Fit)

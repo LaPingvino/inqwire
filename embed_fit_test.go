@@ -216,3 +216,24 @@ func TestScaleBy(t *testing.T) {
 		t.Errorf("under the floor: fit %+v, problems %v", r.Fit, codes)
 	}
 }
+
+// A drawing made at its own size and shrunk by the host is judged
+// against the floor of the size class it then prints at.
+func TestScaleByWithoutTarget(t *testing.T) {
+	r, err := inqwire.Draw(context.Background(), []byte(smallDOT), inqwire.Options{DOT: gv.Engine{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Fit != nil {
+		t.Fatalf("a fit without a target: %v", r.Fit)
+	}
+	r.ScaleBy(0.3)
+	codes := map[string]int{}
+	for _, p := range r.Problems {
+		codes[p.Code]++
+	}
+	if r.Fit == nil || r.Fit.Class != scene.Pocket || r.Fit.HostScale != 0.3 || math.Abs(r.Fit.Font-14*0.3) > 1e-9 || r.Fit.Fits ||
+		codes["fit_floor"] != 1 || codes["text_too_small"] != 1 {
+		t.Errorf("fit %v, problems %v", r.Fit, codes)
+	}
+}

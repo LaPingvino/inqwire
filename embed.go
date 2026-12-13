@@ -114,13 +114,23 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if opt.DOT == nil {
 			return nil, ErrNoDOT
 		}
-		var err error
-		if s, res, _, err = drawDOT(ctx, src, opt); err != nil {
+		var (
+			err error
+			v   layoutVariant
+		)
+		if s, res, v, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
 		}
 		if reflow := reflowOf(s); reflow != "" {
+			var why []string
+			if v.rankdir != "" || v.stagger > 1 {
+				why = append(why, "its type prints larger so")
+			}
+			if v.polyline {
+				why = append(why, "straight edges drew with no more problems than curves (fit.polyline = 0 keeps curves)")
+			}
 			ps = append(ps, check.Problem{Severity: check.Info, Code: check.CodeReflow, Subject: "layout",
-				Message: fmt.Sprintf("laid out again for its target (%s): its type prints larger so (fit.reflow = 0, or reflow=false on the graph, keeps it as written)", reflow)})
+				Message: fmt.Sprintf("laid out again for its target (%s): %s; fit.reflow = 0, or reflow=false on the graph, keeps it as written", reflow, strings.Join(why, "; "))})
 		}
 	default:
 		return nil, fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
@@ -150,9 +160,9 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 }
 
 // scaleInto scales a laid-out, labelled diagram into its target: the
-// largest scale at which it and its printed margin fit the target (at
-// most fit.tall-aspect times as tall as wide when the target gives no
-// height), held by fit.grow and fit.max-type. It sets Scene.Scale and
+// largest scale at which it and its printed margin fit the target (a
+// target with no height leaves the height free), held by fit.grow and
+// fit.max-type. It sets Scene.Scale and
 // returns the report of sizes (what gave, and whether it fits, are the
 // caller's).
 func scaleInto(s *scene.Scene) *scene.FitReport {
@@ -160,7 +170,7 @@ func scaleInto(s *scene.Scene) *scene.FitReport {
 	t.Height = s.Target.Height
 	b := s.Bounds().Union(s.Canvas)
 	ordinary, smallest := label.TypeSizes(s)
-	scale, held := heldScale(s, fillScale(s, b.W(), b.H()), ordinary)
+	scale, held := heldScale(s, fillScale(s, b.W(), b.H(), false), ordinary)
 	s.Scale = scale
 	r := &scene.FitReport{Class: t.Class, Width: t.Width, Height: t.Height, Scale: scale,
 		Font: float64(ordinary * scale), Smallest: float64(smallest * scale), MinType: s.MinType(spec), Held: held}
@@ -352,7 +362,9 @@ func (r *Result) Assert(assertions ...string) []check.Outcome {
 // size, Fits) and the problems fit, fit_floor and text_too_small then
 // speak of the drawing as printed. The margin (fit.margin) stays the
 // same in print. k <= 0 or 1 changes nothing. ScaleBy may be called
-// more than once; the scales multiply.
+// more than once; the scales multiply. A drawing made without a target
+// (Fit nil) gets a fit report here, its floor the size class's its
+// printed width falls in.
 func (r *Result) ScaleBy(k float64) {
 	if k <= 0 || k == 1 {
 		return
@@ -363,6 +375,17 @@ func (r *Result) ScaleBy(k float64) {
 	}
 	s.Scale = float64(s.Scale * k)
 	r.Size = sizeOf(s)
+	if r.Fit == nil {
+		// drawn without a target (at its own size): judged from now on
+		// at the size class its printed width falls in
+		t, spec := s.ResolveTarget(scene.Target{Width: r.Size.PrintWidth})
+		s.Target = scene.Target{Width: r.Size.PrintWidth, Class: t.Class}
+		ordinary, smallest := label.TypeSizes(s)
+		r.Fit = &scene.FitReport{Class: t.Class, Width: r.Size.PrintWidth, Height: r.Size.PrintHeight, Scale: s.Scale / k,
+			Font: float64(ordinary * s.Scale / k), Smallest: float64(smallest * s.Scale / k), MinType: s.MinType(spec), HostScale: 1}
+		s.FitReport = r.Fit
+		r.Size.Class = t.Class
+	}
 	if f := r.Fit; f != nil {
 		if f.HostScale <= 0 {
 			f.HostScale = 1

@@ -202,7 +202,14 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 	}
 	ref := m.Scene
 	if len(opt.Knobs) > 0 {
-		ref.Knobs = opt.Knobs
+		k := map[string]float64{}
+		for n, v := range ref.Knobs {
+			k[n] = v
+		}
+		for n, v := range opt.Knobs {
+			k[n] = v
+		}
+		ref.Knobs = k
 	}
 	rt, spec := ref.ResolveTarget(t)
 	aspect := 0.0

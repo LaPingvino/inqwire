@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
@@ -200,16 +201,18 @@ func staggerable(s *scene.Scene, k int) bool {
 func judgedScale(s *scene.Scene) float64 {
 	b := s.Canvas
 	ordinary, _ := label.TypeSizes(s)
-	return capScale(s, fillScale(s, b.W(), b.H()), ordinary)
+	return capScale(s, fillScale(s, b.W(), b.H(), true), ordinary)
 }
 
 // fillScale is the largest scale at which a drawing w × h canvas
-// points and its printed margin fit the scene's target, its height
-// fit.tall-aspect times its width when it gives none.
-func fillScale(s *scene.Scene, w, h float64) float64 {
+// points and its printed margin fit the scene's target; judged, a
+// target with no height counts as fit.tall-aspect times as tall as
+// wide (what reflow compares layouts in), else it leaves the height
+// free.
+func fillScale(s *scene.Scene, w, h float64, judged bool) float64 {
 	t, _ := s.ResolveTarget(s.Target)
 	t.Height = s.Target.Height
-	if t.Height <= 0 {
+	if t.Height <= 0 && judged {
 		if a := s.Knob(scene.KnobTallAspect); a > 0 {
 			t.Height = float64(t.Width * a)
 		}
@@ -289,13 +292,17 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 			s = best
 			if d := s.Knob(scene.KnobPolyline); d > 0 && len(s.Edges) > 0 && float64(len(s.Edges)) >= float64(d*float64(len(s.Nodes))) &&
 				s.Extra[dot.Prefix+"splines"] == "" {
-				// dense and small: straight segments read where curves tangle
-				v.polyline = true
-				c, err := dotLayout(ctx, src, opt, v)
+				// dense and small: straight segments may read where curves
+				// tangle; kept when they draw with no more problems
+				pv := v
+				pv.polyline = true
+				c, err := dotLayout(ctx, src, opt, pv)
 				if err != nil {
 					return nil, none, layoutVariant{}, err
 				}
-				s = c
+				if problemScore(c, opt) <= problemScore(s, opt) {
+					s, v = c, pv
+				}
 			}
 			if v != (layoutVariant{}) {
 				reflowed = v.String()
@@ -349,11 +356,27 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 	return s, res, v, nil
 }
 
+// problemScore weighs the problems a laid-out diagram draws with, its
+// labels placed: an error counts as ten warnings, notes not at all.
+func problemScore(s *scene.Scene, opt Options) int {
+	res := label.Solve(s, opt.Measurer, opt.Solve)
+	n := 0
+	for _, p := range check.Run(s, check.Options{Unplaced: res.Unplaced, Moved: res.Moved, Displaced: res.Displaced, Dropped: res.Dropped}) {
+		switch p.Severity {
+		case check.Error:
+			n += 10
+		case check.Warning:
+			n++
+		}
+	}
+	return n
+}
+
 // dotScale is the scale a labelled diagram prints at in its target.
 func dotScale(s *scene.Scene) float64 {
 	b := s.Bounds().Union(s.Canvas)
 	ordinary, _ := label.TypeSizes(s)
-	return capScale(s, fillScale(s, b.W(), b.H()), ordinary)
+	return capScale(s, fillScale(s, b.W(), b.H(), false), ordinary)
 }
 
 // fitsType reports whether a labelled diagram's ordinary type prints at

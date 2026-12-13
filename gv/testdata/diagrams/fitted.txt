@@ -2,13 +2,13 @@ arch-git-deps.dot at 300: pocket, 300 × 167.69 pt, scale 0.13, type 1.27 pt, pr
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
-go-nethttp.dot at 300: pocket, 300 × 424.26 pt, scale 0.19, type 1.91 pt, prints 175.56 × 424.26 pt; reflowed: edges straight; gave spacing; type under the 5.5 pt floor
+go-nethttp.dot at 300: pocket, 300 × 733.39 pt, scale 0.33, type 3.33 pt, prints 300 × 733.39 pt; reflowed: edges straight; gave spacing; type under the 5.5 pt floor
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
-go-timeline.dot at 300: pocket, 300 × 424.26 pt, scale 0.77, type 7.71 pt, prints 158.75 × 424.26 pt; reflowed: rank direction TB, not LR: nothing had to give
+go-timeline.dot at 300: pocket, 300 × 548 pt, scale 1, type 10 pt, prints 203.56 × 548 pt, held at its max-type; reflowed: rank direction TB, not LR: nothing had to give
   info reflow layout
-inqwire-packages.dot at 300: pocket, 300 × 268.48 pt, scale 0.54, type 5.36 pt, prints 300 × 268.48 pt; reflowed: rank direction RL, edges straight, not BT; gave spacing; type under the 5.5 pt floor
+inqwire-packages.dot at 300: pocket, 300 × 328.45 pt, scale 0.54, type 5.36 pt, prints 300 × 328.45 pt; reflowed: rank direction RL, not BT; gave spacing; type under the 5.5 pt floor
   warning edge_through_label core (standard library only)
   warning edge_through_label core (standard library only)
   warning edge_through_label core (standard library only)
@@ -16,8 +16,6 @@ inqwire-packages.dot at 300: pocket, 300 × 268.48 pt, scale 0.54, type 5.36 pt,
   warning edge_through_label outside dependencies
   warning edge_through_label outside dependencies
   warning edge_through_label outside dependencies
-  warning edge_through_label outside dependencies
-  warning edge_through_node cmd/inqwire->dot
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
@@ -28,24 +26,20 @@ tcp-states.dot at 300: pocket, 300 × 342.29 pt, scale 0.62, type 4.99 pt, print
   warning fit_floor pocket
   warning label_far timeout = 2MSL
   warning text_too_small pocket
-un-system.dot at 300: pocket, 300 × 424.26 pt, scale 0.42, type 4.18 pt, prints 200.52 × 424.26 pt; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB; gave spacing; type under the 5.5 pt floor
+un-system.dot at 300: pocket, 300 × 698.71 pt, scale 0.58, type 5.84 pt, prints 300 × 698.71 pt; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs
   warning edge_through_label Regional commissions
-  warning fit_floor pocket
   info reflow layout
-  warning text_too_small pocket
 arch-git-deps.dot at 800: page, 800 × 441.13 pt, scale 0.35, type 3.45 pt, prints 800 × 441.13 pt; reflowed: edges straight; gave spacing; type under the 6.5 pt floor
   warning fit_floor page
   info reflow layout
   warning text_too_small page
-go-nethttp.dot at 800: page, 800 × 1131.36 pt, scale 0.52, type 5.16 pt, prints 460.2 × 1131.36 pt; reflowed: edges straight; gave spacing; type under the 6.5 pt floor
-  warning fit_floor page
+go-nethttp.dot at 800: page, 800 × 2777.61 pt, scale 0.8, type 8.01 pt, prints 800 × 2777.61 pt; reflowed: edges straight: nothing had to give
   info reflow layout
-  warning text_too_small page
 go-timeline.dot at 800: page, 800 × 656 pt, scale 1.2, type 12 pt, prints 242.68 × 656 pt, held at its max-type; reflowed: rank direction TB, not LR: nothing had to give
   info reflow layout
 inqwire-packages.dot at 800: page, 800 × 391.15 pt, scale 0.92, type 9.19 pt, prints 800 × 391.15 pt: nothing had to give
@@ -58,7 +52,7 @@ inqwire-packages.dot at 800: page, 800 × 391.15 pt, scale 0.92, type 9.19 pt, p
 tcp-states.dot at 800: page, 800 × 978.13 pt, scale 1.5, type 11.98 pt, prints 800 × 978.13 pt: nothing had to give
   warning edge_through_label active OPEN / snd SYN
   warning label_far timeout = 2MSL
-un-system.dot at 800: page, 800 × 1131.36 pt, scale 0.95, type 9.49 pt, prints 482.9 × 1131.36 pt; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
+un-system.dot at 800: page, 800 × 1427.84 pt, scale 1.2, type 12 pt, prints 608.24 × 1427.84 pt, held at its max-type; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs
   warning edge_through_label Principal organs

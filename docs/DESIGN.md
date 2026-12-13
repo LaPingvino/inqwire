@@ -733,10 +733,11 @@ fresh read of the source. A host no longer string-matches
   viewBox stays in canvas points). `Size` and `FitReport` carry
   `PrintWidth`/`PrintHeight`. A map's canvas is fixed and is the target;
   its own layout margin lies inside it.
-- **A target with no height.** A DOT diagram may then be at most
-  `fit.tall-aspect` (√2) times as tall as wide: scaled to the width
-  alone, a long chain became a strip a page and a half tall in a pocket
-  column. A map keeps its written proportions.
+- **A target with no height** still means any height. Reflow compares
+  layouts as if it were `fit.tall-aspect` (√2) times as tall as wide,
+  else a long strip would win by its width alone; capping the print too
+  was tried and dropped: it put net/http under the floor at 800 pt for
+  a host that had asked for no limit.
 
 ### The host's own scale
 
@@ -744,7 +745,9 @@ fresh read of the source. A host no longer string-matches
 into its room after all): the scene's Scale, `Size`, the report
 (`HostScale`, scale, type sizes, print size, Fits) and the problems
 `fit`, `fit_floor` and `text_too_small` (`check.TextSize` alone) then
-speak of the drawing as printed. `ShrinkTo(w, h)` works out the scale
+speak of the drawing as printed. A drawing made without a target (a
+host's fit=content) gets a report there, judged at the size class its
+printed width falls in. `ShrinkTo(w, h)` works out the scale
 for a room, margin kept.
 
 ### Asking first
@@ -787,15 +790,17 @@ column), the UN chart a tree with thirty leaves in one rank (1.6 pt).
 - **Straight edges** for dense diagrams (`fit.polyline` edges per node,
   default 2) printed under the class's size, when the source names no
   `splines`: Graphviz's polyline routes, straight segments through the
-  same channels, read where curves around the whole graph tangle.
+  same channels, read where curves around the whole graph tangle. Kept
+  only when they draw with no more problems than the curves (an error
+  ten warnings): on inqwire-packages they crossed a node and are not.
 
 | Diagram | pocket 300 pt, before → after | page 800 pt, before → after |
 |---|---|---|
-| go-timeline | 2.7 pt (300 × 19) → 7.7 pt, TB | 7.1 → 12 pt (max-type), TB |
-| un-system | 1.6 → 4.2 pt, LR, leaves staggered | 4.3 → 9.5 pt |
+| go-timeline | 2.7 pt (300 × 19) → 10 pt (max-type), TB | 7.1 → 12 pt (max-type), TB |
+| un-system | 1.6 → 5.8 pt, LR, leaves staggered | 4.3 → 12 pt (max-type) |
 | inqwire-packages | 3.5 → 5.4 pt, RL | 9.3 → 9.2 pt (margin counted) |
 | tcp-states | 4.6 → 5.0 pt (spacing) | 12.1 → 12 pt |
-| go-nethttp | 3.0 pt at 1056 tall → 1.9 pt within √2 | 8.1 pt at 2816 tall → 5.2 pt within √2 |
+| go-nethttp | 3.0 → 3.3 pt (spacing, straight edges) | 8.1 → 8.0 pt (straight edges) |
 | arch-git-deps | 1.0 → 1.3 pt | 2.6 → 3.5 pt |
 
 Before is the old scale times the labels' own size (the old report said
@@ -808,13 +813,17 @@ Before is the old scale times the labels' own size (the old report said
   width there is long edges' virtual nodes, not wide ranks, so wrapping
   wide ranks (tried: pushing every other node of a wide rank down by
   minlen) made nothing narrower and is not kept. `ratio=compress` did
-  nothing either. They need about 1300 pt (git) or 490 × 1200 pt
-  (net/http) at the pocket floor, which Ask now says, so a host can
-  give them a page; at 300 pt they report `fit_floor`.
-- **Orthogonal edges.** Graphviz's `splines=ortho` in this build ends
-  some edges away from their head (an arrowhead drawn across the
-  diagram); `concentrate=true` merges edges into routes package gv reads
-  only the first piece of. Neither is offered; an orthogonal router of
+  nothing either. They are not untangled: dense still reads as dense.
+  They need about 1300 pt (git) or 490 × 1200 pt (net/http) at the
+  pocket floor, which Ask now says, so a host can give them a page; at
+  300 pt they report `fit_floor`.
+- **Orthogonal or bundled edges are not offered.** Graphviz's
+  `splines=ortho` in this build ends some edges away from their head.
+  `concentrate=true` gives an edge several route pieces; gv now joins
+  them (it read the first only, and drew the arrowhead as a wedge to
+  the far tip), so a source that asks for it draws, but the joins cross
+  nodes: arch-git-deps drew with 64 warnings bundled against 2, so
+  reflow does not choose it. An orthogonal router or edge bundler of
   InqWire's own over Graphviz's positions would be the way.
 - Group titles crossed by edges after a change of rank direction
   (inqwire-packages and the UN chart turned left to right):

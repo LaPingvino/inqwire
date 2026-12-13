@@ -23,7 +23,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 - `Result.ScaleBy` and `Result.ShrinkTo`: a scale the host applies
   afterwards is recorded (`FitReport.HostScale`), and the fit, the type
   floor and `text_too_small` are judged again as printed.
-  `check.TextSize` is that check alone.
+  `check.TextSize` is that check alone. A drawing made without a target
+  gets a report there, its floor the class its printed width falls in.
 - `FitReport.Smallest`: the printed size of the smallest text.
 - `inqwire.Ask`: what a drawing needs before a host settles its frame:
   the smallest frame (printed, margin included) it fits in with nothing
@@ -38,17 +39,17 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   largest in the target's box is kept, the layout as written unless
   another gains a tenth; the note `reflow` and `FitReport.Reflow` say
   so. `fit.reflow = 0` or `reflow=false` on the graph keep it as
-  written. The timeline now prints at 7.7 pt in a pocket target, not
-  2.7; the UN chart at 4.2, not 1.6.
+  written. The timeline now prints at 10 pt in a pocket target (held at
+  the class's max-font), not 2.7; the UN chart at 5.8, not 1.6.
 - Dense diagrams (`fit.polyline`, default 2 edges per node) printed
   under the class's size draw their edges as straight segments when the
-  source names no `splines`.
+  source names no `splines` and that draws with no more problems.
 - DOT fitting gives `spacing`: Graphviz lays the diagram out again with
   `nodesep` and `ranksep` at `fit.spacing` of theirs, kept when it
   prints larger.
-- A target with a width and no height lets a DOT diagram be at most
-  `fit.tall-aspect` (√2) times as tall as wide, so a long chain is not
-  scaled to a strip a page tall.
+- Reflow compares layouts for a target with no height as if it were
+  `fit.tall-aspect` (√2) times as tall as wide, so a long strip does not
+  win by its width alone; the drawing still prints at any height.
 - Size classes have a `max-font` (pocket 10, page 12, poster 20 pt):
   by default a small diagram in a large target grows no larger.
 - The contact sheet shows each drawing at the size it prints.
@@ -68,6 +69,11 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ### Fixed
 
+- An edge whose Graphviz route comes in several pieces
+  (`concentrate=true`) was read as its first piece only, and its
+  arrowhead drawn from there to the far tip: a black wedge across the
+  drawing. The pieces are joined and a tip kept only at the route's end.
+
 - A DOT diagram's printed type was reported from InqWire's default
   14 pt, not the size its labels are set in (`label.TypeSizes`): the
   fit note said 7.9 pt where the nodes printed at 5.7.
@@ -75,6 +81,11 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 ## [0.3.0] - 2026-12-13
 
 ### Fixed
+
+- An edge whose Graphviz route comes in several pieces
+  (`concentrate=true`) was read as its first piece only, and its
+  arrowhead drawn from there to the far tip: a black wedge across the
+  drawing. The pieces are joined and a tip kept only at the route's end.
 
 - The same drawing on every platform: arm64 (macOS, ARM Linux) drew
   Berlin, Helsinki and Lindau differently, because fused multiply-adds
@@ -239,6 +250,11 @@ docs/DESIGN.md, "The MTS trial", has the whole story.
 - go.mod asks for Go 1.23 (was 1.27.5).
 
 ### Fixed
+
+- An edge whose Graphviz route comes in several pieces
+  (`concentrate=true`) was read as its first piece only, and its
+  arrowhead drawn from there to the far tip: a black wedge across the
+  drawing. The pieces are joined and a tip kept only at the route's end.
 
 - `legend = false` on a line no longer fails the `legend` assertion.
 - `only:` with a network name instead of a mode reports the mode to use.

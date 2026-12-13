@@ -107,15 +107,15 @@ func TestDrawDOT(t *testing.T) {
 	if !note {
 		t.Error("no fit note")
 	}
-	// A long chain scaled into a pocket prints its type under the
-	// floor: it does not fit, whatever its names.
+	// A long chain scaled into a pocket box prints its type under the
+	// floor, whichever way it runs: it does not fit, whatever its names.
 	var b strings.Builder
 	b.WriteString("digraph g { rankdir=LR; ")
 	for i := 0; i < 30; i++ {
 		fmt.Fprintf(&b, "n%d -> n%d; ", i, i+1)
 	}
 	b.WriteString("}")
-	r, err = inqwire.Draw(context.Background(), []byte(b.String()), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Class: scene.Pocket}})
+	r, err = inqwire.Draw(context.Background(), []byte(b.String()), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Class: scene.Pocket, Height: 300}})
 	if err != nil {
 		t.Fatal(err)
 	}

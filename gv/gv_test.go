@@ -190,3 +190,27 @@ func TestEngines(t *testing.T) {
 		t.Error("unknown engine accepted")
 	}
 }
+
+// concentrate=true merges edges: Graphviz gives an edge several pieces
+// of route. Each is read, joined into one, and an arrow tip is kept only
+// at the route's own end, never across the drawing.
+func TestConcentrateRoutes(t *testing.T) {
+	src := `digraph g { concentrate=true; a -> {c d e}; b -> {c d e}; c -> f; d -> f; e -> f; a -> f; b -> f; }`
+	d, err := gv.Draw(context.Background(), []byte(src), gv.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range d.Scene.Edges {
+		if len(e.Route) < 4 {
+			t.Errorf("%s: no route", e.ID)
+			continue
+		}
+		end := e.Route[len(e.Route)-1]
+		if e.HeadEnd != nil && e.HeadEnd.Sub(end).Len() > 20 {
+			t.Errorf("%s: arrow tip %v far from the route's end %v", e.ID, *e.HeadEnd, end)
+		}
+		if head := d.Scene.Node(e.To); head.Pos.Sub(end).Len() > 60 {
+			t.Errorf("%s: route ends at %v, its head is at %v", e.ID, end, head.Pos)
+		}
+	}
+}

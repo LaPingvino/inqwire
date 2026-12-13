@@ -196,31 +196,55 @@ func rect(v string) (geom.Rect, bool) {
 	return geom.Rect{Min: geom.Pt(f[0], f[1]), Max: geom.Pt(f[2], f[3])}, true
 }
 
-// spline reads an edge pos: optional "e,x,y" and "s,x,y" arrow tips, then
-// B-spline control points. Only the first of several splines is used.
+// spline reads an edge pos: optional "e,x,y" and "s,x,y" arrow tips,
+// then B-spline control points. Several splines separated by ";" (an
+// edge concentrate=true merged with others runs through pieces of
+// shared routes) are joined into one route, a straight piece across any
+// gap between them; an arrow tip is kept only at the route's own ends.
 func spline(v string, flip func(x, y float64) geom.Point) (geom.Bezier, *geom.Point, *geom.Point) {
-	if i := strings.IndexByte(v, ';'); i >= 0 {
-		v = v[:i]
-	}
 	var route geom.Bezier
 	var head, tail *geom.Point
-	for _, f := range strings.Fields(v) {
-		switch {
-		case strings.HasPrefix(f, "e,"):
-			if x, y, ok := points(f[2:]); ok {
-				p := flip(x, y)
-				head = &p
-			}
-		case strings.HasPrefix(f, "s,"):
-			if x, y, ok := points(f[2:]); ok {
-				p := flip(x, y)
-				tail = &p
-			}
-		default:
-			if x, y, ok := points(f); ok {
-				route = append(route, flip(x, y))
+	parts := strings.Split(v, ";")
+	for i, part := range parts {
+		var piece geom.Bezier
+		var h, t *geom.Point
+		for _, f := range strings.Fields(part) {
+			switch {
+			case strings.HasPrefix(f, "e,"):
+				if x, y, ok := points(f[2:]); ok {
+					p := flip(x, y)
+					h = &p
+				}
+			case strings.HasPrefix(f, "s,"):
+				if x, y, ok := points(f[2:]); ok {
+					p := flip(x, y)
+					t = &p
+				}
+			default:
+				if x, y, ok := points(f); ok {
+					piece = append(piece, flip(x, y))
+				}
 			}
 		}
+		if len(piece) < 4 {
+			continue
+		}
+		// an arrow tip belongs to the end it was given at: the route's
+		// own ends only, never a piece in its middle
+		if i == len(parts)-1 {
+			head = h
+		}
+		if len(route) == 0 {
+			tail = t
+		}
+		if len(route) == 0 {
+			route = piece
+			continue
+		}
+		if a, b := route[len(route)-1], piece[0]; a != b {
+			route = append(route, a, b, b)
+		}
+		route = append(route, piece[1:]...)
 	}
 	return route, head, tail
 }
