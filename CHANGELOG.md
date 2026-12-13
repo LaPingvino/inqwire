@@ -10,8 +10,9 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 - Style property `graph.reduce` and sheet property `reduce` (`never`, `needed`, `always`): the
   edges of a directed diagram that a longer path implies are left out (the transitive reduction,
-  `scene.Reduce`). Edges with a name, a port, a line or a look of their own, self-loops and edges
-  on a cycle stay. DOT: `reduce=true|false` on the graph.
+  `scene.Reduce`). Edges with a name, a port, a line or a look of their own (paint, class, layer
+  or an attribute such as minlen other than most edges carry), self-loops and edges on a cycle
+  stay. DOT: `reduce=true|false` on the graph.
 - Style property `graph.hub` (default 0, off): the edges into a node most others point to are
   left out and its name says how many (`scene.Hubs`, `Label.Sub` "N more edges in").
 - `Scene.Omitted` (`scene.Omission`: the edge, why, a node on the longer path): edges a drawing

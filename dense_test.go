@@ -62,6 +62,10 @@ func TestReduceWhenNeeded(t *testing.T) {
 	if c, a := check.Crossings(r.Scene), check.Crossings(all.Scene); c*4 > a {
 		t.Errorf("reduced crossings %d, every edge %d", c, a)
 	}
+	// edge defaults every edge carries are no look of their own
+	if r := drawDOT(t, strings.Replace(http, "rankdir=LR;", "rankdir=LR; edge [arrowsize=0.7, weight=2];", 1), page, nil); len(r.Scene.Omitted) != 123 {
+		t.Errorf("with edge defaults: left out %d edges, want 123", len(r.Scene.Omitted))
+	}
 	off := drawDOT(t, strings.Replace(http, "rankdir=LR;", "rankdir=LR; reduce=false;", 1), page, nil)
 	if len(off.Scene.Omitted) != 0 {
 		t.Error("reduce=false on the graph left edges out")

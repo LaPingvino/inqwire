@@ -1127,8 +1127,19 @@ sees them.
 | inqwire-packages | 5.36 → 6.40 pt, 51 → 4 | 9.19 pt, as written (fits) |
 | tcp-states, un-system, go-timeline | unchanged (nothing implied) | unchanged |
 
-At 800 pt three dense graphs that were under the 6.5 pt floor now print at 10 pt and more. No
-warning was added anywhere; the maps never pass through it (their problems.txt is unchanged).
+At 800 pt two dense graphs that were under the 6.5 pt floor (go/types, cmd/go) now print at 10
+pt and more, and net/http, which fitted at 8 pt, at 10 pt with a twenty-sixth of its crossings.
+No warning was added anywhere; the maps never pass through it (their problems.txt is unchanged).
+
+**The default's cost.** `needed` fires on reflow's trigger, the size class's size (8.5 pt at
+page), not the floor (6.5 pt). So net/http at 800 pt, which fitted at 8 pt with nothing given,
+now leaves out 123 of its 194 edges. That is chosen on purpose: at 8 pt with 1439 crossings it
+fitted by type and did not read; type is not the only measure of a readable dependency graph.
+A floor-triggered default would keep those edges there (Open for Joop).
+
+An edge's Extra counts as part of its look, as its paint does: tool-written DOT with
+`edge [weight=2]` gives every edge the same attributes, and the edge with an attribute of its own
+(a minlen) stays.
 
 ### Hubs (graph.hub), off by default
 
@@ -1144,24 +1155,31 @@ were tried by rewriting the DOT: 34 crossings but type 5.0 pt at 800 and 19 more
 
 ### Tried and not kept, with numbers
 
-Each was prototyped by rewriting the reduced DOT before any code, judged at 300 and 800 pt:
+Each was prototyped by rewriting the reduced DOT (graph.reduce = 0 so nothing else moved) before
+any code, judged at 300 and 800 pt:
 
 - **Folding to the target's aspect** (a width-bounded layering, Coffman–Graham style, given to
-  dot as `rank=same` groups, widths 4, 6, 8): no gain anywhere (git 1.8–1.9 pt against 2.2,
-  go/types 3.9–4.3 against 5.35 at 300). Bounding a rank's nodes does not bound its virtual
+  dot as `rank=same` groups, widths 4, 6, 8): no gain anywhere (at 300 pt git 1.8–1.9 pt against
+  2.2, go/types 3.9–4.3 against 5.35; at 800 pt git 4.9–5.3 against 5.9, net/http 8.7–8.9
+  against 10.7, go/types 8.7–9.5 against 11.6). Bounding a rank's nodes does not bound its virtual
   nodes; after reduction too, width is long edges, and reflow's other rank direction is the fold
   that works.
 - **Clusters by package path prefix:** net/http 4.72 → 3.50 pt and crossings 47 → 100 at 300,
   go/types 5.35 → 4.13 pt; clusters constrain dot's ordering. (One cluster round all of cmd/go's
   internal packages printed it larger, 6.5 pt at 300, an artefact of how dot ranks a cluster,
   not a rule.)
-- **Rank assignment that shortens long edges:** dot's network simplex already minimises weighted
-  edge length; what makes edges long here is that they are implied, and reduction removes them.
-- **Edge concentration:** InqWire's router (`edge-router = "inqwire"`) on the reduced graphs now
-  beats Graphviz on crossings (net/http 54 → 33, git 68 → 52, go/types 45 → 32 at 800) and
-  bundled more (23, 44, 27), unlike on the full graphs in the routing round; but its orthogonal
-  runs hug node frames on a dense graph and trace worse than dot's curves, and bundles merge
-  edges a reader wants to follow, so both stay options.
+- **Rank assignment that shortens long edges** (network simplex weights): dot already minimises
+  weighted edge length, so weights only move which edges are short. Weight 1 + the head's
+  in-degree, or 1 + in-degree × the tail's out-degree, both lost at both sizes (800 pt: git 5.1
+  against 5.9 pt, cmd/go 9.3 and 7.4 against 10.5, go/types 10.8 against 11.6; crossings about
+  level). What made edges long was that they were implied.
+- **Edge concentration:** on the reduced graphs InqWire's router (`edge-router = "inqwire"`) now
+  beats Graphviz on crossings (net/http 54 → 33, git 68 → 52, go/types 45 → 32, cmd/go 12 → 5 at
+  800 pt), and bundled (`edge-bundle`) more (23, 44, 27, 0), with no `edge_through_*`, the
+  reverse of the full graphs in the routing round. It wins on numbers and is not adopted: on the
+  contact sheet its runs hug node frames (container/list and unicode/utf8 drawn as if doubly
+  framed), and a trunk splits at a bus where a reader cannot tell which tail reaches which head
+  (net/http's fan-out), which is the question a dependency graph answers. Both stay options.
 - **Nodes no larger than their labels** (no 54 × 36 pt Graphviz minimum): +2–12 % type, git
   still under the floor, un-system's crossings 44 → 66.
 
@@ -1191,8 +1209,17 @@ gives a `go list` or package-manager graph.
 - go/types at 300 pt misses the floor by 0.15 pt.
 - Hubs on a graph where the hub is not a base library (an architecture diagram's core package)
   hide what matters; the property is a choice, not a detector.
+- DOT written back keeps a hub's edges as `iw_omitted=hub` and the hub's second line is not
+  written, so read back the note says the name carries the count while it does not; the
+  layout-carrying round trip of hubs is not done.
+- inqwire-packages at 800 pt: its foot title "core (standard library only)" is ringed by edges
+  the repair router took round it; no warning, but busy.
 
 ## Open for Joop
 
+- `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted
+  at 8 pt and now draws 71 of its 194 edges (a twenty-sixth of the crossings, 10 pt). A floor
+  trigger would keep every edge there and still reduce where the type fails; the class trigger was
+  chosen because 1439 crossings do not read at any type. Say if the floor is the rule you want.
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written
   and with his ferries.

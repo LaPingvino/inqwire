@@ -3,6 +3,8 @@ package scene
 import (
 	"fmt"
 	"math"
+	"sort"
+	"strings"
 )
 
 // Graph transforms: what a drawing of a graph may leave out or draw
@@ -50,8 +52,8 @@ const HubMin = 6
 // on what, directly or not; it no longer says which dependencies are
 // direct as well. Reduce leaves out only edges that carry nothing else:
 // never an edge with a name (label, head or tail label), a port, a
-// line, or a look of its own (a class, colour, width, dash, arrows or
-// layer other than most edges have), never a self-loop or an edge on a
+// line, or a look of its own (a class, colour, width, dash, arrows,
+// layer or attribute such as minlen other than most edges have), never a self-loop or an edge on a
 // cycle (both ends in one strongly connected part), and nothing in an
 // undirected scene. Edges are judged in scene order and the outcome is
 // the same whatever the order of the nodes. The edges left out move
@@ -143,15 +145,27 @@ func (s *Scene) idOf(idx map[string]int, i int) string {
 	return best
 }
 
-// edgeLook is what an edge looks like apart from its geometry.
+// edgeLook is what an edge looks like and carries apart from its ends
+// and geometry: its class, paint, arrows, layer and the attributes a
+// reader kept for it (Extra: minlen, weight, a URL), so that an edge
+// with something of its own differs from the rest.
 type edgeLook struct {
-	class, stroke, arrow, arrowTail, layer, dash string
-	width                                        float64
+	class, stroke, arrow, arrowTail, layer, dash, extra string
+	width                                               float64
 }
 
 func lookOf(e *Edge) edgeLook {
+	keys := make([]string, 0, len(e.Extra))
+	for k := range e.Extra {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var extra strings.Builder
+	for _, k := range keys {
+		fmt.Fprintf(&extra, "%q=%q;", k, e.Extra[k])
+	}
 	return edgeLook{class: e.Class, stroke: e.Style.Stroke, arrow: e.Style.Arrow, arrowTail: e.Style.ArrowTail,
-		layer: e.Layer, dash: fmt.Sprint(e.Style.Dash), width: e.Style.StrokeWidth}
+		layer: e.Layer, dash: fmt.Sprint(e.Style.Dash), extra: extra.String(), width: e.Style.StrokeWidth}
 }
 
 // plainLook is the look most of the scene's edges have (the first seen
@@ -180,21 +194,8 @@ func reducible(s *Scene, e *Edge, plain edgeLook) bool {
 			return false
 		}
 	}
-	if lookOf(e) != plain {
-		return false
-	}
-	for k := range e.Extra {
-		if !omittable[k] {
-			return false
-		}
-	}
-	return true
+	return lookOf(e) == plain
 }
-
-// omittable are the Extra keys an edge may carry and still be left out
-// as implied: none that shape the layout (minlen, weight, constraint)
-// or say something (a URL, a tooltip).
-var omittable = map[string]bool{}
 
 // OmittedBy are the scene's omissions for one reason.
 func (s *Scene) OmittedBy(reason string) []Omission {
