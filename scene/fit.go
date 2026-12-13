@@ -164,6 +164,13 @@ type FitReport struct {
 	// Smallest, the print size and Fits are as printed with it. 0 or 1:
 	// none.
 	HostScale float64
+	// MaxHeight is a width fit's height cap (the target's height under
+	// fit width): the most the drawing may print, 0 none. Height is
+	// then the printed height.
+	MaxHeight float64
+	// Narrowed is the target's width when the cap made a map narrower
+	// than it (Width is then the width drawn at), 0 not narrowed.
+	Narrowed float64
 	// Reflow says how a diagram was laid out again for its target (a
 	// rank direction, staggered ranks, tighter spacing); "" as written.
 	Reflow string
@@ -190,6 +197,12 @@ func (r FitReport) String() string {
 	}
 	if r.PrintWidth > 0 {
 		fmt.Fprintf(&b, ", prints %s × %s pt", num(r.PrintWidth), num(r.PrintHeight))
+	}
+	if r.MaxHeight > 0 {
+		fmt.Fprintf(&b, ", at most %s pt tall", num(r.MaxHeight))
+		if r.Narrowed > 0 {
+			fmt.Fprintf(&b, " (narrowed from %s pt)", num(r.Narrowed))
+		}
 	}
 	switch r.Held {
 	case "grow":

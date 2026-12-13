@@ -5,6 +5,7 @@
 package label
 
 import (
+	"strings"
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/text"
@@ -410,6 +411,24 @@ func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h floa
 			cols, rows = c, (len(entries)+c-1)/c
 		}
 	}
+	s.Legend.Wrapped = nil
+	if avail := s.Canvas.W() - 4*LegendPad; s.CanvasFixed && cols == 1 && ew > avail && avail > 0 {
+		// one column wider than the canvas: the long entries broken
+		// over lines at word gaps to fit it (a word longer stays whole)
+		tw := avail - LegendSwatch - LegendGap
+		ew = 0
+		extra := 0
+		s.Legend.Wrapped = make([][]string, len(entries))
+		for i, e := range entries {
+			lines := wrapWords(e.Text, tw, func(t string) float64 { return m.Measure(t, f).Width })
+			s.Legend.Wrapped[i] = lines
+			extra += len(lines) - 1
+			for _, l := range lines {
+				ew = max(ew, m.Measure(l, f).Width+LegendSwatch+LegendGap)
+			}
+		}
+		h += float64(extra) * LegendWrapLine(f.Size)
+	}
 	s.Legend.Columns, s.Legend.ColumnWidth = cols, ew
 	w = max(w, float64(cols)*ew+float64(cols-1)*LegendColumnGap)
 	h += float64(rows) * row
@@ -429,6 +448,30 @@ func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h floa
 	w += 2 * LegendPad
 	h += 2 * LegendPad
 	return w, h, true
+}
+
+// LegendWrapLine is the height a wrapped legend entry's every line
+// after its first adds, for type of size f.
+func LegendWrapLine(f float64) float64 { return float64(f * text.LineGap) }
+
+// wrapWords breaks s at spaces into lines no wider than w as measured
+// (a word wider than w on a line of its own), greedily.
+func wrapWords(s string, w float64, width func(string) float64) []string {
+	words := strings.Fields(s)
+	if len(words) == 0 {
+		return []string{s}
+	}
+	var lines []string
+	cur := words[0]
+	for _, wd := range words[1:] {
+		if t := cur + " " + wd; width(t) <= w {
+			cur = t
+			continue
+		}
+		lines = append(lines, cur)
+		cur = wd
+	}
+	return append(lines, cur)
 }
 
 // TypeSizes are the drawing's type sizes in canvas points, as the fit

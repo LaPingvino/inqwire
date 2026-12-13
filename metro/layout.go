@@ -440,8 +440,41 @@ func (l *layout) place() {
 			nd.Pos = v.pos.Add(axis.Scale(off))
 			nd.Positioned = true
 		}
+		v.pos = v.pos.Add(keepOnCanvas(l.s.Canvas, nodes)) // (the routes meet it there)
 		l.keepPinnedMember(v)
 	}
+}
+
+// keepOnCanvas moves a hub's members together, as little as it takes,
+// so that each lies wholly on canvas c (a hub at the canvas edge spread
+// along it), and returns the move; a hub wider than the canvas stays.
+func keepOnCanvas(c geom.Rect, nodes []*scene.Node) geom.Point {
+	var b geom.Rect
+	for i, nd := range nodes {
+		if i == 0 {
+			b = nd.Bounds()
+		} else {
+			b = b.Union(nd.Bounds())
+		}
+	}
+	shift := func(lo, hi, min, max float64) float64 {
+		switch {
+		case hi-lo > max-min:
+			return 0
+		case lo < min:
+			return min - lo
+		case hi > max:
+			return max - hi
+		}
+		return 0
+	}
+	d := geom.Pt(shift(b.Min.X, b.Max.X, c.Min.X, c.Max.X), shift(b.Min.Y, b.Max.Y, c.Min.Y, c.Max.Y))
+	if d != (geom.Point{}) {
+		for _, nd := range nodes {
+			nd.Pos = nd.Pos.Add(d)
+		}
+	}
+	return d
 }
 
 // keepPinnedMember moves a hub's members together so that a member
@@ -458,20 +491,15 @@ func (l *layout) keepPinnedMember(v *vert) {
 	}
 }
 
-// vertReach is how far a vert's stations reach from its centre: half a
-// station's size, or for a hub the members spread along its capsule
-// (place) and half the largest member, either axis.
+// vertReach is how far a vert's stations reach from its centre: half
+// its largest station (a hub's members are spread along its capsule
+// afterwards, and kept on the canvas there: place).
 func (l *layout) vertReach(i int) float64 {
-	v := l.verts[i]
 	m := 0.0
-	for _, nd := range v.nodes {
+	for _, nd := range l.verts[i].nodes {
 		m = math.Max(m, math.Max(nd.Size.X, nd.Size.Y))
 	}
-	r := m / 2
-	if v.hub != nil && len(v.nodes) > 1 {
-		r += float64(float64(len(v.nodes)-1)/2) * hubStep(v.nodes)
-	}
-	return r
+	return m / 2
 }
 
 // hubStep is the distance between members along a capsule.

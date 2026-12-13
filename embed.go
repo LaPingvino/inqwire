@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
@@ -94,11 +95,20 @@ type Options struct {
 	// (docs/STYLES.md, "Which sheet"). A source that names a sheet keeps
 	// it, so a host need not read the source to choose.
 	DefaultStyle *style.Sheet
+	// NoStyle draws in no sheet at all: not Style, not the one the
+	// source names, not DefaultStyle (SheetUse.From is SheetNone). A
+	// host says so when the sheet a reader named cannot be used, rather
+	// than let another be used unsaid.
+	NoStyle bool
 	// Fit is how the drawing takes Target, the host's choice: FitFrame
-	// (the box as given), FitWidth (the width binds, Target.Height is
-	// dropped), FitContent (the drawing at its own size, for the host
-	// to fit afterwards, Result.ShrinkTo). It wins over the sheet's
-	// [style.fit] fit; "" takes the sheet's, else the target as given.
+	// (the box as given), FitWidth (the width binds, its height its
+	// own; Target.Height, when given, is the most it may take: a map
+	// that prints taller is drawn narrower, keeping its proportions and
+	// its legend band, FitReport.MaxHeight), FitContent (the drawing at
+	// its own size, for the host to fit afterwards, Result.ShrinkTo;
+	// Target.Class, when given, is the size class it is judged in and,
+	// for a map, its type's). It wins over the sheet's [style.fit] fit;
+	// "" takes the sheet's, else the target as given.
 	Fit string
 	// Ask tunes Ask's search; Draw does not read it.
 	Ask AskOptions
@@ -123,6 +133,7 @@ const (
 	SheetHost    = "host"    // Options.Style
 	SheetSpec    = "spec"    // the one the source names
 	SheetDefault = "default" // Options.DefaultStyle, the source naming none
+	SheetNone    = "none"    // Options.NoStyle: no sheet, by the host's word
 )
 
 // SheetUse is the style sheet a drawing is drawn in, where it comes
@@ -131,7 +142,8 @@ const (
 type SheetUse struct {
 	// Sheet is the sheet; nil for none.
 	Sheet *style.Sheet
-	// From is SheetHost, SheetSpec or SheetDefault; "" for none.
+	// From is SheetHost, SheetSpec or SheetDefault; SheetNone when
+	// the host said no sheet (Options.NoStyle); "" for none.
 	From string
 	// Named is the sheet the source names ([map] style, a DOT graph's
 	// style), "" none; named but not used when the host's replaced it.
@@ -153,6 +165,8 @@ func (opt Options) useSheet(named string) SheetUse {
 	switch {
 	case opt.settled:
 		u.Sheet = opt.Style
+	case opt.NoStyle:
+		u.From = SheetNone
 	case opt.Style != nil:
 		u.Sheet, u.From = opt.Style, SheetHost
 	case named != "":
@@ -188,8 +202,10 @@ func (opt Options) sheet(name string) (*style.Sheet, error) {
 
 // SheetFor says, without drawing, which sheet Draw would draw src in
 // and by which fit (SheetUse): it reads the source for the sheet it
-// names (a DOT source through Options.DOT). The error is for a source
-// that cannot be read.
+// names (a map as maplang.Read does; a DOT source for its root graph's
+// style alone, dot.NamedSheet, without Graphviz: Options.DOT is not
+// needed). The error is for a source that cannot be read (a DOT source
+// that is not a graph at all; other faults show when it is drawn).
 func SheetFor(ctx context.Context, src []byte, opt Options) (SheetUse, error) {
 	named, err := namedSheet(ctx, src, opt)
 	if err != nil {
@@ -213,14 +229,9 @@ func namedSheet(ctx context.Context, src []byte, opt Options) (string, error) {
 		}
 		return m.Scene.StyleSheet, nil
 	case DOT:
-		if opt.DOT == nil {
-			return "", ErrNoDOT
-		}
-		s, err := opt.DOT.Parse(ctx, src)
-		if err != nil {
-			return "", err
-		}
-		return s.StyleSheet, nil
+		// read for its root's style alone, without Graphviz
+		// (dot.NamedSheet): a host lists the files it needs cheaply
+		return dot.NamedSheet(src)
 	}
 	return "", fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
 }
@@ -234,16 +245,34 @@ func checkFit(fit string) error {
 	return fmt.Errorf("inqwire: unknown fit %q (frame, width or content)", fit)
 }
 
-// fitOf applies a fit to a target: width drops the height, content
+// fitOf applies a fit to a target: width frees the height, the
+// target's height the most it may take (the cap, 0 none); content
 // draws the drawing at its own size (the target is the host's to fit
-// it in afterwards, Result.ScaleBy).
-func fitOf(fit string, t scene.Target) scene.Target {
+// it in afterwards, Result.ScaleBy), its size class kept.
+func fitOf(fit string, t scene.Target) (scene.Target, float64) {
 	switch fit {
 	case FitWidth:
+		h := t.Height
 		t.Height = 0
+		return t, h
 	case FitContent:
-		return scene.Target{}
+		return scene.Target{Class: t.Class}, 0
 	}
+	return t, 0
+}
+
+// ownTarget is the target a map is drawn for at its own size in a size
+// class (a content fit with a class): its [map] size, else its canvas
+// as written.
+func ownTarget(m *maplang.Map, class scene.SizeClass) scene.Target {
+	t := m.Target
+	if t.Width <= 0 {
+		t.Width, t.Height = m.Scene.Canvas.W(), m.Scene.Canvas.H()
+		if t.Width <= 0 || t.Height <= 0 {
+			t.Width, t.Height = maplang.DefaultWidth, maplang.DefaultHeight
+		}
+	}
+	t.Class = class
 	return t
 }
 
@@ -285,6 +314,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		use    SheetUse
 		v      layoutVariant
 		height float64 // the target's height as drawn for
+		cap    float64 // a width fit's height cap, 0 none
 	)
 	switch f {
 	case Map:
@@ -293,16 +323,21 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			return nil, err
 		}
 		use = opt.useSheet(m.Scene.StyleSheet)
-		if use.Err != nil {
-			m.Scene.StyleSheet = "" // drawn in none (style_unresolved)
+		noSheet := use.Err != nil || use.From == SheetNone
+		if noSheet {
+			m.Scene.StyleSheet = "" // drawn in none (style_unresolved, NoStyle)
 		}
 		opt = opt.settle(use)
-		opt.Target = fitOf(use.Fit, opt.Target)
+		opt.Target, cap = fitOf(use.Fit, opt.Target)
+		if use.Fit == FitContent && opt.Target.Class != "" {
+			opt.Target = ownTarget(m, opt.Target.Class)
+		}
 		height = opt.Target.Height
 		if opt.Target.IsZero() {
 			height = m.Target.Height
 		}
-		d, err := maplang.DrawMapContext(ctx, m, opt.mapOptions(opt.Give))
+		width := opt.Target.Width
+		d, err := drawMap(ctx, src, m, noSheet, opt, opt.Give, cap)
 		if err != nil {
 			return nil, err
 		}
@@ -312,6 +347,12 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		}
 		if s.Scale == 0 {
 			s.Scale = 1
+		}
+		if cap > 0 && s.FitReport != nil {
+			s.FitReport.MaxHeight = cap
+			if t, _ := s.ResolveTarget(scene.Target{Width: width, Class: s.Target.Class}); s.Target.Width < t.Width-1e-9 {
+				s.FitReport.Narrowed = t.Width
+			}
 		}
 	case DOT:
 		if opt.DOT == nil {
@@ -324,9 +365,23 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		// the sheet the graph names decides the fit too
 		use = opt.useSheet(named)
 		opt = opt.settle(use)
-		opt.Target = fitOf(use.Fit, opt.Target)
+		class := opt.Target.Class
+		opt.Target, cap = fitOf(use.Fit, opt.Target)
+		// a DOT diagram is scaled into its target: a cap is its box's
+		// height, its own height when shorter
+		opt.Target.Height = math.Max(opt.Target.Height, cap)
+		if use.Fit == FitContent {
+			opt.Target = scene.Target{} // its own size; the class judges it below
+		}
 		if s, res, v, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
+		}
+		if use.Fit == FitContent && class != "" {
+			ownReport(s, class, len(res.Unplaced))
+		}
+		if cap > 0 && s.FitReport != nil {
+			s.FitReport.MaxHeight = cap
+			s.FitReport.Height = s.FitReport.PrintHeight
 		}
 		ps = append(ps, unresolved(use)...)
 		opt.Style.Apply(s, style.PhasePaint, style.Context{})
@@ -362,7 +417,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	r := build(f, s, res, ps, outcomes)
 	r.check = co
 	r.Sheet = use
-	r.drawn = &drawnFor{key: key, size: r.Size, height: height}
+	r.drawn = &drawnFor{key: key, size: r.Size, height: height, cap: cap}
 	if s.FitReport != nil {
 		fr := *s.FitReport
 		fr.Gave = append([]scene.GiveStep(nil), fr.Gave...)
@@ -370,6 +425,11 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	}
 	if f == DOT {
 		r.drawn.scene, r.drawn.variant = s, v
+	}
+	if cap > 0 && r.Size.PrintHeight > cap+capSlack {
+		// narrowed as far as it goes and still too tall: shrunk to the
+		// cap, as a host would (the floor then speaks of it as printed)
+		r.ShrinkTo(0, cap)
 	}
 	if len(opt.Assert) > 0 {
 		extra := r.Assert(opt.Assert...)
@@ -379,6 +439,127 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		}
 	}
 	return r, nil
+}
+
+// The search for a capped width fit's width (drawMap).
+const (
+	capSlack = 0.01 // points a drawing may print over its cap
+	capTries = 4    // drawings after the first
+	capMin   = 0.25 // the narrowest tried, as a share of the target's width
+)
+
+// drawMap draws a map, read as m from src, for opt's target (its sheet
+// settled; noSheet: the source's sheet is not drawn in), giving way in
+// the order give. Under a height cap (a width fit's Target.Height,
+// Options.Fit) a map that prints taller is drawn again narrower, its
+// height still free, so that it keeps its proportions and its legend
+// band: the widest width found, of at most capTries more drawings, at
+// which it prints no taller than the cap. A map prints as tall as its
+// canvas, a fixed share of its width, plus what does not scale with it
+// (the band, the margin), so the first width tried is where that line
+// meets the cap, and each next one where the line through the
+// narrowest drawing too tall and the widest that fits does (each
+// rounded down to 1/100 pt); it stops within 2 pt or 1% of the cap. Each
+// drawing is fitted afresh (its give order, its type), at the target's
+// size class. None fitting, the narrowest is returned (Draw shrinks it
+// to the cap).
+func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt Options, give []scene.GiveStep, cap float64) (*maplang.Drawing, error) {
+	if cap <= 0 || opt.Target.IsZero() {
+		return maplang.DrawMapContext(ctx, m, opt.mapOptions(give))
+	}
+	t, _ := m.Scene.ResolveTarget(opt.Target)
+	opt.Target.Class = t.Class // a narrower drawing is read at the class asked
+	w0, h0 := m.Scene.Canvas.W(), m.Scene.Canvas.H()
+	if w0 <= 0 || h0 <= 0 {
+		w0, h0 = maplang.DefaultWidth, maplang.DefaultHeight
+	}
+	a := h0 / w0
+	draw := func(w float64) (*maplang.Drawing, float64, error) {
+		mm := m
+		if mm == nil {
+			var err error
+			if mm, err = maplang.Read(src); err != nil {
+				return nil, 0, err
+			}
+			if noSheet {
+				mm.Scene.StyleSheet = ""
+			}
+		}
+		m = nil
+		o := opt
+		o.Target.Width = w
+		d, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
+		if err != nil {
+			return nil, 0, err
+		}
+		_, ph := d.Scene.PrintSize()
+		return d, ph, nil
+	}
+	d, ph, err := draw(t.Width)
+	if err != nil || ph <= cap+capSlack {
+		return d, err
+	}
+	type try struct{ w, h float64 }
+	over := try{t.Width, ph} // the narrowest drawn too tall
+	var fit try              // the widest drawn that fits (w 0: none)
+	var best *maplang.Drawing
+	narrowest := d
+	near := math.Max(2, float64(cap*0.01))
+	for range capTries {
+		var w float64
+		if best == nil {
+			w = (cap - (over.h - float64(a*over.w))) / a
+			if w >= over.w-0.5 {
+				w = float64(over.w*cap) / over.h
+			}
+		} else {
+			w = fit.w + float64((cap-fit.h)*(over.w-fit.w))/(over.h-fit.h)
+		}
+		w = math.Floor(float64(w*100)) / 100
+		if w < float64(t.Width*capMin) {
+			w = math.Ceil(float64(t.Width*capMin*100)) / 100
+		}
+		if w >= over.w-0.5 || (best != nil && w <= fit.w+0.5) {
+			break
+		}
+		dd, hh, err := draw(w)
+		if err != nil {
+			return nil, err
+		}
+		if hh <= cap+capSlack {
+			best, fit = dd, try{w, hh}
+			if cap-hh <= near {
+				break
+			}
+		} else {
+			over, narrowest = try{w, hh}, dd
+			if w <= float64(t.Width*capMin)+0.01 {
+				break
+			}
+		}
+	}
+	if best == nil {
+		return narrowest, nil
+	}
+	return best, nil
+}
+
+// ownReport is the fit report of a diagram drawn at its own size (a
+// content fit) and judged in a size class: its type against the
+// class's floor, its target its printed width in that class.
+func ownReport(s *scene.Scene, class scene.SizeClass, unplaced int) {
+	pw, ph := s.PrintSize()
+	t, spec := s.ResolveTarget(scene.Target{Width: pw, Class: class})
+	s.Target = scene.Target{Width: pw, Class: t.Class}
+	ordinary, smallest := label.TypeSizes(s)
+	k := s.Scale
+	if k <= 0 {
+		k = 1
+	}
+	r := &scene.FitReport{Class: t.Class, Width: pw, Height: ph, PrintWidth: pw, PrintHeight: ph, Scale: k,
+		Font: float64(ordinary * k), Smallest: float64(smallest * k), MinType: s.MinType(spec)}
+	r.Fits = unplaced == 0 && r.Font >= r.MinType-1e-9
+	s.FitReport = r
 }
 
 // scaleInto scales a laid-out, labelled diagram into its target: the
@@ -419,6 +600,7 @@ type drawnFor struct {
 	fit    *scene.FitReport // a copy; nil drawn without a target
 	size   Size
 	height float64 // the target's height drawn for, the fit applied
+	cap    float64 // a width fit's height cap, 0 none
 	// a DOT diagram's laid-out scene and layout
 	scene   *scene.Scene
 	variant layoutVariant
@@ -432,6 +614,7 @@ type drawKey struct {
 	give, knobs string
 	family, fit string
 	style, def  [sha256.Size]byte // the host's sheets, by content
+	noStyle     bool
 	solve       label.Options
 }
 
@@ -464,7 +647,7 @@ func sheetSum(sh *style.Sheet) [sha256.Size]byte {
 
 func keyOf(f Format, src []byte, opt Options) drawKey {
 	k := drawKey{format: f, sum: sha256.Sum256(src), target: opt.Target, family: opt.Family, fit: opt.Fit,
-		style: sheetSum(opt.Style), def: sheetSum(opt.DefaultStyle), solve: opt.Solve}
+		style: sheetSum(opt.Style), def: sheetSum(opt.DefaultStyle), noStyle: opt.NoStyle, solve: opt.Solve}
 	if opt.Give == nil {
 		k.give = "\x00"
 	}

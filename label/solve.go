@@ -15,6 +15,13 @@ import (
 // do not depend on the diagram's scale.
 type Weights struct {
 	LabelOverlap float64 // another label, movable or fixed, per covered fraction
+	// LegendOverlap is a legend in a band of its own (legendBand), per
+	// covered fraction: as the canvas edge, since there it lies off the
+	// map and hides what it covers, where two names that overlap on the
+	// map both still show (a name with no free place is drawn where it
+	// collides with names rather than under it). A legend on the map
+	// weighs as a label (LabelOverlap).
+	LegendOverlap float64
 	NodeOverlap  float64 // a node shape, per covered fraction
 	EdgeCross    float64 // an edge running through the label, per edge
 	EdgeLength   float64 // plus this per label-height of edge inside it
@@ -46,7 +53,7 @@ type Weights struct {
 // (Leader, DropMinor, DropNormal) are style properties' defaults, which
 // a scene's own Knobs replace.
 var DefaultWeights = Weights{
-	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2, EdgeTouch: 3,
+	LabelOverlap: 100, LegendOverlap: 200, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2, EdgeTouch: 3,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
 	Distance: 1.5, Preference: 0.4, Hint: 1, HintMiss: 30, Consistency: 1.5, Ambiguity: 30,
 	Wrap: 1.2, AreaOff: 40, Clearance: 15,
@@ -188,6 +195,7 @@ type solver struct {
 	abounds  map[*scene.Area]geom.Rect
 	fixedL   []scene.LabelRef
 	legend   geom.Rect // inside the canvas, for this solve; empty for none
+	band     bool      // the legend is in a band of its own (LegendOverlap)
 	// stamp counts the local search's moves; movedAt is when each item
 	// last moved, searchedAt when its pair search last ran: a pair
 	// search whose items and their neighbours have not moved since
@@ -237,17 +245,18 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	// A legend that covers stations wherever it goes may spread wider,
 	// in more columns however short it is, when that frees them.
 	if wide := s.Knob(scene.KnobLegendColumnsShareCrowded); wide > share && legendCostAt(s, places[0]) >= legendNodeCost {
-		cols, cw := s.Legend.Columns, s.Legend.ColumnWidth
+		cols, cw, wr := s.Legend.Columns, s.Legend.ColumnWidth, s.Legend.Wrapped
 		w2, h2, _ := legendSize(s, m, wide, 0)
 		if p2 := legendPlaces(s, w2, h2, corner, legendTries); legendCostAt(s, p2[0]) < legendCostAt(s, places[0])-1e-6 {
 			places, w, h = p2, w2, h2
 		} else {
-			s.Legend.Columns, s.Legend.ColumnWidth = cols, cw
+			s.Legend.Columns, s.Legend.ColumnWidth, s.Legend.Wrapped = cols, cw, wr
 		}
 	}
 	if band, ok := legendBand(s, places[0], w, h, corner); ok {
 		// the legend's own band: the solver sees the grown canvas
 		sv := newSolver(s, m, opt)
+		sv.band = true
 		s.Legend.Box = band
 		return sv.solve(band, opt, true)
 	}
@@ -398,9 +407,18 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 	return res
 }
 
+// legendWeight is what covering the legend costs, per covered fraction.
+func (sv *solver) legendWeight() float64 {
+	if sv.band {
+		return sv.w.LegendOverlap
+	}
+	return sv.w.LabelOverlap
+}
+
 // withLegend sets every candidate's fixed cost to the cost without a
 // legend plus that of a legend at lb.
 func (sv *solver) withLegend(lb geom.Rect) {
+
 	if !lb.Empty() {
 		lb = SnapRect(lb)
 	}
@@ -413,7 +431,7 @@ func (sv *solver) withLegend(lb geom.Rect) {
 			if !lb.Empty() {
 				c.static += gapCost(lb, c.box, it.fs, sv.w.Clearance)
 				if ov := lb.Overlap(c.box); ov > 0 {
-					c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.w.LabelOverlap
+					c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.legendWeight()
 					if c.hard == "" {
 						c.hard = "the legend"
 					}
@@ -716,7 +734,7 @@ func (sv *solver) offerLeaders() bool {
 				if !sv.legend.Empty() {
 					c.static += gapCost(sv.legend, c.box, it.fs, sv.w.Clearance)
 					if ov := sv.legend.Overlap(c.box); ov > 0 {
-						c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.w.LabelOverlap
+						c.static += float64(ov/math.Max(c.box.Area(), 1)) * sv.legendWeight()
 						if c.hard == "" {
 							c.hard = "the legend"
 						}

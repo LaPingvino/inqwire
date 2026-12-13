@@ -269,34 +269,11 @@ func recordLabel(s string) (string, []string) {
 	return strings.Join(lines, "\n"), ports
 }
 
-// graphvizStyles are the words of Graphviz's own style attribute.
-var graphvizStyles = map[string]bool{"filled": true, "rounded": true, "dashed": true, "dotted": true, "bold": true, "solid": true,
-	"invis": true, "invisible": true, "striped": true, "wedged": true, "radial": true, "diagonals": true, "tapered": true}
-
 // SheetName reports whether a root graph's style attribute names an
-// InqWire style sheet ("pocket-guide", "plain.toml") rather than
-// Graphviz's style words (filled, rounded, …), which a root graph's
-// style sets for its clusters.
-func SheetName(v string) bool {
-	v = strings.TrimSpace(v)
-	if v == "" {
-		return false
-	}
-	for w := range styleWords(v) {
-		if graphvizStyles[w] || strings.HasPrefix(w, "setlinewidth") {
-			return false
-		}
-	}
-	return true
-}
+// InqWire style sheet rather than Graphviz's style words (dot.SheetName).
+func SheetName(v string) bool { return dot.SheetName(v) }
 
-func styleWords(v string) map[string]bool {
-	out := map[string]bool{}
-	for _, w := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }) {
-		out[strings.TrimSpace(strings.ToLower(w))] = true
-	}
-	return out
-}
+func styleWords(v string) map[string]bool { return dot.StyleWords(v) }
 
 // firstColor takes the first colour of a Graphviz colour list.
 func firstColor(v string) string {

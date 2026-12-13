@@ -23,8 +23,9 @@ func parseSheet(t *testing.T, src string) *style.Sheet {
 }
 
 // The host's fit wins over the sheet's: a sheet that fits by width
-// drops the target's height unless the host says frame (and the
-// reverse), and Result.Sheet says the fit taken.
+// takes the target's height as its most (a frame takes it as its box)
+// unless the host says frame (and the reverse), and Result.Sheet says
+// the fit taken.
 func TestHostFitWins(t *testing.T) {
 	src, err := os.ReadFile(dots + "tcp-states.dot")
 	if err != nil {
@@ -32,22 +33,24 @@ func TestHostFitWins(t *testing.T) {
 	}
 	byWidth := parseSheet(t, "[style]\nname = \"w\"\n[style.fit]\nfit = \"width\"\n")
 	box := scene.Target{Width: 300, Height: 120, Class: scene.Pocket}
-	draw := func(fit string, sh *style.Sheet) *inqwire.Result {
+	draw := func(fit string, sh *style.Sheet, t0 scene.Target) *inqwire.Result {
 		t.Helper()
-		r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: box, Style: sh, Fit: fit})
+		r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: t0, Style: sh, Fit: fit})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r
 	}
-	if r := draw("", byWidth); r.Size.PrintHeight <= 120+1e-9 || r.Sheet.Fit != inqwire.FitWidth {
-		t.Errorf("the sheet's fit: %v × %v pt, fit %q", r.Size.PrintWidth, r.Size.PrintHeight, r.Sheet.Fit)
+	if r := draw("", byWidth, box); r.Size.PrintHeight > 120+1e-9 || r.Fit.MaxHeight != 120 || r.Sheet.Fit != inqwire.FitWidth {
+		t.Errorf("the sheet's fit: %v × %v pt, fit %q, %v", r.Size.PrintWidth, r.Size.PrintHeight, r.Sheet.Fit, r.Fit)
 	}
-	if r := draw(inqwire.FitFrame, byWidth); r.Size.PrintHeight > 120+1e-9 || r.Sheet.Fit != inqwire.FitFrame {
+	if r := draw(inqwire.FitFrame, byWidth, box); r.Size.PrintHeight > 120+1e-9 || r.Fit.MaxHeight != 0 || r.Sheet.Fit != inqwire.FitFrame {
 		t.Errorf("the host's frame: %v × %v pt, fit %q", r.Size.PrintWidth, r.Size.PrintHeight, r.Sheet.Fit)
 	}
-	if r := draw(inqwire.FitWidth, nil); r.Size.PrintHeight <= 120+1e-9 {
-		t.Errorf("the host's width: %v × %v pt", r.Size.PrintWidth, r.Size.PrintHeight)
+	free := box
+	free.Height = 0
+	if r := draw(inqwire.FitWidth, nil, free); r.Size.PrintHeight <= 120+1e-9 || r.Fit.MaxHeight != 0 {
+		t.Errorf("the host's width, no height: %v × %v pt", r.Size.PrintWidth, r.Size.PrintHeight)
 	}
 	if _, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Fit: "sideways"}); err == nil {
 		t.Error("an unknown fit was taken")

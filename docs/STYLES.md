@@ -179,12 +179,23 @@ A drawing is drawn in one sheet, the first of:
 A sheet the source names that cannot be used (not shipped, a file the Lookup lacks, a sheet that
 does not read) is not replaced by the house sheet: the drawing is drawn in none and carries the
 error `style_unresolved`, naming the sheet and why. `Result.Sheet` says which sheet was used,
-from where (`SheetHost`, `SheetSpec`, `SheetDefault`), the name the source gives and the fit
-taken; `inqwire.SheetFor` says the same without drawing, so a host need not read specs.
+from where (`SheetHost`, `SheetSpec`, `SheetDefault`, or `SheetNone` when the host said
+`Options.NoStyle`: no sheet at all), the name the source gives and the fit taken;
+`inqwire.SheetFor` says the same without drawing, so a host need not read specs. For a DOT source
+it reads the root graph's style from the tokens alone (`dot.NamedSheet`), without Graphviz, so a
+host can list the sheet files a document needs cheaply.
 
 The fit the target is taken by is the host's `Options.Fit` (`frame`, `width`, `content`) when it
 gives one, else the sheet's `[style.fit] fit`, else the target as given. A host that has its own
 fit setting passes it and hands over the sheet as it is.
+
+- `frame`: the box `Target.Width × Target.Height`.
+- `width`: the width binds, the height is the drawing's own; a `Target.Height` is the most it may
+  take. A map taller than that at the width is drawn narrower (its proportions, its legend band
+  kept; `FitReport.MaxHeight`, `Narrowed`); a diagram is scaled into width × height.
+- `content`: the drawing at its own size, for the host to shrink into its room (`ShrinkTo`); a
+  `Target.Class` is kept: the drawing is judged in that class (its floor, its fit report) and a
+  map set in its type.
 
 ### For InQuire
 
@@ -283,14 +294,21 @@ Each step's need reads only whether the map fits having given that step's prefix
 order, so `Ask` with a shorter give order (`Give = {}`: nothing given) answers what a longer one
 answers first. Because the target's width is on the grid, a frame `Draw` fits with nothing given
 is never smaller than Ask's nothing-given need; `AskOptions.Prior` hands Ask that `Draw`'s result
-so the target's width is not drawn twice. Ask is cancelled with its context. `Draw` fits into the
+so the target's width is not drawn twice. A host that only needs to know whether the drawing fits,
+or what it needs at or below its target, sets `AskOptions.NotBelow`: a step that fits at the
+target is answered with the target's own drawing (`Need.AtTarget`), so a map that fits with
+nothing given and a Prior costs no drawing. Under a width fit with a height cap every width Ask
+draws is capped as Draw caps it. Ask is cancelled with its context. `Draw` fits into the
 frame the document settles; `Result.ScaleBy` records a shrink the document makes afterwards.
 Growing the frame or moving the diagram to its own page is InQuire's half.
 
 **A legend of its own.** On a map fitted to a width, whose height is therefore free, a legend that
 covers a station, hub or line wherever it goes along the edge gets a band below the map (above for
 a north corner): the canvas grows by its height, as a drawing on a canvas that is not fixed puts
-its legend below the drawing. Style property `legend.band = 0` keeps it on the map.
+its legend below the drawing. The band starts clear of everything drawn (a station the give step
+spacing brought to the canvas edge too), and a name that finds no place is drawn on other names
+rather than under it. A width fit with a height cap keeps the band (the map narrows to make room
+for it). Style property `legend.band = 0` keeps it on the map.
 
 ## How it is tested
 

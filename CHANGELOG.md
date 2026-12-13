@@ -6,6 +6,54 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round").
+
+### Added
+
+- **A width fit with a height cap.** Under `Options.Fit = "width"` (or a sheet's `fit = "width"`)
+  `Target.Height` is now the most the drawing may print, not dropped. A map taller than the cap at
+  the target's width is drawn again narrower, its height still free, so it keeps its proportions,
+  its legend band and the rest of a width fit (a few drawings at most: the first width where its
+  height, a share of its width plus the band and margin, meets the cap; then the line through the
+  two nearest; within 2 pt or 1% of the cap). `FitReport.MaxHeight` and `FitReport.Narrowed` (the
+  width asked) say so, and the fit note ("at most 294.48 pt tall (narrowed from 189.64 pt)"). A DOT
+  diagram is scaled into width × cap. A map that cannot narrow enough is shrunk to the cap
+  (`ShrinkTo`). Ask draws every width capped as Draw does; a Prior drawn with the cap is taken,
+  one drawn without it is not.
+- `Options.NoStyle`: draw in no sheet at all (not `Style`, not the source's, not `DefaultStyle`);
+  `SheetUse.From` is `SheetNone`.
+- `AskOptions.NotBelow`: a map's needs are not searched below the target's width; a step that
+  fits at the target is answered with the target's own drawing (`Need.AtTarget`), the Prior's when
+  given, so a map that fits with nothing given costs no drawing. Deterministic; changes nothing
+  for DOT (its needs are arithmetic).
+- `dot.NamedSheet`: the sheet a DOT source's root graph names, read from its tokens without
+  Graphviz (agreeing with Graphviz's reading on every fixture and on clusters' styles, comments,
+  quoted and HTML strings, `graph [style=…]`, a style set twice). `SheetFor` uses it, so it needs
+  no `Options.DOT` for a DOT source; Draw reads the sheet name without a second Graphviz parse.
+  `dot.SheetName` and `dot.StyleWords` (gv.SheetName stays, calling it).
+- Label weight `LegendOverlap` (200): covering a legend that has a band of its own costs as much
+  as running off the canvas.
+- internal/sheet: `-h` (the frame's height) and `-fit`.
+
+### Changed
+
+- A content fit keeps the target's size class (it dropped it): the drawing at its own size (a
+  map's `[map]` size, else its canvas as written; a DOT diagram as Graphviz lays it out, scale 1),
+  judged in the class and, for a map, typeset in it, with a fit report. Without a class, as before.
+
+### Fixed
+
+- `node_clipped` in pocket frames (porto, cp, mts, cp-porto at 160–190 pt wide): the schematic
+  snapped a station to the nearest grid point even half a cell off the canvas (the grid is at least
+  14 pt, the margin narrowed to half the type by the give step spacing), and checked only a
+  station's centre. Snap now takes the nearest free grid point that keeps the whole marker on the
+  canvas (within three rings, else as before), the schematic's moves hold the marker too, a hub's
+  spread members are moved onto the canvas together, and a margin wider than half the canvas keeps
+  the centre (it turned the map inside out). Maps at their own size and at 800 pt are unchanged.
+- A legend band starts clear of everything drawn (norway-rail at 252 pt: a station at the canvas
+  edge sat under it), and a name with no free place is drawn on other names rather than under a
+  band's legend (Helsinki at 300 pt).
+
 ## [0.8.0] - 2026-12-13
 
 ### Added

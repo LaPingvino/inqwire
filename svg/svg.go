@@ -668,10 +668,17 @@ func (r *renderer) legend() {
 			r.paint(e.Style, "black", "#dddddd", 1)
 		}
 		r.printf("/>\n")
-		r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" fill="%s">%s</text>`+"\n",
-			num(x+label.LegendSwatch+label.LegendGap), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
-			esc(or(e.Style.FontColor, or(ls.FontColor, "black"))), esc(e.Text))
-		y += row
+		lines := []string{e.Text}
+		if i < len(s.Legend.Wrapped) && len(s.Legend.Wrapped[i]) > 0 {
+			lines = s.Legend.Wrapped[i]
+		}
+		for k, l := range lines {
+			dy := float64(k) * label.LegendWrapLine(f.Size)
+			r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" fill="%s">%s</text>`+"\n",
+				num(x+label.LegendSwatch+label.LegendGap), num(y+dy+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
+				esc(or(e.Style.FontColor, or(ls.FontColor, "black"))), esc(l))
+		}
+		y += row + float64(len(lines)-1)*label.LegendWrapLine(f.Size)
 	}
 	if cols > 1 {
 		y = y0 + float64(rows)*row

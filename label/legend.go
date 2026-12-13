@@ -124,8 +124,10 @@ func edgePlaces(r geom.Rect, w, h float64, corner scene.Compass) []geom.Rect {
 // width: its target gives no height) by a band for the legend, when
 // every place along the edge covers a station, a hub or a line
 // (legendCovers) and style property legend.band is on: below
-// the map, or above it for a north corner, at the corner's side. It
-// returns the legend's box in the band; ok false changes nothing.
+// the map, or above it for a north corner, at the corner's side, clear
+// by legendClearance of everything drawn (a station at the canvas edge
+// included: the give step spacing narrows the margin). It returns the
+// legend's box in the band; ok false changes nothing.
 func legendBand(s *scene.Scene, best geom.Rect, w, h float64, corner scene.Compass) (geom.Rect, bool) {
 	if !s.KnobOn(scene.KnobLegendBand) || s.Target.Width <= 0 || s.Target.Height > 0 || !legendCovers(s, best) {
 		return geom.Rect{}, false
@@ -140,19 +142,51 @@ func legendBand(s *scene.Scene, best geom.Rect, w, h float64, corner scene.Compa
 			}
 		}
 	}
-	g := float64(h + LegendPad)
 	_, dy := corner.Vector()
 	c := s.Canvas
-	var band geom.Rect
+	top, bottom := drawnRows(s)
+	var box geom.Rect
 	if dy < 0 {
-		c.Min.Y -= g
-		band = geom.R(c.Min.X, c.Min.Y, c.W(), g+LegendPad)
+		// above the map, clear of the highest thing drawn (a station the
+		// give step spacing has brought to the canvas edge)
+		y := math.Min(c.Min.Y, float64(top-legendClearance))
+		box = geom.R(c.Min.X+LegendPad, y-h, c.W()-2*LegendPad, h)
+		c.Min.Y = y - h - LegendPad
 	} else {
-		c.Max.Y += g
-		band = geom.R(c.Min.X, c.Max.Y-g-LegendPad, c.W(), g+LegendPad)
+		y := math.Max(c.Max.Y, float64(bottom+legendClearance))
+		box = geom.R(c.Min.X+LegendPad, y, c.W()-2*LegendPad, h)
+		c.Max.Y = y + h + LegendPad
 	}
 	s.Canvas = c
-	return cornerBox(band.Inset(LegendPad), w, h, corner), true
+	return cornerBox(box, w, h, corner), true
+}
+
+// drawnRows are the highest and lowest y a station, hub, box or line
+// reaches (the canvas's when nothing is drawn).
+func drawnRows(s *scene.Scene) (top, bottom float64) {
+	top, bottom = s.Canvas.Max.Y, s.Canvas.Min.Y
+	take := func(r geom.Rect) {
+		top, bottom = math.Min(top, r.Min.Y), math.Max(bottom, r.Max.Y)
+	}
+	for _, n := range s.Nodes {
+		if n.Positioned {
+			take(n.Bounds())
+		}
+	}
+	for _, g := range s.Groups {
+		if g.Kind == "hub" || g.Kind == "box" {
+			take(g.Bounds)
+		}
+	}
+	for _, e := range s.Edges {
+		for _, p := range s.EdgePath(e) {
+			take(geom.Rect{Min: p, Max: p})
+		}
+	}
+	if top > bottom {
+		return s.Canvas.Min.Y, s.Canvas.Max.Y
+	}
+	return top, bottom
 }
 
 // legendCovers reports whether a legend at b covers a station, a hub or

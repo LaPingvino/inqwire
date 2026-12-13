@@ -54,6 +54,9 @@ type Need struct {
 	// Reflow is the layout of a DOT diagram it needs this in ("" as
 	// written).
 	Reflow string
+	// AtTarget says the need is the target's own drawing, which fits:
+	// a frame it fits in, not the smallest (AskOptions.NotBelow).
+	AtTarget bool
 }
 
 // String says the need in one line.
@@ -99,6 +102,16 @@ type AskOptions struct {
 	// Workers is how many widths are drawn at once: 0 for
 	// runtime.GOMAXPROCS, at most Probes; 1 draws one at a time.
 	Workers int
+	// NotBelow does not search a map's needs below the target's width:
+	// a step that fits at the target's width is answered with the
+	// target's own drawing (Need.AtTarget), the Prior's when given, so
+	// a map that fits with nothing given is answered from the Prior
+	// without a drawing. For a host that asks whether a drawing fits,
+	// or what it needs at or below its target, not how small it could
+	// go. Steps that do not fit at the target are searched above it as
+	// ever. A DOT diagram's needs are arithmetic, not a search: it
+	// changes nothing for them.
+	NotBelow bool
 }
 
 func (o AskOptions) withDefaults() AskOptions {
@@ -215,7 +228,9 @@ func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	}
 	use := opt.useSheet(named)
 	opt = opt.settle(use)
-	opt.Target = fitOf(use.Fit, opt.Target)
+	var cap float64
+	opt.Target, cap = fitOf(use.Fit, opt.Target)
+	opt.Target.Height = math.Max(opt.Target.Height, cap) // as Draw does
 	// The layout Draw would keep (reflowed), its spacing as written.
 	var (
 		s *scene.Scene
@@ -248,7 +263,7 @@ func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		m := c.Knob(scene.KnobMargin)
 		x := Need{Gave: append([]scene.GiveStep(nil), gave...), Width: float64(b.W()*k) + 2*m, Height: float64(b.H()*k) + 2*m,
 			Font: font, Found: len(res.Unplaced) == 0, Reflow: v.String()}
-		if t.Height > 0 {
+		if t.Height > 0 && cap == 0 {
 			// the target's proportions: the box that holds it
 			a := t.Height / t.Width
 			if x.Height > float64(x.Width*a) {
@@ -314,7 +329,7 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	ao := opt.Ask.withDefaults()
 	opt = opt.settle(use)
 	use.Sheet.Prepare(m.Scene)
-	t := fitOf(use.Fit, opt.Target)
+	t, cap := fitOf(use.Fit, opt.Target)
 	if t.IsZero() {
 		t = m.Target
 	}
@@ -366,7 +381,11 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	memo := map[int]sample{}
 	if prior != nil && prior.drawn.fit != nil {
 		r := prior.drawn.fit
-		if r.Width == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height {
+		w := r.Width
+		if r.Narrowed > 0 {
+			w = r.Narrowed // (the width asked; it drew narrower under its cap)
+		}
+		if w == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height && prior.drawn.cap == cap {
 			memo[0] = sample{fitAt(r), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, r.Font}
 		}
 	}
@@ -384,12 +403,13 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		if err != nil {
 			return sample{}, err
 		}
-		if use.Err != nil {
+		noSheet := use.Err != nil || use.From == SheetNone
+		if noSheet {
 			mm.Scene.StyleSheet = "" // drawn in none, as Draw does
 		}
 		o := opt
 		o.Target = tt
-		d, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
+		d, err := drawMap(ctx, src, mm, noSheet, o, give, cap)
 		if err != nil {
 			return sample{}, err
 		}
@@ -398,6 +418,14 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		x := sample{fitAt: fitAt(r), w: pw, h: ph}
 		if r != nil {
 			x.font = r.Font
+		}
+		if cap > 0 && ph > cap+capSlack {
+			// shrunk to its cap, as Draw does (ShrinkTo): its type with it
+			k := capShrink(d.Scene, ph, cap)
+			x.w, x.h, x.font = float64(pw*k), cap, float64(x.font*k)
+			if r != nil && x.font < r.MinType-1e-9 {
+				x.fitAt = never
+			}
 		}
 		return x, nil
 	}
@@ -408,11 +436,11 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	var last Need
 	for k := 0; k <= len(give); k++ {
 		allowed := append([]scene.GiveStep(nil), give[:k]...)
-		i, found, err := findStep(k, g, memo, ao.Probes, eval)
+		i, found, err := findStep(k, g, memo, ao.Probes, ao.NotBelow, eval)
 		if err != nil {
 			return nil, err
 		}
-		x := Need{Gave: allowed, Found: found}
+		x := Need{Gave: allowed, Found: found, AtTarget: ao.NotBelow && i == 0 && found}
 		sm := memo[i]
 		x.Width, x.Height = sm.w, sm.h
 		if found {
@@ -492,8 +520,11 @@ func (g grid) width(i int) float64 {
 // draws probes evenly between the widths known to fit and not to fit
 // nearest that boundary, and a width already drawn for another step
 // counts without drawing.
-func findStep(k int, g grid, memo map[int]sample, probes int, eval func([]int) error) (int, bool, error) {
+func findStep(k int, g grid, memo map[int]sample, probes int, notBelow bool, eval func([]int) error) (int, bool, error) {
 	fits := func(i int) bool { return memo[i].fitAt <= k }
+	if notBelow && fits(0) {
+		return 0, true, nil // (AskOptions.NotBelow)
+	}
 	// lo is known not to fit (or below the grid), hi to fit; down: the
 	// target fits, and the answer is where the run of fitting widths
 	// that holds it ends below; else a boundary above the target.
@@ -597,6 +628,16 @@ func evalAll(ctx context.Context, idx []int, memo map[int]sample, workers int, d
 		memo[i] = got[j]
 	}
 	return nil
+}
+
+// capShrink is the scale ShrinkTo applies to a drawing printing ph
+// tall to bring it to the cap (its margin kept).
+func capShrink(s *scene.Scene, ph, cap float64) float64 {
+	m := 0.0
+	if !s.CanvasFixed {
+		m = s.Knob(scene.KnobMargin)
+	}
+	return float64(cap-2*m) / float64(ph-2*m)
 }
 
 // same reports whether two needs ask the same: a step that changes

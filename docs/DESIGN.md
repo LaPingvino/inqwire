@@ -1215,6 +1215,93 @@ gives a `go list` or package-manager graph.
 - inqwire-packages at 800 pt: its foot title "core (standard library only)" is ringed by edges
   the repair router took round it; no warning, but busy.
 
+## The pocket round: what InQuire 0.22 found adopting 0.7
+
+InQuire 0.22 embeds 0.7 and its pocket guide (nine maps, a 105 × 148 mm page, columns 189.64 ×
+294.48 pt) showed what the API still lacked. Judged on the whole set (maps and DOT) at 252, 300
+and 800 pt (internal/sheet), and on the guide maps in pocket-guide at 252 × 391 and 300 × 466
+(`-h`, `-fit`), against a frame fit at those boxes (what InQuire did with a map too tall for its
+column).
+
+### A width fit with a height cap
+
+A width fit drops the height; InQuire redrew a map too tall for its column as a frame, which has
+no legend band, so the legend sat on the map (legend-clear on cp, interurban, cp-porto). Now a
+width fit takes `Target.Height` as the most it may print. A map is drawn at the width; taller than
+the cap, it is drawn again narrower with its height still free (`drawMap`): a map prints as tall
+as its canvas, a fixed share of its width, plus what does not scale (band, margin), so the first
+width tried is where that line meets the cap; then the line through the narrowest too tall and the
+widest that fits; at most four more drawings, stopping within 2 pt or 1% of the cap, widths
+rounded down to 1/100 pt (deterministic). Each is fitted afresh in the class asked. On the pocket
+column cp narrows to 155.92 pt (291.94 tall), interurban to 157.57 (294.48), porto to 151.88,
+cp-porto to 175.48; all keep their band. A DOT diagram is scaled into width × cap. Kept as a
+width fit (not a new fit name): a width fit that overflows the box it was given was never what a
+host wanted, and `Target.Height` stays 0 inside, so everything keyed on a free height (the band,
+reflow's judged box, the report) works unchanged. Ask draws every width capped; the Prior must be
+drawn with the same cap (`drawnFor.cap`).
+
+A narrowed map can lose its band: cp-porto's legend (its longest entry "Braga, Guimarães, Marco de
+Canaveses, Aveiro") was wider than the narrowed canvas, so the band was refused and the legend
+covered Aveiro. A one-column legend wider than its canvas now breaks long entries at word gaps
+(`Legend.Wrapped`, drawn line under line).
+
+### Content keeps its class; no sheet; Ask that already fits
+
+- A content fit with a class is the drawing at its own size judged in the class: a map is fitted
+  to its own `[map]` size (else its canvas) with the class's type, which is exactly a frame of its
+  own size in the class (a test holds that); a DOT diagram as laid out, scale 1, with a fit report
+  in the class. InQuire's workaround (a frame with the class alone) drew a pocket map at the
+  class's 400 pt instead, which is not its own size.
+- `Options.NoStyle`: no sheet, said (`SheetNone`), where InQuire handed an empty sheet.
+- `AskOptions.NotBelow`: a step that fits at the target is the target's own drawing; with a
+  Prior that fits, no drawing at all. A mode, not the default, so needs and notes elsewhere do not
+  move. On InQuire's A4 guide with it in its flow (InQuire changes, below): `check` 13.2 s → 7.8 s
+  (median of three, 8 shared cores).
+
+### node_clipped in pocket frames
+
+The schematic snapped each station to its nearest free grid point with no bounds test; the grid is
+at least 14 pt, and the give step spacing narrows the margin to half the type, so the nearest point
+could lie half a cell off the canvas (fanzeres at x 190.15 on a 189.64 canvas), and the moves
+tested only a station's centre (faro, 1.9 pt in with a 2.9 pt radius). Now snap takes the nearest
+free point that keeps the whole marker on the canvas (within three rings; else as before), the
+moves hold the marker, hub members spread along a capsule are moved onto the canvas together, and
+a margin wider than half the canvas keeps the centre (at Ask's narrowest widths it mirrored the
+map). The set at its own size and at 800 pt is unchanged; at 252 and 300 pt only the maps that
+clipped changed.
+
+### The band covers nothing
+
+norway-rail at 252 pt: the band began at the old canvas edge, where a station brought there by the
+narrowed margin sat. It now begins clear (`legendClearance`) of the lowest (highest, above) thing
+drawn. Helsinki at 300 pt: a name with no free place was drawn under the band's legend; a band's
+legend now costs a name as the canvas edge does (`LegendOverlap` 200), a legend on the map still
+as a label. Tried first for every legend: Berlin at 300 pt then chose another auto-expand factor
+(3 → 2.2) and drew 66 crossings, not 20. Berlin's auto-expand choice is chaotic under any change
+to the solver's costs (it compares problem counts of probe drawings): with the band-only weight it
+still flips at 300 pt (crossings 20 → 66, warnings 133 → 181) and gets better at 252 (errors 33 →
+30); without it the reverse. Kept, as the rest of the set gains (totals below).
+
+### DOT sheet files without Graphviz
+
+`dot.NamedSheet` reads a DOT source's tokens (IDs, numerals, quoted strings joined by +, HTML
+strings, comments, # lines) for the root body's `style =` and `graph [style = …]`, the last one
+set, ignoring subgraphs, clusters, node and edge lists. A test compares it with Graphviz's own
+reading on every DOT fixture and twenty sources made to mislead it. `SheetFor` and Draw use it.
+
+### Not done
+
+- **Ask passes resumable from another width's state.** Ask's grid is anchored at each target's
+  width (index 0), so two targets share no widths and no samples. To resume, the grid would be one
+  absolute ladder (widths 1.02^k pt, the target's width added as its own point so a Draw at the
+  target still agrees with the need), `Needs` would carry the samples it drew (width → fits after
+  k steps, printed size, type), and `AskOptions` would take them back, valid only for the same
+  source, options and cap (the drawKey without the target). About a day; it changes every map's
+  needs slightly (the grid moves).
+- Berlin's auto-expand choice (above).
+- The cap search is at most five drawings of a map; Ask under a cap may draw each width that
+  often (InQuire's pocket guide: `check` 20.6 s → see the handover numbers).
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted

@@ -308,6 +308,10 @@ type Legend struct {
 	Box         geom.Rect
 	Columns     int
 	ColumnWidth float64
+	// Wrapped are the entries' texts broken over lines, by entry, when
+	// a legend in one column would be wider than its canvas (a long
+	// entry on a narrow map); nil: each on one line. Set with Box.
+	Wrapped [][]string
 	// Style paints the legend box: Fill its background, Stroke its
 	// frame, FontColor its text (zero: white, grey, black). Paint.
 	Style Style
