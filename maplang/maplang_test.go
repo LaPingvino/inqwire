@@ -2,6 +2,7 @@ package maplang_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"reflect"
 	"strings"
@@ -203,5 +204,28 @@ func TestDocsExample(t *testing.T) {
 	}
 	if !implicit {
 		t.Error("Halfway, named only in a line, should be reported")
+	}
+}
+
+// A map that does not read says where: the line and column of TOML that
+// does not parse, and of the key the reader rejects.
+func TestReadErrorPlaces(t *testing.T) {
+	for _, c := range []struct {
+		src       string
+		line, col int
+		where     string
+	}{
+		{"[map]\nwidth = 300\n[station.a\nat = [0, 0]\n", 3, 11, ""},
+		{"[map]\nwidth = 300\n\n[station.a]\nat = [0, 0]\nnonsense = 1\n", 6, 1, "station.a.nonsense"},
+	} {
+		_, err := maplang.Read([]byte(c.src))
+		var e *maplang.Error
+		if !errors.As(err, &e) {
+			t.Errorf("%q: not a maplang.Error: %v", c.src, err)
+			continue
+		}
+		if e.Line != c.line || e.Col != c.col || e.Where != c.where {
+			t.Errorf("%q: %+v", c.src, e)
+		}
 	}
 }

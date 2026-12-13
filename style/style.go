@@ -34,6 +34,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/LaPingvino/inqwire/internal/tomlpos"
 	"github.com/LaPingvino/inqwire/scene"
 )
 
@@ -145,58 +146,118 @@ func FSLookup(fsys fs.FS) Lookup {
 var ErrUnknown = errors.New("unknown style sheet")
 
 // Resolve finds a sheet by name: a shipped sheet's name, or through
-// lookup a file (a name ending in .toml).
+// lookup a file (a name ending in .toml, a path as the lookup knows
+// it, from the top of the host's files).
+//
+// A sheet file's extends names a file relative to the sheet's own
+// folder: "styles/guide.toml" extending "house.toml" is
+// "styles/house.toml". When the lookup has no such file, the name is
+// tried from the top as well ("house.toml"), as sheets were found
+// before; a name starting with "/" is from the top only.
 func Resolve(name string, lookup Lookup) (*Sheet, error) {
-	return resolve(name, lookup, nil)
+	return resolve(name, "", lookup, nil)
 }
 
-func resolve(name string, lookup Lookup, seen []string) (*Sheet, error) {
-	for _, s := range seen {
-		if s == name {
-			return nil, fmt.Errorf("style %q: extends itself (%s)", name, strings.Join(append(seen, name), " → "))
-		}
-	}
-	var src []byte
+// resolve finds the sheet name, extended from a sheet in folder dir
+// ("" the top); seen are the files of the chain so far, by path.
+func resolve(name, dir string, lookup Lookup, seen []string) (*Sheet, error) {
 	if b, ok := Source(name); ok && !strings.HasSuffix(name, ".toml") {
-		src = b
-	} else if lookup != nil && strings.HasSuffix(name, ".toml") {
-		b, err := lookup(name)
-		if err != nil {
-			return nil, fmt.Errorf("style %q: %w", name, err)
+		if err := cycle(name, seen); err != nil {
+			return nil, err
 		}
-		src = b
-	} else {
+		return parse(b, name, lookup, append(seen, name))
+	}
+	if lookup == nil || !strings.HasSuffix(name, ".toml") {
 		return nil, fmt.Errorf("%w %q (shipped: %s; a sheet file is a name ending in .toml, found by the host)", ErrUnknown, name, strings.Join(Names(), ", "))
 	}
-	return parse(src, name, lookup, append(seen, name))
+	var tries []string
+	if top, ok := strings.CutPrefix(name, "/"); ok {
+		tries = []string{path.Clean(top)}
+	} else {
+		tries = []string{path.Clean(path.Join(dir, name))}
+		if root := path.Clean(name); root != tries[0] {
+			tries = append(tries, root)
+		}
+	}
+	var first error
+	for _, p := range tries {
+		b, err := lookup(p)
+		if err != nil {
+			if first == nil {
+				first = fmt.Errorf("style %q: %w", p, err)
+			}
+			continue
+		}
+		if err := cycle(p, seen); err != nil {
+			return nil, err
+		}
+		return parse(b, p, lookup, append(seen, p))
+	}
+	return nil, first
+}
+
+// cycle is the error for a chain that comes back to name.
+func cycle(name string, seen []string) error {
+	for _, s := range seen {
+		if s == name {
+			return fmt.Errorf("style %q: extends itself (%s)", name, strings.Join(append(seen, name), " → "))
+		}
+	}
+	return nil
 }
 
 // Parse reads a sheet; its extends are resolved by Resolve (shipped
-// names, or files through lookup).
+// names, or files through lookup, from the top of the host's files).
 func Parse(src []byte, lookup Lookup) (*Sheet, error) {
 	return parse(src, "", lookup, nil)
 }
 
-// Error is a sheet error with its place ("rule.station.colour").
+// ParseFile reads a sheet that is the file name (a path as lookup
+// knows it): its extends are relative to its folder, as for Resolve.
+func ParseFile(src []byte, name string, lookup Lookup) (*Sheet, error) {
+	name = path.Clean(name)
+	return parse(src, name, lookup, []string{name})
+}
+
+// Error is a sheet that does not read, with its place: the key
+// ("rule.station.colour"; "" for TOML that does not parse) and the line
+// and column it is written at (0 when not known).
 type Error struct {
 	Sheet, Where, Msg string
+	Line, Col         int
 }
 
 func (e *Error) Error() string {
+	var b strings.Builder
+	b.WriteString("style")
 	if e.Sheet != "" {
-		return fmt.Sprintf("style %s: %s: %s", e.Sheet, e.Where, e.Msg)
+		b.WriteString(" " + e.Sheet)
 	}
-	return fmt.Sprintf("style: %s: %s", e.Where, e.Msg)
+	if e.Line > 0 {
+		fmt.Fprintf(&b, ": line %d, column %d", e.Line, e.Col)
+	}
+	if e.Where != "" {
+		b.WriteString(": " + e.Where)
+	}
+	return b.String() + ": " + e.Msg
 }
 
 func parse(src []byte, file string, lookup Lookup, seen []string) (*Sheet, error) {
 	var raw map[string]any
 	md, err := toml.NewDecoder(bytes.NewReader(src)).Decode(&raw)
 	if err != nil {
-		return nil, fmt.Errorf("style %s: %w", file, err)
+		var pe toml.ParseError
+		if errors.As(err, &pe) {
+			e := &Error{Sheet: file, Msg: pe.Message}
+			e.Line, e.Col = tomlpos.Of(src, pe.Position.Start, pe.Position.Line, pe.Position.Col)
+			return nil, e
+		}
+		return nil, &Error{Sheet: file, Msg: err.Error()}
 	}
 	bad := func(where, format string, a ...any) error {
-		return &Error{file, where, fmt.Sprintf(format, a...)}
+		e := &Error{Sheet: file, Where: where, Msg: fmt.Sprintf(format, a...)}
+		e.Line, e.Col = tomlpos.Find(src, where)
+		return e
 	}
 	sh := &Sheet{}
 	head, _ := raw["style"].(map[string]any)
@@ -217,11 +278,15 @@ func parse(src []byte, file string, lookup Lookup, seen []string) (*Sheet, error
 		}
 		_ = v
 	}
+	dir := ""
+	if strings.HasSuffix(file, ".toml") {
+		dir = path.Dir(file)
+	}
 	if file == "" {
 		file = sh.Name
 	}
 	if sh.Extends != "" {
-		base, err := resolve(sh.Extends, lookup, seen)
+		base, err := resolve(sh.Extends, dir, lookup, seen)
 		if err != nil {
 			return nil, err
 		}
@@ -234,7 +299,7 @@ func parse(src []byte, file string, lookup Lookup, seen []string) (*Sheet, error
 		if !ok {
 			return nil, bad("style.fit", "wants a table")
 		}
-		if err := parseFit(&sh.Fit, ft, file); err != nil {
+		if err := parseFit(&sh.Fit, ft, file, src); err != nil {
 			return nil, err
 		}
 	}
@@ -310,9 +375,11 @@ func parse(src []byte, file string, lookup Lookup, seen []string) (*Sheet, error
 	return sh, nil
 }
 
-func parseFit(f *Fit, t map[string]any, file string) error {
+func parseFit(f *Fit, t map[string]any, file string, src []byte) error {
 	bad := func(k, format string, a ...any) error {
-		return &Error{file, "style.fit." + k, fmt.Sprintf(format, a...)}
+		e := &Error{Sheet: file, Where: "style.fit." + k, Msg: fmt.Sprintf(format, a...)}
+		e.Line, e.Col = tomlpos.Find(src, e.Where)
+		return e
 	}
 	for k, v := range t {
 		switch k {

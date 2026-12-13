@@ -9,6 +9,7 @@
 package maplang
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/LaPingvino/inqwire/geom"
+	"github.com/LaPingvino/inqwire/internal/tomlpos"
 	"github.com/LaPingvino/inqwire/metro"
 	"github.com/LaPingvino/inqwire/scene"
 )
@@ -82,15 +84,22 @@ const (
 
 // Error is a mistake in a map file, with where it is.
 type Error struct {
-	Where string // "station.cacilhas.at"
+	Where string // "station.cacilhas.at"; "" for TOML that does not parse
 	Msg   string
+	// Line and Col are where in the source, from 1: of the key, or of
+	// the TOML that does not parse; 0 when not known (Read sets them).
+	Line, Col int
 }
 
 func (e *Error) Error() string {
-	if e.Where == "" {
-		return e.Msg
+	var parts []string
+	if e.Line > 0 {
+		parts = append(parts, fmt.Sprintf("line %d, column %d", e.Line, e.Col))
 	}
-	return e.Where + ": " + e.Msg
+	if e.Where != "" {
+		parts = append(parts, e.Where)
+	}
+	return strings.Join(append(parts, e.Msg), ": ")
 }
 
 // Read parses a map file.
@@ -98,10 +107,20 @@ func Read(src []byte) (*Map, error) {
 	var raw map[string]any
 	md, err := toml.Decode(string(src), &raw)
 	if err != nil {
-		return nil, err
+		var pe toml.ParseError
+		if errors.As(err, &pe) {
+			e := &Error{Msg: pe.Message}
+			e.Line, e.Col = tomlpos.Of(src, pe.Position.Start, pe.Position.Line, pe.Position.Col)
+			return nil, e
+		}
+		return nil, &Error{Msg: err.Error()}
 	}
 	r := &reader{md: md, m: &Map{Scene: scene.New("")}}
 	if err := r.read(raw); err != nil {
+		var e *Error
+		if errors.As(err, &e) && e.Line == 0 && e.Where != "" {
+			e.Line, e.Col = tomlpos.Find(src, e.Where)
+		}
 		return nil, err
 	}
 	return r.m, nil
@@ -125,7 +144,7 @@ type table struct {
 func newTable(path string, v any) (*table, error) {
 	m, ok := v.(map[string]any)
 	if !ok {
-		return nil, &Error{path, "wants a table"}
+		return nil, &Error{Where: path, Msg: "wants a table"}
 	}
 	return &table{path: path, v: m, used: map[string]bool{}}, nil
 }
@@ -154,7 +173,7 @@ func (t *table) str(keys ...string) (string, error) {
 	}
 	s, ok := v.(string)
 	if !ok {
-		return "", &Error{t.at(k), "wants a string"}
+		return "", &Error{Where: t.at(k), Msg: "wants a string"}
 	}
 	return s, nil
 }
@@ -166,7 +185,7 @@ func (t *table) num(keys ...string) (float64, bool, error) {
 	}
 	f, ok := toFloat(v)
 	if !ok {
-		return 0, false, &Error{t.at(k), "wants a number"}
+		return 0, false, &Error{Where: t.at(k), Msg: "wants a number"}
 	}
 	return f, true, nil
 }
@@ -178,7 +197,7 @@ func (t *table) boolean(key string) (bool, bool, error) {
 	}
 	b, ok := v.(bool)
 	if !ok {
-		return false, false, &Error{t.at(key), "wants true or false"}
+		return false, false, &Error{Where: t.at(key), Msg: "wants true or false"}
 	}
 	return b, true, nil
 }
@@ -193,13 +212,13 @@ func (t *table) strs(keys ...string) ([]string, error) {
 	}
 	arr, ok := v.([]any)
 	if !ok {
-		return nil, &Error{t.at(k), "wants a list of strings"}
+		return nil, &Error{Where: t.at(k), Msg: "wants a list of strings"}
 	}
 	out := make([]string, len(arr))
 	for i, x := range arr {
 		s, ok := x.(string)
 		if !ok {
-			return nil, &Error{fmt.Sprintf("%s[%d]", t.at(k), i), "wants a string"}
+			return nil, &Error{Where: fmt.Sprintf("%s[%d]", t.at(k), i), Msg: "wants a string"}
 		}
 		out[i] = s
 	}
@@ -218,7 +237,7 @@ func (t *table) done() error {
 		return nil
 	}
 	sort.Strings(unknown)
-	return &Error{t.at(unknown[0]), "unknown key"}
+	return &Error{Where: t.at(unknown[0]), Msg: "unknown key"}
 }
 
 func toFloat(v any) (float64, bool) {
@@ -235,13 +254,13 @@ func toFloat(v any) (float64, bool) {
 func pair(where string, v any) ([2]float64, error) {
 	arr, ok := v.([]any)
 	if !ok || len(arr) != 2 {
-		return [2]float64{}, &Error{where, "wants [x, y] (for a position: [longitude, latitude])"}
+		return [2]float64{}, &Error{Where: where, Msg: "wants [x, y] (for a position: [longitude, latitude])"}
 	}
 	var out [2]float64
 	for i, x := range arr {
 		f, ok := toFloat(x)
 		if !ok {
-			return out, &Error{where, "wants two numbers"}
+			return out, &Error{Where: where, Msg: "wants two numbers"}
 		}
 		out[i] = f
 	}
@@ -255,10 +274,10 @@ func geoOf(where string, v any) (*scene.GeoPos, error) {
 	}
 	if p[0] < -180 || p[0] > 180 || p[1] < -90 || p[1] > 90 {
 		if p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180 {
-			return nil, &Error{where, fmt.Sprintf("[%s, %s] is not on the globe, but [%s, %s] is: positions are [longitude, latitude], latitude second",
+			return nil, &Error{Where: where, Msg: fmt.Sprintf("[%s, %s] is not on the globe, but [%s, %s] is: positions are [longitude, latitude], latitude second",
 				num(p[0]), num(p[1]), num(p[1]), num(p[0]))}
 		}
-		return nil, &Error{where, "wants [longitude, latitude] in degrees (longitude −180…180, latitude −90…90)"}
+		return nil, &Error{Where: where, Msg: "wants [longitude, latitude] in degrees (longitude −180…180, latitude −90…90)"}
 	}
 	return &scene.GeoPos{Lon: p[0], Lat: p[1]}, nil
 }
@@ -266,10 +285,10 @@ func geoOf(where string, v any) (*scene.GeoPos, error) {
 func ringOf(where string, v any) ([]scene.GeoPos, error) {
 	arr, ok := v.([]any)
 	if !ok {
-		return nil, &Error{where, "wants a list of [longitude, latitude]"}
+		return nil, &Error{Where: where, Msg: "wants a list of [longitude, latitude]"}
 	}
 	if len(arr) < 3 {
-		return nil, &Error{where, "a ring needs at least 3 points"}
+		return nil, &Error{Where: where, Msg: "a ring needs at least 3 points"}
 	}
 	out := make([]scene.GeoPos, len(arr))
 	for i, x := range arr {
@@ -293,7 +312,7 @@ func dashOf(where string, v any) ([]float64, error) {
 	case []any:
 		parts = x
 	default:
-		return nil, &Error{where, `wants a dash pattern: "12 8" or [12, 8]`}
+		return nil, &Error{Where: where, Msg: `wants a dash pattern: "12 8" or [12, 8]`}
 	}
 	var out []float64
 	for _, p := range parts {
@@ -307,7 +326,7 @@ func dashOf(where string, v any) ([]float64, error) {
 			f, ok = toFloat(p)
 		}
 		if !ok || f < 0 {
-			return nil, &Error{where, `wants a dash pattern: "12 8" or [12, 8]`}
+			return nil, &Error{Where: where, Msg: `wants a dash pattern: "12 8" or [12, 8]`}
 		}
 		out = append(out, f)
 	}
@@ -319,7 +338,7 @@ func dashOf(where string, v any) ([]float64, error) {
 func (r *reader) order(section string, v any) ([]string, error) {
 	m, ok := v.(map[string]any)
 	if !ok {
-		return nil, &Error{section, "wants tables: [" + section + ".ID]"}
+		return nil, &Error{Where: section, Msg: "wants tables: [" + section + ".ID]"}
 	}
 	seen := map[string]bool{}
 	var out []string
@@ -383,7 +402,7 @@ func (r *reader) read(raw map[string]any) error {
 			known = known || k == s
 		}
 		if !known {
-			return &Error{k, "unknown section (known: " + strings.Join(sections, ", ") + ")"}
+			return &Error{Where: k, Msg: "unknown section (known: " + strings.Join(sections, ", ") + ")"}
 		}
 	}
 	s := r.m.Scene
@@ -588,7 +607,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	} else if ok {
 		if c < 1 || c != float64(int(c)) {
-			return nil, &Error{"map.columns", "wants a whole number, 1 or more"}
+			return nil, &Error{Where: "map.columns", Msg: "wants a whole number, 1 or more"}
 		}
 		r.m.Columns = int(c)
 	}
@@ -618,7 +637,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 			h = DefaultHeight
 		}
 		if w <= 0 || h <= 0 {
-			return nil, &Error{"map", "width and height must be positive"}
+			return nil, &Error{Where: "map", Msg: "width and height must be positive"}
 		}
 		s.Canvas = geom.R(0, 0, w, h)
 	}
@@ -632,7 +651,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 	} else if gs != nil {
 		order, err := scene.ParseGive(strings.Join(gs, ","))
 		if err != nil {
-			return nil, &Error{"map.give", err.Error()}
+			return nil, &Error{Where: "map.give", Msg: err.Error()}
 		}
 		if order == nil {
 			order = []scene.GiveStep{} // give = []: nothing gives
@@ -643,7 +662,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	} else if ok {
 		if v <= 0 {
-			return nil, &Error{"map.min-type", "must be a positive type size in points"}
+			return nil, &Error{Where: "map.min-type", Msg: "must be a positive type size in points"}
 		}
 		setKnobs(s, map[string]float64{scene.KnobMinType: v})
 	}
@@ -679,7 +698,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	}
 	if proj != "" && proj != "equirect" {
-		return nil, &Error{"map.projection", `only "equirect" is known`}
+		return nil, &Error{Where: "map.projection", Msg: `only "equirect" is known`}
 	}
 	layout, err := t.str("layout", "rules")
 	if err != nil {
@@ -697,7 +716,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 	case "geographic":
 		r.m.Layout.Schematic = false
 	default:
-		return nil, &Error{"map.layout", `wants "schematic" (or "octilinear"), "orthogonal", "hexalinear" or "geographic"`}
+		return nil, &Error{Where: "map.layout", Msg: `wants "schematic" (or "octilinear"), "orthogonal", "hexalinear" or "geographic"`}
 	}
 	if v, _, ok := t.get("expand"); ok && v == false {
 		r.m.NoExpand = true
@@ -729,7 +748,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 			return nil, err
 		} else if ok {
 			if f <= 0 || f > 1 {
-				return nil, &Error{"map.expand.outer", "wants a number above 0, at most 1"}
+				return nil, &Error{Where: "map.expand.outer", Msg: "wants a number above 0, at most 1"}
 			}
 			e.Outer = f
 		}
@@ -742,10 +761,10 @@ func (r *reader) readMap(v any) ([]string, error) {
 			return nil, err
 		}
 		if e.Centre == "" && e.At == nil {
-			return nil, &Error{"map.expand", "wants centre (a station) or at ([longitude, latitude])"}
+			return nil, &Error{Where: "map.expand", Msg: "wants centre (a station) or at ([longitude, latitude])"}
 		}
 		if e.Factor <= 0 || e.Radius <= 0 {
-			return nil, &Error{"map.expand", "factor and radius must be positive"}
+			return nil, &Error{Where: "map.expand", Msg: "factor and radius must be positive"}
 		}
 		r.m.Layout.Expand = e
 	}
@@ -794,7 +813,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 			if c != "" {
 				cc, ok := scene.ParseCompass(c)
 				if !ok || cc == scene.C || cc == scene.N || cc == scene.E || cc == scene.S || cc == scene.W {
-					return nil, &Error{"map.legend.corner", "wants ne, nw, se or sw"}
+					return nil, &Error{Where: "map.legend.corner", Msg: "wants ne, nw, se or sw"}
 				}
 				s.Legend.Corner = cc
 			}
@@ -818,7 +837,7 @@ func targetOf(where string, v any) (scene.Target, error) {
 	case string:
 		c, err := scene.ParseSizeClass(x)
 		if err != nil {
-			return t, &Error{where, err.Error()}
+			return t, &Error{Where: where, Msg: err.Error()}
 		}
 		t.Class = c
 	case []any:
@@ -838,7 +857,7 @@ func targetOf(where string, v any) (scene.Target, error) {
 		}
 		if c != "" {
 			if t.Class, err = scene.ParseSizeClass(c); err != nil {
-				return t, &Error{where + ".class", err.Error()}
+				return t, &Error{Where: where + ".class", Msg: err.Error()}
 			}
 		}
 		if f, ok, err := tt.num("width"); err != nil {
@@ -856,7 +875,7 @@ func targetOf(where string, v any) (scene.Target, error) {
 		}
 	}
 	if t.Width < 0 || t.Height < 0 || (t.Height > 0 && t.Width == 0) {
-		return t, &Error{where, "width and height must be positive (height 0 or left out keeps the map's proportions)"}
+		return t, &Error{Where: where, Msg: "width and height must be positive (height 0 or left out keeps the map's proportions)"}
 	}
 	return t, nil
 }
@@ -947,20 +966,20 @@ func labelOfText(where, name string, v any, has, allowText bool) (*scene.Label, 
 			}
 		case string:
 			if !allowText {
-				return nil, &Error{where, "the text shown is the name; give name, or label = { prefer, sublabel, offset }"}
+				return nil, &Error{Where: where, Msg: "the text shown is the name; give name, or label = { prefer, sublabel, offset }"}
 			}
 			l.Text = x
 		default:
 			t, err := newTable(where, v)
 			if err != nil {
-				return nil, &Error{where, `wants a string, false, or { text, prefer, sublabel, offset }`}
+				return nil, &Error{Where: where, Msg: `wants a string, false, or { text, prefer, sublabel, offset }`}
 			}
 			text, err := t.str("text")
 			if err != nil {
 				return nil, err
 			}
 			if text != "" && !allowText {
-				return nil, &Error{where + ".text", "the text shown is the name; set name instead"}
+				return nil, &Error{Where: where + ".text", Msg: "the text shown is the name; set name instead"}
 			}
 			if text != "" {
 				l.Text = text
@@ -972,7 +991,7 @@ func labelOfText(where, name string, v any, has, allowText bool) (*scene.Label, 
 			for _, p := range prefer {
 				c, ok := scene.ParseCompass(p)
 				if !ok || c == scene.C {
-					return nil, &Error{where + ".prefer", fmt.Sprintf("%q is not a compass side", p)}
+					return nil, &Error{Where: where + ".prefer", Msg: fmt.Sprintf("%q is not a compass side", p)}
 				}
 				l.Hint.Prefer = append(l.Hint.Prefer, c)
 			}
@@ -992,7 +1011,7 @@ func labelOfText(where, name string, v any, has, allowText bool) (*scene.Label, 
 		}
 	}
 	if strings.Contains(l.Text, "\n") {
-		return nil, &Error{where, "a name is one line; put a second line in sublabel"}
+		return nil, &Error{Where: where, Msg: "a name is one line; put a second line in sublabel"}
 	}
 	l.Sub = sub
 	if l.Text == "" {
@@ -1009,7 +1028,7 @@ func (r *reader) readStation(id string, v any) error {
 	}
 	s := r.m.Scene
 	if s.Node(id) != nil {
-		return &Error{where, "defined twice"}
+		return &Error{Where: where, Msg: "defined twice"}
 	}
 	n := &scene.Node{ID: id, Shape: scene.Circle, Class: "station", Size: geom.Pt(StationSize, StationSize), Extra: scene.Props{}}
 	name, err := t.str("name")
@@ -1039,7 +1058,7 @@ func (r *reader) readStation(id string, v any) error {
 		return err
 	} else if ok && b {
 		if n.Geo == nil && !n.Pinned {
-			return &Error{where + ".pin", "a pinned station needs at or pos"}
+			return &Error{Where: where + ".pin", Msg: "a pinned station needs at or pos"}
 		}
 		n.Pinned = true
 	}
@@ -1051,7 +1070,7 @@ func (r *reader) readStation(id string, v any) error {
 	} else if imp != "" {
 		i, err := scene.ParseImportance(imp)
 		if err != nil {
-			return &Error{where + ".importance", err.Error()}
+			return &Error{Where: where + ".importance", Msg: err.Error()}
 		}
 		n.Extra["map:importance"] = imp
 		if n.XLabel != nil {
@@ -1160,7 +1179,7 @@ func (r *reader) readLine(section, id string, v any) error {
 	}
 	s := r.m.Scene
 	if s.Line(id) != nil {
-		return &Error{where, "a line or ferry with this ID exists already"}
+		return &Error{Where: where, Msg: "a line or ferry with this ID exists already"}
 	}
 	l := &scene.Line{ID: id, Extra: scene.Props{}}
 	if l.Label, err = t.str("name", "label"); err != nil {
@@ -1181,16 +1200,16 @@ func (r *reader) readLine(section, id string, v any) error {
 		switch x := v.(type) {
 		case bool:
 			if x {
-				return &Error{where + ".context", `wants "corridor", "badge" or false`}
+				return &Error{Where: where + ".context", Msg: `wants "corridor", "badge" or false`}
 			}
 			l.Context = "none"
 		case string:
 			if x != "corridor" && x != "badge" {
-				return &Error{where + ".context", fmt.Sprintf(`%q: wants "corridor", "badge" or false`, x)}
+				return &Error{Where: where + ".context", Msg: fmt.Sprintf(`%q: wants "corridor", "badge" or false`, x)}
 			}
 			l.Context = x
 		default:
-			return &Error{where + ".context", `wants "corridor", "badge" or false`}
+			return &Error{Where: where + ".context", Msg: `wants "corridor", "badge" or false`}
 		}
 	}
 	if l.Mode, err = t.str("mode"); err != nil {
@@ -1198,7 +1217,7 @@ func (r *reader) readLine(section, id string, v any) error {
 	}
 	if section == "ferry" {
 		if l.Mode != "" && l.Mode != "ferry" {
-			return &Error{where + ".mode", "a ferry's mode is ferry"}
+			return &Error{Where: where + ".mode", Msg: "a ferry's mode is ferry"}
 		}
 		l.Mode = "ferry"
 	} else if l.Mode == "" {
@@ -1215,7 +1234,7 @@ func (r *reader) readLine(section, id string, v any) error {
 		return err
 	}
 	if len(stops) < 2 {
-		return &Error{where, "a line needs at least two stations"}
+		return &Error{Where: where, Msg: "a line needs at least two stations"}
 	}
 	for i, ref := range stops {
 		known := len(s.Nodes)
@@ -1226,7 +1245,7 @@ func (r *reader) readLine(section, id string, v any) error {
 		l.Stops = append(l.Stops, n.ID)
 		if i > 0 {
 			if n.ID == l.Stops[i-1] {
-				return &Error{where, fmt.Sprintf("%s follows itself", ref)}
+				return &Error{Where: where, Msg: fmt.Sprintf("%s follows itself", ref)}
 			}
 			if l.Context != "badge" { // a badge line is not drawn
 				s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
@@ -1275,7 +1294,7 @@ func (r *reader) readHub(id string, v any) error {
 	} else if imp != "" {
 		i, err := scene.ParseImportance(imp)
 		if err != nil {
-			return &Error{where + ".importance", err.Error()}
+			return &Error{Where: where + ".importance", Msg: err.Error()}
 		}
 		g.Extra["map:importance"] = imp
 		if g.Label != nil {
@@ -1293,19 +1312,19 @@ func (r *reader) readHub(id string, v any) error {
 	case "auto":
 		g.Orient = ""
 	default:
-		return &Error{where + ".capsule", `wants "horizontal", "vertical" or "auto"`}
+		return &Error{Where: where + ".capsule", Msg: `wants "horizontal", "vertical" or "auto"`}
 	}
 	members, err := t.strs("stations", "nodes")
 	if err != nil {
 		return err
 	}
 	if len(members) < 2 {
-		return &Error{where, "a hub joins at least two stations"}
+		return &Error{Where: where, Msg: "a hub joins at least two stations"}
 	}
 	for _, m := range members {
 		n := s.Node(m)
 		if n == nil {
-			return &Error{where + ".stations", fmt.Sprintf("no station %q (hubs name stations by ID)", m)}
+			return &Error{Where: where + ".stations", Msg: fmt.Sprintf("no station %q (hubs name stations by ID)", m)}
 		}
 		g.Members = append(g.Members, n.ID)
 	}
@@ -1347,7 +1366,7 @@ func (r *reader) readArea(section, id string, v any) error {
 	if v, _, ok := t.get("feature"); ok {
 		fm, ok := v.(map[string]any)
 		if !ok {
-			return &Error{where + ".feature", "wants tables: [" + where + ".feature.ID]"}
+			return &Error{Where: where + ".feature", Msg: "wants tables: [" + where + ".feature.ID]"}
 		}
 		for _, fid := range r.subOrder([]string{section, id, "feature"}, fm) {
 			fw := where + ".feature." + fid
@@ -1367,7 +1386,7 @@ func (r *reader) readArea(section, id string, v any) error {
 			}
 			f.Part = id
 			if f.GeoAnchor == nil && len(f.GeoRings) == 0 {
-				return &Error{fw, "a feature needs at ([longitude, latitude]) or a ring"}
+				return &Error{Where: fw, Msg: "a feature needs at ([longitude, latitude]) or a ring"}
 			}
 			if err := ft.done(); err != nil {
 				return err
@@ -1379,7 +1398,7 @@ func (r *reader) readArea(section, id string, v any) error {
 		return err
 	}
 	if len(a.GeoRings) == 0 && a.GeoAnchor == nil {
-		return &Error{where, "an area needs a ring, rings or at"}
+		return &Error{Where: where, Msg: "an area needs a ring, rings or at"}
 	}
 	r.m.Scene.Areas = append(r.m.Scene.Areas, a)
 	r.m.Scene.Areas = append(r.m.Scene.Areas, features...)
@@ -1390,7 +1409,7 @@ func (r *reader) readArea(section, id string, v any) error {
 func (r *reader) areaBody(where, id, kind string, t *table) (*scene.Area, error) {
 	s := r.m.Scene
 	if s.Area(id) != nil && s.Area(id).ID == id {
-		return nil, &Error{where, "an area with this ID exists already"}
+		return nil, &Error{Where: where, Msg: "an area with this ID exists already"}
 	}
 	a := &scene.Area{ID: id, Kind: kind, Extra: scene.Props{}}
 	if kind == "area" {
@@ -1421,7 +1440,7 @@ func (r *reader) areaBody(where, id, kind string, t *table) (*scene.Area, error)
 	if v, _, ok := t.get("rings"); ok {
 		arr, ok := v.([]any)
 		if !ok {
-			return nil, &Error{where + ".rings", "wants a list of rings"}
+			return nil, &Error{Where: where + ".rings", Msg: "wants a list of rings"}
 		}
 		for i, x := range arr {
 			ring, err := ringOf(fmt.Sprintf("%s.rings[%d]", where, i), x)
@@ -1559,7 +1578,7 @@ func (r *reader) resolveExpand() error {
 			return nil
 		}
 	}
-	return &Error{"map.expand.centre", fmt.Sprintf("no station %q", e.Centre)}
+	return &Error{Where: "map.expand.centre", Msg: fmt.Sprintf("no station %q", e.Centre)}
 }
 
 // Builtin are the styles every map starts with; a [style.NAME] table
@@ -1591,7 +1610,7 @@ func (r *reader) readNote(id string, v any) error {
 		return err
 	}
 	if r.m.Scene.Area(id) != nil {
-		return &Error{where, "an area or note with this ID exists already"}
+		return &Error{Where: where, Msg: "an area or note with this ID exists already"}
 	}
 	a := &scene.Area{ID: id, Kind: "note", Extra: scene.Props{}}
 	text, err := t.str("text")
@@ -1599,13 +1618,13 @@ func (r *reader) readNote(id string, v any) error {
 		return err
 	}
 	if text == "" {
-		return &Error{where + ".text", "a note needs text"}
+		return &Error{Where: where + ".text", Msg: "a note needs text"}
 	}
 	a.Label = &scene.Label{Text: text}
 	if lv, k, ok := t.get("label"); ok {
 		lt, ok := lv.(map[string]any)
 		if !ok {
-			return &Error{t.at(k), "wants { prefer = [...] }"}
+			return &Error{Where: t.at(k), Msg: "wants { prefer = [...] }"}
 		}
 		l, err := labelOfText(where+".label", text, lt, true, false)
 		if err != nil {
@@ -1630,7 +1649,7 @@ func (r *reader) readNote(id string, v any) error {
 		a.Extra["map:pos"] = "true"
 	}
 	if a.GeoAnchor == nil && a.Anchor == nil {
-		return &Error{where, "a note needs at ([longitude, latitude]) or pos ([x, y])"}
+		return &Error{Where: where, Msg: "a note needs at ([longitude, latitude]) or pos ([x, y])"}
 	}
 	if a.Class, err = t.str("class"); err != nil {
 		return err
@@ -1657,7 +1676,7 @@ func (r *reader) readBox(id string, v any) error {
 	}
 	s := r.m.Scene
 	if s.Group(id) != nil {
-		return &Error{where, "a hub or box with this ID exists already"}
+		return &Error{Where: where, Msg: "a hub or box with this ID exists already"}
 	}
 	g := &scene.Group{ID: id, Kind: "box", Class: "box", Extra: scene.Props{}}
 	title, err := t.str("title", "name")
@@ -1696,7 +1715,7 @@ func (r *reader) readBox(id string, v any) error {
 			return err
 		}
 		if p[0] <= 0 || p[1] <= 0 {
-			return &Error{where + ".size", "wants a positive width and height"}
+			return &Error{Where: where + ".size", Msg: "wants a positive width and height"}
 		}
 		b.Size = geom.Pt(p[0], p[1])
 	}
@@ -1704,7 +1723,7 @@ func (r *reader) readBox(id string, v any) error {
 		return err
 	} else if ok {
 		if row < 1 || row != float64(int(row)) {
-			return &Error{where + ".row", "wants a whole number, 1 or more"}
+			return &Error{Where: where + ".row", Msg: "wants a whole number, 1 or more"}
 		}
 		b.Row = int(row)
 	}

@@ -303,3 +303,67 @@ func TestRoutingProps(t *testing.T) {
 		}
 	}
 }
+
+// A sheet file's extends is found in its own folder first, then from
+// the top (as before), and "/name" from the top only; a cycle is told
+// by the files' paths.
+func TestExtendsRelative(t *testing.T) {
+	fsys := fstest.MapFS{
+		"styles/guide.toml": {Data: []byte("[style]\nname = \"guide\"\nextends = \"house.toml\"\n")},
+		"styles/house.toml": {Data: []byte("[style]\nname = \"house\"\nextends = \"schematic\"\n[rule.line]\nline-width = 3\n")},
+		"house.toml":        {Data: []byte("[style]\nname = \"top house\"\n")},
+		"styles/old.toml":   {Data: []byte("[style]\nextends = \"common.toml\"\n")},
+		"common.toml":       {Data: []byte("[style]\nname = \"common\"\n[rule.line]\nline-width = 2\n")},
+		"styles/top.toml":   {Data: []byte("[style]\nextends = \"/house.toml\"\n")},
+		"a/loop.toml":       {Data: []byte("[style]\nextends = \"../b/loop.toml\"\n")},
+		"b/loop.toml":       {Data: []byte("[style]\nextends = \"../a/loop.toml\"\n")},
+	}
+	lookup := FSLookup(fsys)
+	sh, err := Resolve("styles/guide.toml", lookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schematic, _ := Resolve("schematic", nil)
+	if len(sh.Rules) != len(schematic.Rules)+1 {
+		t.Errorf("styles/guide.toml did not extend styles/house.toml: %d rules", len(sh.Rules))
+	}
+	if sh, err := Resolve("styles/old.toml", lookup); err != nil || len(sh.Rules) != 1 {
+		t.Errorf("fallback to the top: %v, %+v", err, sh)
+	}
+	if sh, err := Resolve("styles/top.toml", lookup); err != nil || len(sh.Rules) != 0 {
+		t.Errorf("/house.toml: %v, %+v", err, sh)
+	}
+	if sh, err := ParseFile(fsys["styles/guide.toml"].Data, "styles/guide.toml", lookup); err != nil || len(sh.Rules) != len(schematic.Rules)+1 {
+		t.Errorf("ParseFile: %v", err)
+	}
+	if _, err := Resolve("a/loop.toml", lookup); err == nil || !strings.Contains(err.Error(), "extends itself (a/loop.toml → b/loop.toml → a/loop.toml)") {
+		t.Errorf("loop: %v", err)
+	}
+	if _, err := Resolve("styles/none.toml", lookup); err == nil {
+		t.Error("a missing file resolved")
+	}
+}
+
+// A sheet that does not read says where: the line and column of TOML
+// that does not parse, and of the key a rule rejects.
+func TestErrorPlaces(t *testing.T) {
+	for _, c := range []struct {
+		src             string
+		line, col       int
+		where, inString string
+	}{
+		{"[style]\nname = \"x\"\n[rule.station\ncolour = \"#000\"\n", 3, 14, "", "line 3, column 14"},
+		{"[style]\nname = \"x\"\n\n[rule.station]\n  colour = \"#000\"\n  nonsense = 1\n", 6, 3, "rule.station.nonsense", "line 6, column 3: rule.station.nonsense"},
+		{"[style]\n[style.fit]\nfit = \"sideways\"\n", 3, 1, "style.fit.fit", "line 3, column 1"},
+	} {
+		_, err := Parse([]byte(c.src), nil)
+		var se *Error
+		if !errors.As(err, &se) {
+			t.Errorf("%q: not a style.Error: %v", c.src, err)
+			continue
+		}
+		if se.Line != c.line || se.Col != c.col || se.Where != c.where || !strings.Contains(se.Error(), c.inString) {
+			t.Errorf("%q: %+v (%v)", c.src, se, err)
+		}
+	}
+}
