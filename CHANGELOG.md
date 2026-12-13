@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Fixed
 
 - The same drawing on every platform: arm64 (macOS, ARM Linux) drew
