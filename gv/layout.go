@@ -15,6 +15,7 @@ import (
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/geom"
 	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/route"
 	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/text"
 )
@@ -267,6 +268,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 	if err := Layout(ctx, s, opt); err != nil {
 		return nil, err
 	}
+	route.Route(s)
 	if !opt.Target.IsZero() {
 		s.Target, _ = s.ResolveTarget(opt.Target)
 		s.Target.Height = opt.Target.Height

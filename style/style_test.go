@@ -278,3 +278,28 @@ func TestKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestRoutingProps(t *testing.T) {
+	s := scene.New("t")
+	for _, c := range []struct {
+		src  string
+		want scene.Routing
+		dot  string
+	}{
+		{"edge-router = \"inqwire\"\nedge-routing = \"polyline\"\n", scene.Routing{Router: scene.RouterOwn, Shape: scene.RoutePolyline}, ""},
+		{"edge-routing = \"orthogonal\"\n", scene.Routing{Router: scene.RouterOwn, Shape: scene.RouteOrthogonal}, ""},
+		{"edge-bundle = true\n", scene.Routing{Router: scene.RouterOwn, Bundle: true}, ""},
+		{"edge-router = \"graphviz\"\n", scene.Routing{Router: scene.RouterEngine}, ""},
+		// the engine routes; what a repair reroutes takes its shape
+		{"edge-routing = \"polyline\"\n", scene.Routing{Shape: scene.RoutePolyline}, "polyline"},
+	} {
+		sh, err := Parse([]byte("[rule.\"*\"]\n"+c.src), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := sh.DrawingProps(s, Context{})
+		if d.Routing != c.want || !d.RoutingSet || d.DOT["splines"] != c.dot {
+			t.Errorf("%q: routing %+v splines %q; want %+v %q", c.src, d.Routing, d.DOT["splines"], c.want, c.dot)
+		}
+	}
+}

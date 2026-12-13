@@ -47,6 +47,9 @@ func main() {
 	sheetName := flag.String("style", "", "draw in this shipped style sheet")
 	each := flag.Bool("each-style", false, "draw each file in no sheet and in every shipped sheet")
 	why := flag.Bool("why", false, "print the message of every error")
+	router := flag.String("router", "", "edge-router for DOT diagrams: graphviz, inqwire or repair (on top of -style)")
+	routing := flag.String("routing", "", "edge-routing for DOT diagrams: spline, polyline, orthogonal (on top of -style)")
+	bundle := flag.Bool("bundle", false, "edge-bundle for DOT diagrams (on top of -style)")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -94,6 +97,11 @@ func main() {
 				fail(err)
 			}
 		}
+		if *router != "" || *routing != "" || *bundle {
+			if sh, err = routingSheet(j.sheet, *router, *routing, *bundle); err != nil {
+				fail(err)
+			}
+		}
 		sc, probs, err := draw(f, src, target, sh)
 		if err != nil {
 			fail(fmt.Errorf("%s: %w", f, err))
@@ -117,6 +125,7 @@ func main() {
 		}
 		cells = append(cells, cell{name, b, vb, pw, ph, probs})
 		fmt.Printf("== %s\n", name)
+		fmt.Printf("  crossings %d\n", check.Crossings(sc))
 		for _, p := range probs {
 			if p.Code == check.CodeFit || (*why && p.Severity == check.Error) {
 				fmt.Printf("  %s %s %s: %s\n", p.Severity, p.Code, p.Subject, p.Message)
@@ -259,6 +268,25 @@ func prefixIDs(b []byte, p string) []byte {
 		b = bytes.ReplaceAll(b, []byte(r[0]), []byte(r[1]))
 	}
 	return b
+}
+
+// routingSheet is a sheet extending base (or the sheet named) with the
+// routing properties given.
+func routingSheet(base, router, routing string, bundle bool) (*style.Sheet, error) {
+	if base == "" {
+		base = "base"
+	}
+	src := fmt.Sprintf("[style]\nname = \"sheet-routing\"\nextends = %q\n[rule.\"*\"]\n", base)
+	if router != "" {
+		src += fmt.Sprintf("edge-router = %q\n", router)
+	}
+	if routing != "" {
+		src += fmt.Sprintf("edge-routing = %q\n", routing)
+	}
+	if bundle {
+		src += "edge-bundle = true\n"
+	}
+	return style.Parse([]byte(src), nil)
 }
 
 func fail(err error) {

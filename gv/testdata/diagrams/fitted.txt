@@ -9,13 +9,6 @@ go-nethttp.dot at 300: pocket, 300 × 733.39 pt, scale 0.33, type 3.33 pt, print
 go-timeline.dot at 300: pocket, 300 × 548 pt, scale 1, type 10 pt, prints 203.56 × 548 pt, held at its max-type; reflowed: rank direction TB, not LR: nothing had to give
   info reflow layout
 inqwire-packages.dot at 300: pocket, 300 × 328.45 pt, scale 0.54, type 5.36 pt, prints 300 × 328.45 pt; reflowed: rank direction RL, not BT; gave spacing; type under the 5.5 pt floor
-  warning edge_through_label core (standard library only)
-  warning edge_through_label core (standard library only)
-  warning edge_through_label core (standard library only)
-  warning edge_through_label core (standard library only)
-  warning edge_through_label outside dependencies
-  warning edge_through_label outside dependencies
-  warning edge_through_label outside dependencies
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
@@ -27,12 +20,6 @@ tcp-states.dot at 300: pocket, 300 × 342.29 pt, scale 0.62, type 4.99 pt, print
   warning label_far timeout = 2MSL
   warning text_too_small pocket
 un-system.dot at 300: pocket, 300 × 698.71 pt, scale 0.58, type 5.84 pt, prints 300 × 698.71 pt; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Regional commissions
   info reflow layout
 arch-git-deps.dot at 800: page, 800 × 441.13 pt, scale 0.35, type 3.45 pt, prints 800 × 441.13 pt; reflowed: edges straight; gave spacing; type under the 6.5 pt floor
   warning fit_floor page
@@ -53,10 +40,4 @@ tcp-states.dot at 800: page, 800 × 978.13 pt, scale 1.5, type 11.98 pt, prints 
   warning edge_through_label active OPEN / snd SYN
   warning label_far timeout = 2MSL
 un-system.dot at 800: page, 800 × 1427.84 pt, scale 1.2, type 12 pt, prints 608.24 × 1427.84 pt, held at its max-type; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Principal organs
-  warning edge_through_label Regional commissions
   info reflow layout

@@ -117,8 +117,12 @@ var Props = []Prop{
 	{Name: "rank-direction", Kind: Layout, Type: TEnum, Values: []string{"TB", "LR", "BT", "RL"}, On: []string{EDrawing}, Doc: "a DOT diagram's rank direction (rankdir)"},
 	{Name: "node-spacing", Kind: Layout, Type: TLength, On: []string{EDrawing}, Doc: "a DOT diagram's room between nodes of a rank (nodesep)"},
 	{Name: "rank-spacing", Kind: Layout, Type: TLength, On: []string{EDrawing}, Doc: "a DOT diagram's room between ranks (ranksep)"},
-	{Name: "edge-routing", Kind: Layout, Type: TEnum, Values: []string{"spline", "polyline", "straight"}, On: []string{EDrawing},
-		Doc: "how a DOT diagram's edges run (splines): curves, straight segments through the same channels, or straight lines"},
+	{Name: "edge-routing", Kind: Layout, Type: TEnum, Values: []string{"spline", "polyline", "straight", "orthogonal"}, On: []string{EDrawing},
+		Doc: "how a DOT diagram's edges run: curves, straight segments through the channels between nodes, straight lines (Graphviz only), or horizontal and vertical runs (InqWire's router)"},
+	{Name: "edge-router", Kind: Layout, Type: TEnum, Values: []string{"graphviz", "inqwire", "repair"}, On: []string{EDrawing},
+		Doc: "who routes a DOT diagram's edges once its nodes are placed: Graphviz; InqWire's router (around node boxes and group titles, ports spread, crossings kept down); or Graphviz with only the edges through a node or a title rerouted by InqWire"},
+	{Name: "edge-bundle", Kind: Layout, Type: TBool, On: []string{EDrawing},
+		Doc: "InqWire's router: edges with a common source or target share a port and a trunk, splitting as late as they can"},
 }
 
 // prop finds a property by name or alias; a scene.Properties name is

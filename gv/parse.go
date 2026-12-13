@@ -168,6 +168,7 @@ func (r *reader) read() error {
 			s.Extra[dot.Prefix+k] = v
 		}
 	}
+	readRouting(s)
 	nodeAttrs := r.attrNames(int(cgraph.NODE))
 	edgeAttrs := r.attrNames(int(cgraph.EDGE))
 	n, err := r.g.FirstNode()
@@ -701,4 +702,34 @@ func (r *reader) subgraphs(g *cgraph.Graph, names []string, depth int) ([]string
 		sg, err = sg.NextSubGraph()
 	}
 	return ids, err
+}
+
+// readRouting reads InqWire's routing attributes off the graph:
+// router=inqwire|repair|graphviz, bundle=true, and splines=ortho, which
+// InqWire's router draws (Graphviz's own orthogonal routes end away from
+// their heads in this build); Graphviz then lays the graph out with its
+// ordinary splines.
+func readRouting(s *scene.Scene) {
+	switch v := strings.ToLower(s.Extra[dot.Prefix+"router"]); v {
+	case scene.RouterOwn, scene.RouterRepair, scene.RouterEngine:
+		s.Routing.Router = v
+	}
+	if b := strings.ToLower(s.Extra[dot.Prefix+"bundle"]); b == "true" || b == "1" || b == "yes" {
+		s.Routing.Bundle = true
+		if s.Routing.Router == "" {
+			s.Routing.Router = scene.RouterOwn
+		}
+	}
+	switch strings.ToLower(s.Extra[dot.Prefix+"splines"]) {
+	case "ortho", "orthogonal":
+		if s.Routing.Router == "" || s.Routing.Router == scene.RouterEngine {
+			s.Routing.Router = scene.RouterOwn
+		}
+		s.Routing.Shape = scene.RouteOrthogonal
+		delete(s.Extra, dot.Prefix+"splines")
+	case "polyline", "line", "false":
+		if s.Routing.Router != scene.RouterEngine {
+			s.Routing.Shape = scene.RoutePolyline
+		}
+	}
 }

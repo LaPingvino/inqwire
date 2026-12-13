@@ -10,6 +10,7 @@ import (
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/label"
+	"github.com/LaPingvino/inqwire/route"
 	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/style"
 )
@@ -96,6 +97,9 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 	}
 	if v.polyline {
 		s.Extra[dot.Prefix+"splines"] = "polyline"
+		if s.Routing.Shape == "" {
+			s.Routing.Shape = scene.RoutePolyline // what a repair reroutes, too
+		}
 	}
 	if v.tight {
 		k := s.Knob(scene.KnobSpacing)
@@ -135,6 +139,9 @@ func styleDOT(s *scene.Scene, sh *style.Sheet) {
 		if _, ok := s.Extra[dot.Prefix+k]; !ok {
 			s.Extra[dot.Prefix+k] = v
 		}
+	}
+	if dp.RoutingSet && s.Routing == (scene.Routing{}) {
+		s.Routing = dp.Routing
 	}
 	if dp.FontSize != nil && *dp.FontSize > 0 && s.GivenDefault.FontSize == 0 && s.Default.FontSize == 0 {
 		s.Default.FontSize = *dp.FontSize
@@ -322,7 +329,7 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 			}
 			s = best
 			if d := s.Knob(scene.KnobPolyline); d > 0 && len(s.Edges) > 0 && float64(len(s.Edges)) >= float64(d*float64(len(s.Nodes))) &&
-				s.Extra[dot.Prefix+"splines"] == "" {
+				s.Extra[dot.Prefix+"splines"] == "" && s.Routing.Router != scene.RouterOwn {
 				// dense and small: straight segments may read where curves
 				// tangle; kept when they draw with no more problems
 				pv := v
@@ -343,6 +350,9 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 			}
 		}
 	}
+	// InqWire's router, when the scene asks for it, on the layout kept
+	// only: no reflow choice reads the routes
+	route.Route(s)
 	res := label.Solve(s, opt.Measurer, opt.Solve)
 	s.Scale = 1
 	if s.Target.IsZero() {
@@ -366,6 +376,7 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 			if err != nil {
 				return nil, none, layoutVariant{}, err
 			}
+			route.Route(c)
 			c.Fit = &scene.Fit{Labels: fit.Labels, Spacing: true}
 			cres := label.Solve(c, opt.Measurer, opt.Solve)
 			if len(cres.Unplaced) <= len(res.Unplaced) && dotScale(c) > dotScale(s)*(1+1e-9) {

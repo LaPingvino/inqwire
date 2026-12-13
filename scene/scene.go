@@ -88,6 +88,9 @@ type Scene struct {
 	// fits (nil: nothing gives); FitReport its outcome, once done.
 	Fit       *Fit
 	FitReport *FitReport
+	// Routing is who routes the edges after layout, and how (see
+	// Routing); zero: the layout engine's routes.
+	Routing Routing
 }
 
 // New returns an empty scene.

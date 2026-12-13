@@ -304,3 +304,29 @@ func (b Bezier) Flatten(steps int) Polyline {
 	}
 	return out
 }
+
+// SegmentsCross reports whether segments ab and cd cross properly: each
+// pair of ends strictly on opposite sides of the other segment, so
+// segments that only touch, or overlap along one line, do not cross.
+// Each product is rounded on its own (no fused multiply-add).
+func SegmentsCross(a, b, c, d Point) bool {
+	o := func(p, q, r Point) float64 { return float64((q.X-p.X)*(r.Y-p.Y)) - float64((q.Y-p.Y)*(r.X-p.X)) }
+	d1, d2, d3, d4 := o(c, d, a), o(c, d, b), o(a, b, c), o(a, b, d)
+	return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))
+}
+
+// Straight is the polyline p as a Bézier chain: each segment a cubic
+// with its controls a third and two thirds along it, so a writer or
+// Flatten that reads routes as cubics draws straight segments.
+func Straight(p Polyline) Bezier {
+	if len(p) < 2 {
+		return nil
+	}
+	out := Bezier{p[0]}
+	for i := 1; i < len(p); i++ {
+		a, b := p[i-1], p[i]
+		d := b.Sub(a)
+		out = append(out, a.Add(d.Scale(1.0/3)), a.Add(d.Scale(2.0/3)), b)
+	}
+	return out
+}

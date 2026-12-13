@@ -607,7 +607,6 @@ func parseValue(p Prop, v any) (Value, error) {
 var unbuilt = map[string]string{
 	"angles":       " (orthogonal, hexalinear and curved are not built; route-shape = \"smooth\" curves the lines)",
 	"label-rule":   " (along-line and any are not built)",
-	"edge-routing": " (orthogonal is not built)",
 }
 
 // flatten turns TOML's dotted keys (label.reach = 1.5 reads as a table

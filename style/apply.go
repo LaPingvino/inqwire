@@ -42,6 +42,10 @@ type Drawing struct {
 	// DOT: Graphviz attributes (rankdir, nodesep, ranksep, splines) as
 	// Graphviz takes them, set only where the source sets none.
 	DOT map[string]string
+	// Routing is who routes the edges and how (edge-router,
+	// edge-routing, edge-bundle); RoutingSet says the sheet set it.
+	Routing    scene.Routing
+	RoutingSet bool
 }
 
 // element is what a selector sees of a scene element.
@@ -305,8 +309,37 @@ func (sh *Sheet) DrawingProps(s *scene.Scene, c Context) Drawing {
 			d.DOT[attr] = trimNum(*lenOf(v) / 72)
 		}
 	}
+	shape := ""
 	if v, ok := ps["edge-routing"]; ok {
-		d.DOT["splines"] = map[string]string{"spline": "spline", "polyline": "polyline", "straight": "line"}[v.Str]
+		shape = v.Str
+	}
+	if v, ok := ps["edge-router"]; ok {
+		d.Routing.Router, d.RoutingSet = v.Str, true
+	}
+	if v, ok := ps["edge-bundle"]; ok && v.Bool {
+		d.Routing.Bundle, d.RoutingSet = true, true
+		if d.Routing.Router == "" {
+			d.Routing.Router = scene.RouterOwn
+		}
+	}
+	if shape == scene.RouteOrthogonal && d.Routing.Router != scene.RouterOwn {
+		// Graphviz's own orthogonal routes end away from their heads in
+		// this build: orthogonal is InqWire's
+		d.Routing.Router, d.RoutingSet = scene.RouterOwn, true
+	}
+	switch {
+	case d.Routing.Router == scene.RouterOwn:
+		d.Routing.Shape = shape
+		if shape == "straight" {
+			d.Routing.Shape = scene.RoutePolyline
+		}
+	case shape != "":
+		d.DOT["splines"] = map[string]string{"spline": "spline", "polyline": "polyline", "straight": "line"}[shape]
+		// edges a repair reroutes take the engine's shape
+		d.Routing.Shape, d.RoutingSet = scene.RouteSpline, true
+		if shape != "spline" {
+			d.Routing.Shape = scene.RoutePolyline
+		}
 	}
 	return d
 }

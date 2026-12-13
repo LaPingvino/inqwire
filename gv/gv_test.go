@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/LaPingvino/inqwire/internal/fixture"
@@ -211,6 +212,59 @@ func TestConcentrateRoutes(t *testing.T) {
 		}
 		if head := d.Scene.Node(e.To); head.Pos.Sub(end).Len() > 60 {
 			t.Errorf("%s: route ends at %v, its head is at %v", e.ID, end, head.Pos)
+		}
+	}
+}
+
+func TestRoutingAttributes(t *testing.T) {
+	for _, c := range []struct {
+		src  string
+		want scene.Routing
+	}{
+		{"digraph { a -> b }", scene.Routing{}},
+		{"digraph { splines=ortho; a -> b }", scene.Routing{Router: scene.RouterOwn, Shape: scene.RouteOrthogonal}},
+		{"digraph { router=inqwire; splines=polyline; a -> b }", scene.Routing{Router: scene.RouterOwn, Shape: scene.RoutePolyline}},
+		{"digraph { bundle=true; a -> b }", scene.Routing{Router: scene.RouterOwn, Bundle: true}},
+		{"digraph { router=graphviz; a -> b }", scene.Routing{Router: scene.RouterEngine}},
+	} {
+		s, err := gv.Parse(context.Background(), []byte(c.src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Routing != c.want {
+			t.Errorf("%s: %+v, want %+v", c.src, s.Routing, c.want)
+		}
+		if c.want.Shape == scene.RouteOrthogonal && s.Extra[dot.Prefix+"splines"] != "" {
+			t.Errorf("%s: Graphviz still asked for ortho", c.src)
+		}
+	}
+}
+
+// Drawn orthogonally by InqWire, the diagram set's edges run through
+// no node and no group title, and stay horizontal and vertical.
+func TestOrthogonalSet(t *testing.T) {
+	for _, name := range []string{"un-system.dot", "inqwire-packages.dot", "tcp-states.dot"} {
+		src := strings.Replace(string(read(t, filepath.Join("diagrams", name))), "{", "{ splines=ortho;", 1)
+		d, err := gv.Draw(context.Background(), []byte(src), gv.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range d.Problems {
+			if p.Code == check.CodeEdgeThroughNode {
+				t.Errorf("%s: %s %s", name, p.Code, p.Message)
+			}
+		}
+		for _, e := range d.Scene.Edges {
+			if e.From == e.To {
+				continue
+			}
+			p := d.Scene.EdgePath(e)
+			for i := 1; i < len(p); i++ {
+				if p[i].X != p[i-1].X && p[i].Y != p[i-1].Y {
+					t.Errorf("%s: %s slants at %v", name, e.ID, p[i])
+					break
+				}
+			}
 		}
 	}
 }

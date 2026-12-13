@@ -215,6 +215,21 @@ func PlaceFixed(s *scene.Scene) {
 	}
 }
 
+// TitleBand is where a group's title goes when nothing moves it: centred
+// in the band at the top of its box (at the foot for a title hinted
+// south). A router keeps edges out of it, so the title need not dodge.
+func TitleBand(g *scene.Group) geom.Rect {
+	l, b := g.Label, g.Bounds
+	if l == nil || l.Text == "" || b.Empty() {
+		return geom.Rect{}
+	}
+	y := b.Min.Y + groupTitlePad
+	if l.Hint.Dir == scene.S {
+		y = b.Max.Y - groupTitlePad - l.Size.Y
+	}
+	return geom.R(b.Center().X-l.Size.X/2, y, l.Size.X, l.Size.Y)
+}
+
 // titlePlace is where a group's title goes in the band at y: centred,
 // unless edges run through it there and less of them at the left or
 // the right of the band (an arrow entering a cluster from above runs
