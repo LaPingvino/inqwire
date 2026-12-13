@@ -11,6 +11,7 @@
 //
 //	graph:  assert="on:red:Rossio; not-via:blue:Rossio"   assertions
 //	        legend=true | legend="Title"   legendpos=se|sw|ne|nw
+//	        reflow=false                   inqwire.Draw keeps the layout as written
 //	node:   labeldir=ne                    preferred side of the xlabel
 //	        importance=minor|normal|major|key  whether the xlabel may give way
 //	edge:   importance=minor|…             the same for the edge's labels

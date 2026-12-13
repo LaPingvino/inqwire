@@ -99,15 +99,28 @@ fits it, and returns everything a host renderer or test needs:
 ```go
 r, err := inqwire.Draw(ctx, src, inqwire.Options{
     Measurer: myFonts,                                    // nil: InqWire's metrics
+    Family:   "Source Sans 3, sans-serif",                // the house font
     Target:   scene.Target{Width: 300, Class: scene.Pocket},
     DOT:      gv.Engine{},                                // only if DOT is wanted
+    Knobs:    map[string]float64{"fit.grow": 1},          // never larger than written
     Assert:   []string{"terminus:a:Depot"},               // a host's own tests
 })
 // r.Scene for svg.Render or the host's renderer; r.Problems with stable
 // codes; r.Assertions with their source text; r.Fit: class, scale, type
-// size, what gave way and every name left out; r.Nodes, r.Labels,
+// size, the printed size (margin included), what gave way, how a DOT
+// diagram was reflowed and every name left out; r.Nodes, r.Labels,
 // r.Lines (stops in drawn order), r.Areas, r.Legend.
+r.ShrinkTo(roomW, roomH) // shrunk by the host after all: the report says so
+
+n, err := inqwire.Ask(ctx, src, opts) // before settling a frame:
+// n.Steps: the smallest frame it fits in with nothing given, and
+// after each give step, with the type it prints at there.
 ```
+
+A DOT diagram drawn for a target is scaled into it; when its layout as
+written prints its type too small there, InqWire lays it out again (the
+other rank direction, wide ranks of leaves staggered) and keeps what
+prints largest, and says so.
 
 The root package does not import Graphviz: a host links it only by
 passing `gv.Engine`. Style properties (`Options.Knobs`, listed in

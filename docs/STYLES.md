@@ -1,8 +1,9 @@
-# Styles, style tests and fitting (design, not built yet)
+# Styles, style tests and fitting (design; fitting partly built)
 
-Status: design, revised with the first user feedback (handover 105). Nothing here exists in code yet. It is published early so users can see where
-InqWire is going and push back before it is built. It comes after the general round (size
-awareness, crowded labels, input checks, the embedding API) and the InQuire integration.
+Status: design, revised with the first user feedback (handover 105). Style sheets, selectors
+and style assertions do not exist in code yet; the fitting vocabulary is partly built (see
+"Fitting, shared with InQuire" below and docs/DESIGN.md). It is published early so users can see
+where InqWire is going and push back before it is built.
 
 ## The idea
 
@@ -111,6 +112,14 @@ One fitting vocabulary serves both engines: InqWire for diagrams, and InQuire fo
 A style carries default fit rules, so a "pocket guide" sheet brings its minimum type size and its
 `give` order with it.
 
+Built so far, as style properties (`scene.Properties`) a host sets through `Options.Knobs`:
+`min-type` (`fit.min-type`, else the class's `min-font`), `max-type` (`fit.max-type`, else the
+class's `max-font`), `grow` as a factor (`fit.grow`), `give` (`[map] give`, `Options.Give`), the
+printed margin counted inside the frame (`fit.margin`), and for DOT diagrams `reflow` as a switch
+(`fit.reflow`: the other rank direction, wide ranks of leaves staggered, chosen by what prints
+largest in the frame). `fit` is the host's: InQuire's `fit=width|frame|content`. `shrink`,
+`aspect` and the remaining reflow forms (folding chains) are not built.
+
 **Dropping is part of fitting.** There is no separate "level of detail" feature: leaving out minor
 labels, stops or branches is one kind of giving way, done by the same pass that tightens spacing
 and shrinks type, in the order `give` names, stopping as soon as the result fits. Importance
@@ -130,6 +139,13 @@ by its `give` order. The outcome is **always** reported, success included: the f
 scale and type size, labels and stops dropped by name, and any change to the frame (grown, moved to
 its own page, fitted exactly). Silent success is how a page ends up nearly empty, or a map lands on
 the wrong page with nobody told. The report has the same shape as a font substitution.
+
+Built: the diagram's side. `inqwire.Ask` states the needs before anything is drawn (the smallest
+frame with nothing given, and after each give step, with the type it prints at there); `Draw`
+fits into the frame the document settles, its `FitReport` says the outcome (class, scale, type,
+printed size, what gave and was dropped, a reflow, a growth limit that held); and
+`Result.ScaleBy` records a shrink the document makes afterwards. Growing the frame or moving the
+diagram to its own page is the document's (InQuire's) half.
 
 ## How it will be tested
 

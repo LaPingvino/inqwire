@@ -694,6 +694,135 @@ Casing stays `Scene.Casing` and `[map] casing` as before.
   automatic centre's 20-station minimum, and the role rules that rank
   names (`rank` in maplang).
 
+## The host round: what InQuire asked of the API, and DOT layout
+
+InQuire 0.19.0 embeds InqWire (its diagram package). Its author listed
+what it had to work around; each is closed in the scene's general
+terms, not for InQuire alone.
+
+### House font
+
+`Options.Family` is the family text prints in when the source names
+none. It is set on the scene's default style after parsing and before
+layout, so nodes are sized and names measured in it and a host's
+Measurer is asked for it by name; a map gets it in `drawPlain`, the one
+place every fitting step and every enlargement passes, since each is a
+fresh read of the source. A host no longer string-matches
+`label.DefaultFamily` and patches styles after Draw.
+
+### Sizes: growth, margin, print size
+
+- **One measure of type.** The fit reported a DOT diagram's type from
+  the 14 pt default, not its labels: tcp-states said 7.9 pt where its
+  nodes printed at 5.7. `label.TypeSizes` gives the ordinary size (the
+  one most labels are set in) and the smallest; the fit, `Size.Font`
+  and `text_too_small` all use it, and `text_too_small` judges against
+  the floor (`fit.min-type`) as the fit does. Fits is judged on the
+  ordinary type; smaller text under the floor is the warning.
+- **Growth.** Each size class has a `max-font` (pocket 10, page 12,
+  poster 20 pt), symmetric to `min-font`; `fit.max-type` overrides it
+  (0: the class's), `fit.grow` caps the scale itself (1: never larger
+  than written). `FitReport.Held` names the limit that held. For a map
+  max-type caps the class's type.
+- **Margin and print size.** The SVG's margin was 4 canvas points on
+  top of the target, and 0 meant 4. It is now the style property
+  `fit.margin`, in printed points (0 is none), counted inside the
+  target: `Scene.View` is the part that prints (the canvas when fixed,
+  else the drawing with the margin), `Scene.PrintSize` its printed size,
+  and the SVG writer writes that as the root's width and height (the
+  viewBox stays in canvas points). `Size` and `FitReport` carry
+  `PrintWidth`/`PrintHeight`. A map's canvas is fixed and is the target;
+  its own layout margin lies inside it.
+- **A target with no height.** A DOT diagram may then be at most
+  `fit.tall-aspect` (√2) times as tall as wide: scaled to the width
+  alone, a long chain became a strip a page and a half tall in a pocket
+  column. A map keeps its written proportions.
+
+### The host's own scale
+
+`Result.ScaleBy(k)` records a scale the host applies afterwards (shrunk
+into its room after all): the scene's Scale, `Size`, the report
+(`HostScale`, scale, type sizes, print size, Fits) and the problems
+`fit`, `fit_floor` and `text_too_small` (`check.TextSize` alone) then
+speak of the drawing as printed. `ShrinkTo(w, h)` works out the scale
+for a room, margin kept.
+
+### Asking first
+
+`inqwire.Ask` is the other half of STYLES.md's negotiation: before a
+host settles a frame, the smallest frame (printed, margin included) a
+drawing fits in with nothing given and after each give step, with the
+type it prints at there. A DOT diagram is laid out once as Draw would
+for the target (reflow included) and once with tight spacing; since it
+is scaled, its needs follow by arithmetic. A map is laid out for the
+size it is drawn at, so Ask draws it at widths from twice the target's
+down by 15% steps (`AskWidths`), stopping at the first width where even
+everything given does not fit; for each give prefix the smallest width
+that fitted having given no more is the need. A step that changes
+nothing is not listed.
+
+### DOT layout for the page
+
+Graphviz orders ranks; InqWire owns fitting the page. Measured on the
+six diagrams at 300 and 800 pt (gv/testdata/diagrams/fitted.txt keeps
+the outcome), the bad ones were bad for a reason dot cannot see: the
+timeline is a left-to-right chain (a strip at 2.7 pt type in a pocket
+column), the UN chart a tree with thirty leaves in one rank (1.6 pt).
+
+- **Reflow** (`reflow.go`): when the layout as written prints its
+  ordinary type under the class's size, the diagram is laid out again
+  with the other rank direction (TB and LR swap, BT and RL swap), the
+  sinks under each node staggered over two or three ranks (minlen 1, 2,
+  3 in turn on their edges in, `newrank=true` so clusters do not ignore
+  it; Graphviz's unflatten does this for leaves), and both. Candidates
+  are judged in the target's box (no height: `fit.tall-aspect`) by the
+  scale they would print at, held by the growth limits; the layout as
+  written wins unless another gains 10%, in a fixed order. The note
+  `reflow` says what changed; `fit.reflow = 0` or `reflow=false` on the
+  graph keep it as written. A fixed few candidates, not a search: each
+  is a Graphviz run.
+- **Spacing** is now a give step for DOT: `nodesep` and `ranksep` at
+  `fit.spacing` of theirs, kept when the diagram prints larger with no
+  more names unplaced. Type is not a step for DOT: the scale is the type.
+- **Straight edges** for dense diagrams (`fit.polyline` edges per node,
+  default 2) printed under the class's size, when the source names no
+  `splines`: Graphviz's polyline routes, straight segments through the
+  same channels, read where curves around the whole graph tangle.
+
+| Diagram | pocket 300 pt, before → after | page 800 pt, before → after |
+|---|---|---|
+| go-timeline | 2.7 pt (300 × 19) → 7.7 pt, TB | 7.1 → 12 pt (max-type), TB |
+| un-system | 1.6 → 4.2 pt, LR, leaves staggered | 4.3 → 9.5 pt |
+| inqwire-packages | 3.5 → 5.4 pt, RL | 9.3 → 9.2 pt (margin counted) |
+| tcp-states | 4.6 → 5.0 pt (spacing) | 12.1 → 12 pt |
+| go-nethttp | 3.0 pt at 1056 tall → 1.9 pt within √2 | 8.1 pt at 2816 tall → 5.2 pt within √2 |
+| arch-git-deps | 1.0 → 1.3 pt | 2.6 → 3.5 pt |
+
+Before is the old scale times the labels' own size (the old report said
+14 pt type). The maps' drawings are byte-identical at both sizes.
+
+### Not done
+
+- **Dense graphs stay small.** net/http (40 packages, 190 imports) and
+  the git dependency tree (70, 190) are as wide as their edges: dot's
+  width there is long edges' virtual nodes, not wide ranks, so wrapping
+  wide ranks (tried: pushing every other node of a wide rank down by
+  minlen) made nothing narrower and is not kept. `ratio=compress` did
+  nothing either. They need about 1300 pt (git) or 490 × 1200 pt
+  (net/http) at the pocket floor, which Ask now says, so a host can
+  give them a page; at 300 pt they report `fit_floor`.
+- **Orthogonal edges.** Graphviz's `splines=ortho` in this build ends
+  some edges away from their head (an arrowhead drawn across the
+  diagram); `concentrate=true` merges edges into routes package gv reads
+  only the first piece of. Neither is offered; an orthogonal router of
+  InqWire's own over Graphviz's positions would be the way.
+- Group titles crossed by edges after a change of rank direction
+  (inqwire-packages and the UN chart turned left to right):
+  `label.title-dodge` moves titles along their band, which edges now
+  cross.
+- Folding a long chain into rows (a snake) is not tried: the other
+  rank direction already turns a strip into a column.
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written
