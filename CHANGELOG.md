@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
 ### Changed
 
 - **Smooth lines keep their tracks.** `route-shape = "smooth"` (the flowline sheet) on a schematic
