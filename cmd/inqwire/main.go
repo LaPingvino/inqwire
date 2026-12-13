@@ -4,6 +4,12 @@
 //	inqwire render map.toml -o out.svg a map: schematic layout, labels, SVG (or the map back as .toml)
 //	inqwire check in.dot [--json]      lay out, place labels, report problems; exit 1 on errors
 //	inqwire codes [--json]             list the problem codes
+//	inqwire styles                     list the shipped style sheets and every style property
+//
+// --style NAME|FILE.toml draws in a style sheet (docs/STYLES.md): a
+// shipped one by name, or a sheet file; it replaces the one the source
+// names ([map] style, a DOT graph's style). Sheet files a source or a
+// sheet names are found beside the input.
 //
 // The input's format comes from its extension (.toml is a map, anything
 // else DOT) or from --format map|dot, which standard input needs for a
@@ -22,12 +28,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/LaPingvino/inqwire"
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/gv"
-	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/style"
 	"github.com/LaPingvino/inqwire/svg"
 )
 
@@ -39,6 +46,8 @@ const usage = `usage:
   inqwire render IN [-o OUT] [--format map|dot] [--engine E]
   inqwire check IN [--json] [--format map|dot] [--engine E]
   inqwire codes [--json]
+  inqwire styles
+  (render and check take --style NAME|FILE.toml)
 `
 
 // run is the whole program; it returns the exit status: 0 fine, 1 the
@@ -55,6 +64,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	engine := fs.String("engine", "", "Graphviz layout engine")
 	asJSON := fs.Bool("json", false, "write problems as JSON")
 	format := fs.String("format", "", "input format: map or dot (default: from the extension)")
+	sheet := fs.String("style", "", "style sheet: a shipped one's name, or a sheet file (.toml)")
 	var pos []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -73,6 +83,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		for _, c := range check.Codes {
 			_, _ = fmt.Fprintf(stdout, "%-20s %-8s %s\n", c.Code, c.Severity, c.Means)
+		}
+		return 0
+	case "styles":
+		_, _ = fmt.Fprintf(stdout, "shipped sheets: %s\n\n", strings.Join(style.Names(), ", "))
+		for _, p := range style.Table() {
+			_, _ = fmt.Fprintf(stdout, "%-30s %-6s %-28s %s\n", p.Name, p.Kind, strings.Join(p.On, ","), p.Doc)
 		}
 		return 0
 	case "render", "check":
@@ -104,22 +120,39 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "inqwire: unknown format %q (map or dot)\n", *format)
 		return 2
 	}
-	var d drawing
-	if isMap {
-		md, err := maplang.Draw(src, maplang.Options{})
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
-			return 2
-		}
-		d = drawing{scene: md.Scene, problems: md.Problems, unplaced: md.Solve.Unplaced, isMap: true}
-	} else {
-		gd, err := gv.Draw(context.Background(), src, gv.Options{Engine: *engine})
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
-			return 2
-		}
-		d = drawing{scene: gd.Scene, problems: gd.Problems, unplaced: gd.Solve.Unplaced}
+	dir := "."
+	if in != "-" {
+		dir = filepath.Dir(in)
 	}
+	opt := inqwire.Options{Format: inqwire.DOT, DOT: gv.Engine{Name: *engine}, Lookup: style.FSLookup(os.DirFS(dir))}
+	if isMap {
+		opt.Format = inqwire.Map
+	}
+	if *sheet != "" {
+		var sh *style.Sheet
+		if strings.HasSuffix(*sheet, ".toml") {
+			b, err := os.ReadFile(*sheet)
+			if err != nil {
+				_, _ = fmt.Fprintf(stderr, "inqwire: %v\n", err)
+				return 2
+			}
+			sh, err = style.Parse(b, style.FSLookup(os.DirFS(filepath.Dir(*sheet))))
+			if err != nil {
+				_, _ = fmt.Fprintf(stderr, "inqwire: %v\n", err)
+				return 2
+			}
+		} else if sh, err = style.Resolve(*sheet, nil); err != nil {
+			_, _ = fmt.Fprintf(stderr, "inqwire: %v\n", err)
+			return 2
+		}
+		opt.Style = sh
+	}
+	r, err := inqwire.Draw(context.Background(), src, opt)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
+		return 2
+	}
+	d := drawing{scene: r.Scene, problems: r.Problems, isMap: isMap}
 	if cmd == "check" {
 		if *asJSON {
 			ps := d.problems
@@ -167,8 +200,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	default:
 		data = svg.Bytes(d.scene, svg.Options{Background: "white"})
 	}
-	for _, u := range d.unplaced {
-		_, _ = fmt.Fprintf(stderr, "%s: %s: no free position (still collides with %s)\n", in, u.Name, u.Reason)
+	for _, p := range d.problems {
+		if p.Code == check.CodeLabelUnplaced {
+			_, _ = fmt.Fprintf(stderr, "%s: %s: %s\n", in, p.Subject, p.Message)
+		}
 	}
 	if target == "-" {
 		_, err = stdout.Write(data)
@@ -186,7 +221,6 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 type drawing struct {
 	scene    *scene.Scene
 	problems []check.Problem
-	unplaced []label.Unplaced
 	isMap    bool
 }
 

@@ -47,8 +47,11 @@ type renderer struct {
 	s   *scene.Scene
 	buf bytes.Buffer
 	// halo draws text with a white outline under it (station and line
-	// names on a map, which lines, shores and water run past).
-	halo bool
+	// names on a map, which lines, shores and water run past), in
+	// haloColour ("" white) at haloWidth of the type size (0: 0.28).
+	halo       bool
+	haloColour string
+	haloWidth  float64
 }
 
 func (r *renderer) printf(format string, a ...any) { fmt.Fprintf(&r.buf, format, a...) }
@@ -129,9 +132,9 @@ func (r *renderer) render(opt Options) {
 			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
 		r.printf(`<g clip-path="url(#canvas)">` + "\n")
 	}
-	if opt.Background != "" {
+	if bg := or(s.Background, opt.Background); bg != "" {
 		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`+"\n",
-			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()), esc(opt.Background))
+			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()), esc(bg))
 	}
 	labels := s.Labels()
 	// A hub is drawn as one station: its capsule over the lines that
@@ -185,7 +188,8 @@ func (r *renderer) render(opt Options) {
 		for _, l := range labels {
 			if l.Layer == layer.Name && l.Label.Placed {
 				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.GroupBody
-				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName
+				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName && l.Style.Halo != "none"
+				r.haloColour, r.haloWidth = l.Style.Halo, l.Style.HaloWidth
 				r.text(l.Label, l.Style, (fixed && l.Kind != scene.GroupBody) || l.Kind == scene.AreaName)
 				r.halo = false
 			}
@@ -295,7 +299,7 @@ func (r *renderer) area(a *scene.Area) {
 }
 
 func (r *renderer) group(g *scene.Group) {
-	st := r.s.Resolve(g.Class, g.Style)
+	st := r.s.GroupStyle(g)
 	b := g.Bounds
 	rx := ""
 	switch g.Kind {
@@ -398,7 +402,7 @@ func (r *renderer) arrow(kind string, from, end, tip geom.Point, color string) {
 }
 
 func (r *renderer) node(n *scene.Node) {
-	st := r.s.Resolve(n.Class, n.Style)
+	st := r.s.NodeStyle(n)
 	b := n.Bounds()
 	c := n.Pos
 	nid := id("node-", n.ID)
@@ -421,6 +425,9 @@ func (r *renderer) node(n *scene.Node) {
 	case scene.Point:
 		r.printf(`<circle id="%s" cx="%s" cy="%s" r="%s"`, nid, num(c.X), num(c.Y), num(math.Min(b.W(), b.H())/2))
 		r.paint(st, "black", "black", 1)
+	case scene.Tick:
+		r.tick(n, nid)
+		return
 	case scene.Diamond:
 		r.printf(`<polygon id="%s" points="%s,%s %s,%s %s,%s %s,%s"`, nid,
 			num(c.X), num(b.Min.Y), num(b.Max.X), num(c.Y), num(c.X), num(b.Max.Y), num(b.Min.X), num(c.Y))
@@ -438,6 +445,46 @@ func (r *renderer) node(n *scene.Node) {
 		r.paint(st, "black", "none", 1)
 	}
 	r.printf("/>\n")
+}
+
+// tick draws a tick marker: a bar across the node's line, from its
+// centre out to the edge of its box on the side of its name (on the
+// left of the line when the name is unplaced), in the line's colour and
+// width.
+func (r *renderer) tick(n *scene.Node, nid string) {
+	var dir geom.Point
+	colour, width := "black", 1.0
+	for _, e := range r.s.Edges {
+		if e.From != n.ID && e.To != n.ID {
+			continue
+		}
+		p := r.s.EdgePath(e)
+		if len(p) < 2 {
+			continue
+		}
+		a, b := p[0], p[1]
+		if e.To == n.ID {
+			a, b = p[len(p)-1], p[len(p)-2]
+		}
+		if d := b.Sub(a); d.Len() > 0 {
+			dir = d.Scale(1 / d.Len())
+			st := r.s.EdgeStyle(e)
+			colour, width = or(st.Stroke, colour), label.StrokeOf(r.s, e)
+			break
+		}
+	}
+	if dir == (geom.Point{}) {
+		dir = geom.Pt(1, 0)
+	}
+	nrm := geom.Pt(dir.Y, -dir.X)
+	if l := n.XLabel; l != nil && l.Placed {
+		if c := l.Box.Center().Sub(n.Pos); c.X*nrm.X+c.Y*nrm.Y < 0 {
+			nrm = nrm.Scale(-1)
+		}
+	}
+	end := n.Pos.Add(nrm.Scale(n.Size.X / 2))
+	r.printf(`<line id="%s" x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="%s"/>`+"\n",
+		nid, num(n.Pos.X), num(n.Pos.Y), num(end.X), num(end.Y), esc(colour), num(width))
 }
 
 // text writes a placed label. Inside labels are centred; outside labels
@@ -539,7 +586,11 @@ func (r *renderer) textLine(x, y float64, s string, f text.Font, anchor, color s
 		r.printf(` text-anchor="%s"`, anchor)
 	}
 	if r.halo {
-		r.printf(` stroke="white" stroke-width="%s" stroke-linejoin="round" paint-order="stroke"`, num(0.28*f.Size))
+		w := r.haloWidth
+		if w <= 0 {
+			w = 0.28
+		}
+		r.printf(` stroke="%s" stroke-width="%s" stroke-linejoin="round" paint-order="stroke"`, esc(or(r.haloColour, "white")), num(w*f.Size))
 	}
 	r.printf(` fill="%s">%s</text>`+"\n", esc(color), esc(s))
 }
@@ -553,13 +604,14 @@ func (r *renderer) legend() {
 	f := label.LegendFont(s)
 	row := f.Size * 1.2 * 1.15
 	r.printf(`<g id="legend">` + "\n")
-	r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="white" stroke="#888"/>`+"\n",
-		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()))
+	ls := s.Legend.Style
+	r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="%s" stroke="%s"/>`+"\n",
+		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()), esc(or(ls.Fill, "white")), esc(or(ls.Stroke, "#888")))
 	y := b.Min.Y + label.LegendPad
 	ascent := 0.77 * f.Size
 	if t := s.Legend.Heading; t != "" {
 		hf := label.HeadingFont(s)
-		r.textLine(b.Min.X+label.LegendPad, y+0.8*hf.Size, t, hf, "start", "#111")
+		r.textLine(b.Min.X+label.LegendPad, y+0.8*hf.Size, t, hf, "start", or(ls.FontColor, "#111"))
 		y += hf.Size * 1.25
 	}
 	if t := s.Legend.Subheading; t != "" {
@@ -607,7 +659,7 @@ func (r *renderer) legend() {
 		r.printf("/>\n")
 		r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" fill="%s">%s</text>`+"\n",
 			num(x+label.LegendSwatch+label.LegendGap), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
-			esc(or(e.Style.FontColor, "black")), esc(e.Text))
+			esc(or(e.Style.FontColor, or(ls.FontColor, "black"))), esc(e.Text))
 		y += row
 	}
 	if cols > 1 {

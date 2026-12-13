@@ -193,6 +193,11 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 	if err != nil {
 		return nil, err
 	}
+	sh, err := opt.sheet(m.Scene.StyleSheet)
+	if err != nil {
+		return nil, err
+	}
+	sh.Prepare(m.Scene)
 	t := opt.Target
 	if t.IsZero() {
 		t = m.Target
@@ -232,7 +237,7 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 		if aspect > 0 {
 			tt.Height = float64(w * aspect)
 		}
-		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: tt, Knobs: opt.Knobs, Give: give, Family: opt.Family})
+		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: tt, Knobs: opt.Knobs, Give: give, Family: opt.Family, Style: sh, Lookup: opt.Lookup})
 		if err != nil {
 			return nil, err
 		}

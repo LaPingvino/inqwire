@@ -1,0 +1,57 @@
+# gridline: a geometric diagram on a coarse grid, from the published
+# conventions of the modernist systems maps of the late 1960s and 1970s:
+# 45° and 90° only, sharp corners, every line the same weight, every stop
+# the same dot, lines side by side with no gap, a white ground and no
+# decoration.
+[style]
+name = "gridline"
+description = "Geometric grid diagram: sharp 45°/90° corners, equal weights, a dot for every stop."
+
+[style.asserts]
+all = [
+  "angles-in:octilinear:not=ferry",
+  "labels:horizontal",
+  "markers:station=dot",
+  "legend-clear",
+]
+
+[rule."*"]
+angles = "octilinear"
+corner-radius = 0
+line-gap = 0
+grid = "3em"
+label-rule = "horizontal"
+
+[rule.line]
+line-width = "0.5em"
+
+[rule."line.ferry"]
+line-width = "0.22em"
+dash = ["0.5em", "0.3em"]
+
+[rule.station]
+marker = "dot"
+marker-size = "0.55em"
+fill = "#111111"
+colour = "#111111"
+outline-width = "0.1em"
+bold = false
+
+[rule."station.interchange"]
+marker = "dot"
+marker-size = "0.8em"
+fill = "#111111"
+colour = "white"
+outline-width = "0.12em"
+
+[rule."station.terminus"]
+marker = "dot"
+bold = true
+
+[rule.hub]
+fill = "#111111"
+colour = "white"
+
+[rule."area.water"]
+fill = "#e6eef2"
+text-colour = "#56707e"

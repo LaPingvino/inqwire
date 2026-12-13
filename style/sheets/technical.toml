@@ -1,0 +1,43 @@
+# technical: a plain technical diagram, for DOT: the conventions of
+# engineering and software documentation figures: black on white, boxes,
+# straight edge segments through the layout's channels, open arrowheads,
+# one sans-serif face, nothing that is not information.
+[style]
+name = "technical"
+description = "Plain technical diagram: black on white, boxes, straight edge segments."
+
+[style.asserts]
+all = [
+  "labels:horizontal",
+  "legend-clear",
+]
+
+[rule."*"]
+font-family = "DejaVu Sans, sans-serif"
+edge-routing = "polyline"
+node-spacing = 18
+rank-spacing = 30
+label-rule = "horizontal"
+
+[rule.node]
+shape = "box"
+colour = "#000000"
+fill = "white"
+outline-width = 0.8
+text-colour = "#000000"
+
+[rule.edge]
+colour = "#000000"
+line-width = 0.8
+arrow = "open"
+text-colour = "#000000"
+
+[rule.group]
+colour = "#555555"
+fill = "#f4f4f4"
+outline-width = 0.6
+dash = [3, 2]
+text-colour = "#000000"
+
+[rule.legend]
+colour = "#000000"

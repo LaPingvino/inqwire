@@ -60,6 +60,8 @@ const (
 	KnobMargin     = "fit.margin"
 	KnobTallAspect = "fit.tall-aspect"
 	KnobReflow     = "fit.reflow"
+	KnobShrink     = "fit.shrink"
+	KnobAspect     = "fit.aspect"
 	KnobPolyline   = "fit.polyline"
 
 	// maplang: input checks.
@@ -95,6 +97,8 @@ var Properties = func() []Property {
 		{KnobTallAspect, 1.4142, "when a DOT diagram drawn for a target with a width and no height is reflowed, its layouts are compared as if the target were this many times as tall as wide, so a long strip does not win by its width alone (it still prints at any height); 0: by the width alone"},
 		{KnobPolyline, 2, "a DOT diagram with at least this many edges per node whose type prints under the class's size, and whose source names no splines, draws its edges as straight segments (Graphviz splines=polyline) where curves tangle; 0: never"},
 		{KnobReflow, 1, "1: a DOT diagram drawn for a target whose layout as written prints its type under the class's size may be laid out again (another rank direction, wide ranks staggered, tighter spacing) when that prints it larger; 0: as written"},
+		{KnobShrink, 0, "the least share of its size class's type the type may shrink to (shrink = \"70%\" is 0.7), a floor beside min-type (the higher holds); 0: none"},
+		{KnobAspect, 0, "1: a drawing keeps its own proportions in its frame (a map's canvas fits inside the target box, a DOT diagram is not reflowed); 0: it may take the frame's"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
 		{KnobFarOutKm, 5, "and further than this many kilometres"},
 	}
@@ -110,11 +114,14 @@ var Properties = func() []Property {
 	return ps
 }()
 
-// Knob is the value of style property name: the scene's own when set,
-// else the default. An unknown name is a programming error and panics.
+// Knob is the value of style property name: the scene's own when set
+// (source and host), else the style sheet's, else the default. An unknown name is a programming error and panics.
 func (s *Scene) Knob(name string) float64 {
 	if s != nil {
 		if v, ok := s.Knobs[name]; ok {
+			return v
+		}
+		if v, ok := s.SheetKnobs[name]; ok {
 			return v
 		}
 	}

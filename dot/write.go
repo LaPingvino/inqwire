@@ -161,6 +161,9 @@ func (w *writer) write() {
 			ga.str("legendpos", string(s.Legend.Corner))
 		}
 	}
+	if s.StyleSheet != "" && !w.opt.Layout {
+		ga.str("style", s.StyleSheet)
+	}
 	if w.opt.Positions && !s.Canvas.Empty() {
 		ga.str("bb", fmt.Sprintf("%s,%s,%s,%s", num(s.Canvas.Min.X), num(0), num(s.Canvas.Max.X), num(s.Canvas.H())))
 	}

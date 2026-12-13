@@ -26,6 +26,16 @@ type Style struct {
 	// Casing outlines a line in this colour (CasingWidth each side), so
 	// a light line shows on white; "none" for none.
 	Casing string
+	// NotBold and NotItalic say the text is explicitly upright and of
+	// normal weight: they turn off a Bold or Italic below them (a style
+	// sheet's bold = false over a built-in bold interchange).
+	NotBold, NotItalic bool
+	// Halo is the colour of the outline drawn under text so it reads
+	// across lines ("" white, "none" for none), HaloWidth its width as
+	// a share of the type size (0: 0.28). Paint only: the label solver
+	// never reads either, so a halo never moves a name.
+	Halo      string
+	HaloWidth float64
 }
 
 // Merge returns s with every field set in over replacing it.
@@ -51,8 +61,26 @@ func (s Style) Merge(over Style) Style {
 	if over.FontColor != "" {
 		s.FontColor = over.FontColor
 	}
-	s.Bold = s.Bold || over.Bold
-	s.Italic = s.Italic || over.Italic
+	s.Bold = (s.Bold || over.Bold) && !over.NotBold
+	s.Italic = (s.Italic || over.Italic) && !over.NotItalic
+	if over.NotBold {
+		s.NotBold = true
+	}
+	if over.NotItalic {
+		s.NotItalic = true
+	}
+	if over.Bold {
+		s.NotBold = false
+	}
+	if over.Italic {
+		s.NotItalic = false
+	}
+	if over.Halo != "" {
+		s.Halo = over.Halo
+	}
+	if over.HaloWidth != 0 {
+		s.HaloWidth = over.HaloWidth
+	}
 	if over.Arrow != "" {
 		s.Arrow = over.Arrow
 	}
@@ -70,7 +98,8 @@ func (s Style) Merge(over Style) Style {
 
 // Resolve gives the effective style of an element with the given class
 // and inline style: the scene default, then the class, then the inline
-// style. Several classes may be given separated by spaces.
+// style. Several classes may be given separated by spaces. It knows no
+// element, so no style sheet's layer: NodeStyle and GroupStyle add it.
 func (s *Scene) Resolve(class string, inline Style) Style {
 	st := s.Default
 	for _, c := range strings.Fields(class) {
@@ -78,6 +107,14 @@ func (s *Scene) Resolve(class string, inline Style) Style {
 	}
 	return st.Merge(inline)
 }
+
+// NodeStyle is a node's effective style: Resolve of its class and own
+// style, then the style sheet's layer (Node.Sheet), which holds only
+// what the source leaves unset.
+func (s *Scene) NodeStyle(n *Node) Style { return s.Resolve(n.Class, n.Style).Merge(n.Sheet) }
+
+// GroupStyle is a group's effective style, as NodeStyle.
+func (s *Scene) GroupStyle(g *Group) Style { return s.Resolve(g.Class, g.Style).Merge(g.Sheet) }
 
 // LineStyle is a line's effective style: the scene default, the style
 // named after its mode (a "ferry" style styles every ferry), its
@@ -90,7 +127,7 @@ func (s *Scene) LineStyle(l *Line) Style {
 	for _, c := range strings.Fields(l.Class) {
 		st = st.Merge(s.Styles[c])
 	}
-	return st.Merge(l.Style)
+	return st.Merge(l.Style).Merge(l.Sheet)
 }
 
 // AreaStyle is an area's effective style: the scene default, the style
@@ -104,7 +141,7 @@ func (s *Scene) AreaStyle(a *Area) Style {
 	for _, c := range strings.Fields(a.Class) {
 		st = st.Merge(s.Styles[c])
 	}
-	return st.Merge(a.Style)
+	return st.Merge(a.Style).Merge(a.Sheet)
 }
 
 // EdgeStyle is an edge's effective style: its line's style under its own.
@@ -116,7 +153,7 @@ func (s *Scene) EdgeStyle(e *Edge) Style {
 	for _, c := range strings.Fields(e.Class) {
 		st = st.Merge(s.Styles[c])
 	}
-	return st.Merge(e.Style)
+	return st.Merge(e.Style).Merge(e.Sheet)
 }
 
 // LegendEntry is one row of the legend.
@@ -127,6 +164,9 @@ type LegendEntry struct {
 	// Lines are the IDs of the lines the entry stands for: one, or
 	// several drawn alike (see LegendEntries); none for a style's entry.
 	Lines []string
+	// Class is the named style a style's entry stands for ("" for a
+	// line's entry).
+	Class string
 }
 
 // LegendEntries lists what the legend shows: every line with a Label,
@@ -141,7 +181,51 @@ type LegendEntry struct {
 // a legend of eleven identical swatches tells the reader nothing: their
 // names are joined, a common first word said once ("Tram 1, 2, 3"; see
 // JoinNames).
+//
+// Once the legend is measured (FreezeLegend), the entries are those it
+// was measured with, each drawn as its lines or style are now: paint
+// applied after layout repaints the legend but never changes what it
+// lists.
 func (s *Scene) LegendEntries() []LegendEntry {
+	if s.Legend.Rows == nil {
+		return s.legendEntries()
+	}
+	fresh := s.legendEntries()
+	out := make([]LegendEntry, len(s.Legend.Rows))
+	for i, e := range s.Legend.Rows {
+		out[i] = e
+		for _, f := range fresh {
+			if f.Kind == e.Kind && f.Class == e.Class && len(f.Lines) > 0 == (len(e.Lines) > 0) &&
+				(len(e.Lines) == 0 || f.Lines[0] == e.Lines[0] || contains(f.Lines, e.Lines[0])) {
+				out[i].Style = f.Style
+				break
+			}
+		}
+	}
+	return out
+}
+
+// FreezeLegend keeps the legend's entries as they are now (the label
+// solver measures the legend with them); later calls change nothing.
+func (s *Scene) FreezeLegend() {
+	if s.Legend.Rows == nil {
+		s.Legend.Rows = s.legendEntries()
+		if s.Legend.Rows == nil {
+			s.Legend.Rows = []LegendEntry{}
+		}
+	}
+}
+
+func contains(xs []string, x string) bool {
+	for _, y := range xs {
+		if y == x {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Scene) legendEntries() []LegendEntry {
 	var out []LegendEntry
 	var joined [][]string // per entry of out: the line names it joins
 	viaLine := map[string]bool{}
@@ -226,7 +310,7 @@ func (s *Scene) LegendEntries() []LegendEntry {
 				est.Dash = ls.Dash
 			}
 		}
-		e := LegendEntry{Text: st.Legend, Style: est, Kind: used[c]}
+		e := LegendEntry{Text: st.Legend, Style: est, Kind: used[c], Class: c}
 		if !hasEntry(out, e) {
 			out = append(out, e)
 		}
@@ -379,4 +463,9 @@ const (
 	Diamond      Shape = "diamond"
 	Capsule      Shape = "capsule"
 	Plain        Shape = "plain" // text only, no outline
+	// Tick is a transit map's stop marker: a short bar from the line
+	// out towards the stop's name, in the line's colour. Its box (Size)
+	// covers the bar on either side, since the name's side is chosen
+	// after layout.
+	Tick Shape = "tick"
 )

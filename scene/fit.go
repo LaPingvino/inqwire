@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -69,16 +70,50 @@ func (s *Scene) Give() []GiveStep {
 	if s != nil && s.GiveOrder != nil {
 		return s.GiveOrder
 	}
+	if s != nil && s.SheetGive != nil {
+		return s.SheetGive
+	}
 	return GiveSteps
 }
 
 // MinType is the type size floor for size class spec: style property
-// fit.min-type, or the class's MinFont when that is 0.
+// fit.min-type, or the class's MinFont when that is 0; and no less than
+// fit.shrink of the class's type when that is set.
 func (s *Scene) MinType(spec ClassSpec) float64 {
+	f := spec.MinFont
 	if v := s.Knob(KnobMinType); v > 0 {
-		return v
+		f = v
 	}
-	return spec.MinFont
+	if k := s.Knob(KnobShrink); k > 0 {
+		f = math.Max(f, float64(k*spec.Font))
+	}
+	return f
+}
+
+// TypeFloor is the size no text of a map fitted to its target may
+// print under, when a floor is set (fit.min-type or fit.shrink, by the
+// source, a style sheet or the host): the hard floor of min-type, held
+// by every text, a station's second line, a badge and the legend's
+// rows included. 0 for none: a drawing that is not fitted, a diagram
+// that is scaled (its printed type is judged after scaling), or no
+// floor set, where the size class's min-font is a warning only.
+func (s *Scene) TypeFloor() float64 {
+	if s == nil || s.Fit == nil || !s.CanvasFixed || s.Target.IsZero() {
+		return 0
+	}
+	if s.Knob(KnobMinType) <= 0 && s.Knob(KnobShrink) <= 0 {
+		return 0
+	}
+	_, spec := s.ResolveTarget(s.Target)
+	return s.MinType(spec)
+}
+
+// AtFloor is size f held at the type floor (TypeFloor).
+func (s *Scene) AtFloor(f float64) float64 {
+	if fl := s.TypeFloor(); f < fl {
+		return fl
+	}
+	return f
 }
 
 // MaxType is the type size ceiling for size class spec: style

@@ -162,13 +162,17 @@ func (r LabelRef) Name() string {
 // groups, areas, each in scene order.
 func (s *Scene) Labels() []LabelRef {
 	var out []LabelRef
+	floor := s.TypeFloor()
 	add := func(r LabelRef) {
 		if r.Label != nil && r.Label.Text != "" {
+			if floor > 0 && r.Style.FontSize > 0 && r.Style.FontSize < floor {
+				r.Style.FontSize = floor
+			}
 			out = append(out, r)
 		}
 	}
 	for _, n := range s.Nodes {
-		st := s.Resolve(n.Class, n.Style)
+		st := s.NodeStyle(n)
 		add(LabelRef{Label: n.Label, Kind: NodeInside, Node: n, Style: st, Layer: n.Layer})
 		add(LabelRef{Label: n.XLabel, Kind: NodeOutside, Node: n, Style: st, Layer: n.Layer})
 	}
@@ -184,7 +188,7 @@ func (s *Scene) Labels() []LabelRef {
 			if g.Kind == "hub" {
 				k = GroupOutside
 			}
-			st := s.Resolve(g.Class, g.Style)
+			st := s.GroupStyle(g)
 			add(LabelRef{Label: g.Label, Kind: k, Group: g, Style: st, Layer: g.Layer})
 			body := st
 			body.Bold, body.FontSize = false, s.Default.FontSize

@@ -1,0 +1,57 @@
+# flowline: a curvy, organic diagram, from the published conventions of
+# the newer curved transit maps: every line one flowing curve through its
+# stops, no corners; stops round dots on the line, interchanges open
+# rings; soft colours on a warm ground. Positions stay schematic (the
+# order and topology of an octilinear layout); only the routes curve.
+[style]
+name = "flowline"
+description = "Curvy organic diagram: each line one smooth curve through its stops."
+
+[style.asserts]
+all = [
+  "labels:horizontal",
+  "markers:interchange=circle",
+  "legend-clear",
+]
+
+[rule."*"]
+angles = "octilinear"
+route-shape = "smooth"
+line-gap = "0.1em"
+label-rule = "horizontal"
+background = "#fbf8f2"
+halo = "#fbf8f2"
+halo-width = 0.32
+
+[rule.line]
+line-width = "0.6em"
+
+[rule."line.ferry"]
+line-width = "0.22em"
+dash = ["0.25em", "0.3em"]
+
+[rule.station]
+marker = "dot"
+marker-size = "0.6em"
+fill = "#fbf8f2"
+colour = "#3b3b3b"
+outline-width = "0.12em"
+
+[rule."station.interchange"]
+marker = "circle"
+marker-size = "0.95em"
+fill = "#fbf8f2"
+colour = "#3b3b3b"
+outline-width = "0.2em"
+
+[rule.hub]
+fill = "#fbf8f2"
+colour = "#3b3b3b"
+
+[rule."area.water"]
+fill = "#dcebe8"
+text-colour = "#3f6f69"
+
+[rule.legend]
+fill = "#fbf8f2"
+colour = "#b9b2a5"

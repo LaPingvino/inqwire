@@ -11,6 +11,7 @@ import (
 	"github.com/LaPingvino/inqwire/dot"
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/style"
 )
 
 // Reflow: a DOT diagram drawn for a target is laid out by Graphviz as
@@ -69,6 +70,10 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 	if err != nil {
 		return nil, err
 	}
+	sh, err := opt.sheet(s.StyleSheet)
+	if err != nil {
+		return nil, err
+	}
 	if len(opt.Knobs) > 0 {
 		s.Knobs = map[string]float64{}
 		for n, k := range opt.Knobs {
@@ -77,7 +82,9 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 	}
 	if opt.Family != "" && s.Default.FontFamily == "" {
 		s.Default.FontFamily = opt.Family
+		s.GivenDefault.FontFamily = opt.Family // the host's: over the sheet
 	}
+	styleDOT(s, sh)
 	if v.rankdir != "" {
 		s.Extra[dot.Prefix+"rankdir"] = v.rankdir
 	}
@@ -112,6 +119,30 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 		s.GiveOrder = opt.Give
 	}
 	return s, nil
+}
+
+// styleDOT applies a style sheet's layout-shaping properties to a DOT
+// diagram before Graphviz lays it out: Graphviz attributes (rankdir,
+// nodesep, ranksep, splines) where the graph sets none, the type as
+// written where no fontsize is set, the elements' layers, the sheet's
+// assertions. Its paint comes after the labels are placed (paintDOT).
+func styleDOT(s *scene.Scene, sh *style.Sheet) {
+	if sh == nil {
+		return
+	}
+	dp := sh.DrawingProps(s, style.Context{})
+	for k, v := range dp.DOT {
+		if _, ok := s.Extra[dot.Prefix+k]; !ok {
+			s.Extra[dot.Prefix+k] = v
+		}
+	}
+	if dp.FontSize != nil && *dp.FontSize > 0 && s.GivenDefault.FontSize == 0 && s.Default.FontSize == 0 {
+		s.Default.FontSize = *dp.FontSize
+	}
+	sh.Apply(s, style.PhaseLayout, style.Context{})
+	for _, a := range sh.Asserts {
+		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
+	}
 }
 
 // flipDir is the other rank direction, keeping its sense: TB and LR

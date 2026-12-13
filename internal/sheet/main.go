@@ -5,6 +5,9 @@
 //	go run ./internal/sheet -o DIR                  # pocket: 300 pt, DIR/NAME.svg, DIR/sheet.svg
 //	go run ./internal/sheet -o DIR -w 800 -size page -cols 3
 //	go run ./internal/sheet -o DIR -size none       # as written, scaled to the cell
+//	go run ./internal/sheet -o DIR -style pocket-guide   # every drawing in a style sheet
+//	go run ./internal/sheet -o DIR -each-style -cols 6 maplang/testdata/maps/porto.toml
+//	                                                # one map in every shipped sheet
 //	rsvg-convert DIR/sheet.svg -o sheet.png
 //
 // Each drawing is made for its cell (inqwire.Options.Target, width -w
@@ -32,6 +35,7 @@ import (
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/gv"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/style"
 	"github.com/LaPingvino/inqwire/svg"
 )
 
@@ -40,6 +44,8 @@ func main() {
 	width := flag.Float64("w", 300, "width of each map on the sheet, in pixels")
 	cols := flag.Int("cols", 5, "maps per row")
 	class := flag.String("size", "pocket", "size class drawn for: pocket, page, poster, or none for the source's own size")
+	sheetName := flag.String("style", "", "draw in this shipped style sheet")
+	each := flag.Bool("each-style", false, "draw each file in no sheet and in every shipped sheet")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -57,7 +63,22 @@ func main() {
 	}
 	var cells []cell
 	seen := map[string]bool{}
+	type job struct{ file, sheet string }
+	var jobs []job
 	for _, f := range files {
+		if *each {
+			jobs = append(jobs, job{f, ""})
+			for _, n := range style.Names() {
+				if n != "base" {
+					jobs = append(jobs, job{f, n})
+				}
+			}
+			continue
+		}
+		jobs = append(jobs, job{f, *sheetName})
+	}
+	for _, j := range jobs {
+		f := j.file
 		src, err := os.ReadFile(f)
 		if err != nil {
 			fail(err)
@@ -66,11 +87,20 @@ func main() {
 		if *class != "none" {
 			target = scene.Target{Width: *width, Class: scene.SizeClass(*class)}
 		}
-		sc, probs, err := draw(f, src, target)
+		var sh *style.Sheet
+		if j.sheet != "" {
+			if sh, err = style.Resolve(j.sheet, nil); err != nil {
+				fail(err)
+			}
+		}
+		sc, probs, err := draw(f, src, target, sh)
 		if err != nil {
 			fail(fmt.Errorf("%s: %w", f, err))
 		}
 		name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(f), ".toml"), ".dot")
+		if *each {
+			name += "-" + orNone(j.sheet)
+		}
 		if seen[name] {
 			name = filepath.Base(filepath.Dir(f)) + "-" + name
 		}
@@ -147,12 +177,19 @@ func main() {
 
 // draw runs a map (.toml) or a DOT diagram through the embedding API,
 // as a host would.
-func draw(f string, src []byte, t scene.Target) (*scene.Scene, []check.Problem, error) {
+func orNone(s string) string {
+	if s == "" {
+		return "no-sheet"
+	}
+	return s
+}
+
+func draw(f string, src []byte, t scene.Target, sh *style.Sheet) (*scene.Scene, []check.Problem, error) {
 	format := inqwire.Map
 	if strings.EqualFold(filepath.Ext(f), ".dot") || strings.EqualFold(filepath.Ext(f), ".gv") {
 		format = inqwire.DOT
 	}
-	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}})
+	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}, Style: sh})
 	if err != nil {
 		return nil, nil, err
 	}

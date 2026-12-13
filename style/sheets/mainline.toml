@@ -1,0 +1,53 @@
+# mainline: a national railway network map, from the published
+# conventions of national rail diagrams: the country's geography kept,
+# lightly (lines straight from station to station), thin lines, every
+# station a small open circle, interchanges and termini larger with a
+# heavier ring and bold names, and a pale ground under dark text.
+[style]
+name = "mainline"
+description = "National rail network: geography kept, thin lines, open circles, bold interchanges."
+
+[style.asserts]
+all = [
+  "labels:horizontal",
+  "markers:interchange=circle",
+  "legend-clear",
+]
+
+[rule."*"]
+angles = "any"
+corner-radius = "0.3em"
+line-gap = "0.15em"
+label-rule = "horizontal"
+background = "#f7f7f4"
+halo = "#f7f7f4"
+
+[rule.line]
+line-width = "0.32em"
+
+[rule."line.ferry"]
+line-width = "0.16em"
+dash = ["0.4em", "0.25em"]
+
+[rule.station]
+marker = "circle"
+marker-size = "0.6em"
+fill = "white"
+colour = "#333333"
+outline-width = "0.1em"
+
+[rule."station.interchange"]
+marker = "circle"
+marker-size = "0.9em"
+outline-width = "0.2em"
+colour = "#1d1d1d"
+bold = true
+
+[rule."station.terminus"]
+marker = "circle"
+marker-size = "0.9em"
+outline-width = "0.2em"
+bold = true
+
+[rule."area.water"]
+fill = "#dfe9ee"

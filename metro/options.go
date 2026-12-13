@@ -26,6 +26,37 @@ type Options struct {
 	// NoUntangle keeps the given positions even where a line doubles
 	// back on a short link (for comparison; see Result.Untangled).
 	NoUntangle bool
+	// CornerRadius rounds the corners of routes, in points; nil for
+	// DefaultCornerRadius, 0 for sharp corners.
+	CornerRadius *float64
+	// LineGap is the gap between lines drawn side by side, in points;
+	// nil for DefaultLineGap.
+	LineGap *float64
+	// Smooth draws each line as one flowing curve through its stops
+	// (style property route-shape = "smooth"): every link a cubic whose
+	// ends follow the line's direction through each stop, instead of
+	// straight runs with rounded corners. Positions are the same.
+	Smooth bool
+}
+
+// Route defaults.
+const (
+	DefaultCornerRadius = 6.0 // points
+	DefaultLineGap      = 1.0 // points
+)
+
+func (o Options) cornerRadius() float64 {
+	if o.CornerRadius != nil {
+		return *o.CornerRadius
+	}
+	return DefaultCornerRadius
+}
+
+func (o Options) lineGap() float64 {
+	if o.LineGap != nil {
+		return *o.LineGap
+	}
+	return DefaultLineGap
 }
 
 // Expand is a TfL-style enlarged centre: within Radius of the centre

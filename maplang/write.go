@@ -271,6 +271,11 @@ func (w *writer) mapTable() {
 	}
 	if !lo.Schematic {
 		w.p("layout = \"geographic\"\n")
+	} else if w.m.LayoutGiven {
+		w.p("layout = \"schematic\"\n")
+	}
+	if s.StyleSheet != "" {
+		w.p("style = %s\n", quote(s.StyleSheet))
 	}
 	if lo.Grid != 0 {
 		w.p("grid = %s\n", num(lo.Grid))
@@ -305,7 +310,7 @@ func (w *writer) mapTable() {
 	if s.Default.FontFamily != "" {
 		font = append(font, "family = "+quote(s.Default.FontFamily))
 	}
-	if s.Default.FontSize != DefaultFontSize {
+	if s.Default.FontSize != DefaultFontSize || s.GivenDefault.FontSize != 0 {
 		font = append(font, "size = "+num(s.Default.FontSize))
 	}
 	if len(font) > 0 {
@@ -339,6 +344,10 @@ func (w *writer) asserts(as []string) {
 	w.list("assert", q, 3)
 }
 
+// derived are the built-in styles whose type size Read derives from the
+// map's (markInterchanges).
+var derived = map[string]bool{"hub": true, "box": true, "note": true}
+
 func (w *writer) styles() {
 	names := make([]string, 0, len(w.s.Styles))
 	for n := range w.s.Styles {
@@ -347,8 +356,16 @@ func (w *writer) styles() {
 	sort.Strings(names)
 	for _, n := range names {
 		st := w.s.Styles[n]
-		if b, ok := Builtin[n]; ok && reflect.DeepEqual(b, st) {
-			continue
+		if b, ok := Builtin[n]; ok && !w.s.Given[n] {
+			// A built-in the source did not write: written only when
+			// changed, apart from the type size Read derives for it.
+			cmp := st
+			if derived[n] {
+				cmp.FontSize = b.FontSize
+			}
+			if reflect.DeepEqual(b, cmp) {
+				continue
+			}
 		}
 		w.p("\n[style.%s]\n", key(n))
 		w.style(st)

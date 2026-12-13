@@ -16,12 +16,6 @@ import (
 // Lines sharing a link are drawn side by side, in an order carried over
 // from the links before, and stations widen to cover them all.
 
-// lineGap is the space between parallel lines, in points.
-const lineGap = 1.0
-
-// cornerRadius rounds the corners of routes, in points.
-const cornerRadius = 6.0
-
 func (l *layout) route(res *Result) {
 	for k, lk := range l.links {
 		a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
@@ -49,7 +43,11 @@ func (l *layout) route(res *Result) {
 			} else {
 				pts = l.edgePoints(lk, e, slots)
 			}
-			e.Route = toBezier(pts, cornerRadius)
+			if l.opt.Smooth && lk.context == nil && !lk.ferry && len(pts) >= 2 {
+				e.Route = l.smooth(lk, e, pts[0], pts[len(pts)-1])
+			} else {
+				e.Route = toBezier(pts, l.opt.cornerRadius())
+			}
 			e.HeadEnd, e.TailEnd = nil, nil
 		}
 	}
@@ -245,11 +243,12 @@ func (l *layout) bundle() map[slotKey]float64 {
 			widths[i] = l.lineWidth(ln)
 			total += widths[i]
 		}
-		total += lineGap * float64(len(lines)-1)
+		gap := l.opt.lineGap()
+		total += gap * float64(len(lines)-1)
 		x := -total / 2
 		for i, ln := range lines {
 			slots[slotKey{k, ln}] = x + widths[i]/2
-			x += widths[i] + lineGap
+			x += widths[i] + gap
 		}
 		done[k] = true
 	}
@@ -293,6 +292,13 @@ func (l *layout) sizeStations(slots map[slotKey]float64) {
 			continue
 		}
 		nd := vt.nodes[0]
+		if nd.Shape == scene.Tick {
+			// A tick reaches its marker size past the lines, on the side
+			// of its name; the box covers either side.
+			d := 2*reach[v] + 2*nd.Size.X
+			nd.Size = geom.Pt(d, d)
+			continue
+		}
 		d := math.Max(nd.Size.X, 2*reach[v]+3)
 		if len(l.linesAt(v)) > 1 {
 			d = math.Max(d, nd.Size.X+2)
@@ -449,6 +455,47 @@ func toBezier(p []geom.Point, r float64) geom.Bezier {
 		cur = b
 	}
 	return line(out, cur, p[len(p)-1])
+}
+
+// smooth is an edge drawn as one cubic from p0 to p3 (its ends, offset
+// to its line's slot) whose ends follow the line's direction through
+// its stops: at a stop between two others the mean of the directions
+// in and out, at a terminus the link's own. Neighbouring links of a
+// line so join without a corner.
+func (l *layout) smooth(lk *link, e *scene.Edge, p0, p3 geom.Point) geom.Bezier {
+	from, to := l.vertOf[e.From], l.vertOf[e.To]
+	a, b := l.verts[from].pos, l.verts[to].pos
+	d := b.Sub(a)
+	n := d.Len()
+	if n < 1e-9 {
+		return toBezier([]geom.Point{p0, p3}, 0)
+	}
+	u := d.Scale(1 / n)
+	ta, tb := u, u
+	if ln := l.s.Line(e.Line); ln != nil {
+		if prev, ok := l.neighbourDir(ln, from, to); ok && prev.Len() > 0 {
+			ta = unit(u.Sub(prev.Scale(1 / prev.Len())))
+		}
+		if next, ok := l.neighbourDir(ln, to, from); ok && next.Len() > 0 {
+			tb = unit(u.Add(next.Scale(1 / next.Len())))
+		}
+	}
+	if ta == (geom.Point{}) {
+		ta = u
+	}
+	if tb == (geom.Point{}) {
+		tb = u
+	}
+	k := p3.Sub(p0).Len() / 3
+	return geom.Bezier{p0, p0.Add(ta.Scale(k)), p3.Sub(tb.Scale(k)), p3}
+}
+
+func unit(p geom.Point) geom.Point {
+	n := p.Len()
+	if n < 1e-9 {
+		return geom.Point{}
+	}
+	return p.Scale(1 / n)
 }
 
 // leaving is the direction the link's route leaves p in, when p is one

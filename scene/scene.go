@@ -57,12 +57,33 @@ type Scene struct {
 	Legend     Legend
 	Assertions []Assertion
 	Extra      Props
-	// Knobs are the style properties set for this scene (see
-	// Properties and Knob); one not set has its default.
+	// Knobs are the style properties set for this scene by its source
+	// and by the host (see Properties and Knob); one not set has the
+	// style sheet's value (SheetKnobs), else its default.
 	Knobs map[string]float64
+	// SheetKnobs are the style properties a style sheet sets: under
+	// Knobs, over the defaults.
+	SheetKnobs map[string]float64
 	// GiveOrder is the style property fit.give: the order in which
-	// things give way to fit the target (see Fit); nil for GiveSteps.
+	// things give way to fit the target (see Fit); nil for the style
+	// sheet's (SheetGive), else GiveSteps.
 	GiveOrder []GiveStep
+	SheetGive []GiveStep
+
+	// StyleSheet is the name of the style sheet the source asks for
+	// ([map] style, a DOT graph's style attribute); "" none. Pipelines
+	// resolve it (package style); a host's sheet replaces it.
+	StyleSheet string
+	// Given are the names of Styles the source wrote itself, as
+	// opposed to a reader's built-in defaults, and GivenDefault the
+	// fields of Default the source set: a style sheet sets only what
+	// the source leaves unset (defaults, then the sheet, then the
+	// source's own hints).
+	Given        map[string]bool
+	GivenDefault Style
+	// Background is the colour the drawing is printed on ("" the
+	// writer's own). Paint.
+	Background string
 	// Fit is how far fitting to Target has gone, set by the pass that
 	// fits (nil: nothing gives); FitReport its outcome, once done.
 	Fit       *Fit
@@ -82,7 +103,10 @@ type Node struct {
 	XLabel *Label // drawn outside the shape, placed by the label solver
 	Class  string
 	Style  Style
-	Layer  string
+	// Sheet is the style sheet's layer over Style: what the sheet sets
+	// that the source leaves unset (set by package style; zero: none).
+	Sheet Style
+	Layer string
 
 	// Pos is the centre, Size the width and height of the shape.
 	// Positioned says Pos is meaningful (set by a layout or by the source).
@@ -136,6 +160,7 @@ type Edge struct {
 
 	Class string
 	Style Style
+	Sheet Style // the style sheet's layer, as Node.Sheet
 	Layer string
 
 	// Route is the drawn path as cubic Bézier control points (start + 3
@@ -156,6 +181,7 @@ type Line struct {
 	Label string // legend text; "" keeps it out of the legend
 	Class string
 	Style Style
+	Sheet Style // the style sheet's layer, as Node.Sheet
 	Stops []string // node IDs in order
 	// Mode is the kind of service ("rail", "metro", "tram", "ferry",
 	// "bus"); free text. Layouts may route by it (a ferry crosses water
@@ -183,6 +209,7 @@ type Group struct {
 	Groups  []string // IDs of groups nested directly inside
 	Class   string
 	Style   Style
+	Sheet   Style // the style sheet's layer, as Node.Sheet
 	Layer   string
 	// Orient is a hub capsule's direction: "horizontal", "vertical", or
 	// "" for the layout to choose.
@@ -209,6 +236,7 @@ type Area struct {
 	Label *Label
 	Class string
 	Style Style
+	Sheet Style // the style sheet's layer, as Node.Sheet
 	Layer string
 	// LabelCost is how much a label covering this area costs the solver,
 	// per unit of covered fraction; 0 means the solver's default.
@@ -272,6 +300,14 @@ type Legend struct {
 	Box         geom.Rect
 	Columns     int
 	ColumnWidth float64
+	// Style paints the legend box: Fill its background, Stroke its
+	// frame, FontColor its text (zero: white, grey, black). Paint.
+	Style Style
+	// Rows are the entries as the legend was measured (frozen by the
+	// label solver), so that paint applied after layout, which could
+	// draw two lines alike, never changes what the legend lists or how
+	// large it is; nil until measured.
+	Rows []LegendEntry
 }
 
 // Assertion is a claim written in the source and checked whenever the
@@ -304,6 +340,10 @@ func ParseAssertions(s string) []Assertion {
 	}
 	return out
 }
+
+// GivenShape is the Extra key a reader sets on a node whose source
+// names its shape, which a style sheet's shape then leaves alone.
+const GivenShape = "inqwire:shape-given"
 
 // Props keeps what a format says that the model has no field for, keyed
 // "format:name" (e.g. "dot:penwidth"), so writers can give it back.

@@ -588,7 +588,7 @@ func (sv *solver) variants(r scene.LabelRef) []variant {
 		return out
 	}
 	wrapped := strings.Join(append([]string{best}, lines[1:]...), "\n")
-	b := measureBlock(sv.m, strings.Split(wrapped, "\n"), l, f)
+	b := measureBlock(sv.m, strings.Split(wrapped, "\n"), l, f, sv.s.TypeFloor())
 	if b.size.X >= l.Size.X-0.5 {
 		return out
 	}

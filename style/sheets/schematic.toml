@@ -1,0 +1,53 @@
+# schematic: the octilinear metro diagram, from the published conventions
+# of schematic transit maps since the 1930s: lines at multiples of 45°,
+# lines of one width, a stop a short tick on the side of its name, an
+# interchange a ring, names horizontal and haloed, sharp-edged and calm.
+[style]
+name = "schematic"
+description = "Octilinear metro diagram: 45° lines, ticks for stops, rings for interchanges."
+
+[style.asserts]
+all = [
+  "angles-in:octilinear:not=ferry",
+  "labels:horizontal",
+  "markers:interchange=circle",
+  "legend-clear",
+]
+
+[rule."*"]
+angles = "octilinear"
+corner-radius = "0.9em"
+line-gap = 0
+label-rule = "horizontal"
+halo-width = 0.3
+
+[rule.line]
+line-width = "0.55em"
+
+[rule."line.ferry"]
+line-width = "0.2em"
+dash = ["0.6em", "0.35em"]
+
+[rule.station]
+marker = "tick"
+marker-size = "0.45em"
+
+[rule."station.terminus"]
+marker = "tick"
+marker-size = "0.6em"
+bold = true
+
+[rule."station.interchange"]
+marker = "circle"
+marker-size = "0.85em"
+outline-width = "0.18em"
+colour = "#1a1a1a"
+fill = "white"
+bold = true
+
+[rule.hub]
+outline-width = "0.18em"
+colour = "#1a1a1a"
+
+[rule."area.water"]
+fill = "#cfe6f5"

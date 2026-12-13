@@ -158,6 +158,12 @@ func (r *reader) read() error {
 			s.Legend.Corner, _ = scene.ParseCompass(v)
 		case "bb", "lp", "lwidth", "lheight":
 			// layout output; recomputed
+		case "style":
+			if SheetName(v) {
+				s.StyleSheet = v // InqWire's style sheet, never Graphviz's
+				continue
+			}
+			s.Extra[dot.Prefix+k] = v
 		default:
 			s.Extra[dot.Prefix+k] = v
 		}
@@ -248,6 +254,27 @@ func recordLabel(s string) (string, []string) {
 		lines[i] = strings.TrimSpace(lines[i])
 	}
 	return strings.Join(lines, "\n"), ports
+}
+
+// graphvizStyles are the words of Graphviz's own style attribute.
+var graphvizStyles = map[string]bool{"filled": true, "rounded": true, "dashed": true, "dotted": true, "bold": true, "solid": true,
+	"invis": true, "invisible": true, "striped": true, "wedged": true, "radial": true, "diagonals": true, "tapered": true}
+
+// SheetName reports whether a root graph's style attribute names an
+// InqWire style sheet ("pocket-guide", "plain.toml") rather than
+// Graphviz's style words (filled, rounded, …), which a root graph's
+// style sets for its clusters.
+func SheetName(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return false
+	}
+	for w := range styleWords(v) {
+		if graphvizStyles[w] || strings.HasPrefix(w, "setlinewidth") {
+			return false
+		}
+	}
+	return true
 }
 
 func styleWords(v string) map[string]bool {
@@ -415,6 +442,9 @@ func (r *reader) node(n *cgraph.Node, names []string) error {
 	default:
 		node.Shape = scene.Box
 		node.Extra[dot.Prefix+"shape"] = a["shape"]
+	}
+	if shape != "" {
+		node.Extra[scene.GivenShape] = "true" // a style sheet's shape leaves it alone
 	}
 	delete(a, "shape")
 	text := id
@@ -650,6 +680,9 @@ func (r *reader) subgraphs(g *cgraph.Graph, names []string, depth int) ([]string
 			}
 		}
 		delete(a, "label")
+		if r.s.StyleSheet != "" && a["style"] == r.s.StyleSheet {
+			delete(a, "style") // the root's sheet, inherited: not the cluster's
+		}
 		grp.Style = readStyle(a, "group")
 		if c, ok := a["class"]; ok {
 			grp.Class = c

@@ -30,6 +30,13 @@ func (m *Map) fit(t scene.Target, st scene.Fit) {
 	w, h := t.Width, t.Height
 	if h <= 0 {
 		h = w * h0 / w0
+	} else if s.KnobOn(scene.KnobAspect) {
+		// aspect = keep: the canvas as written, as large as fits the box.
+		if float64(w*h0) > float64(h*w0) {
+			w = h * w0 / h0
+		} else {
+			h = w * h0 / w0
+		}
 	}
 	k := w / w0 // canvas scale
 	f0 := s.Default.FontSize
@@ -39,40 +46,14 @@ func (m *Map) fit(t scene.Target, st scene.Fit) {
 	r := spec.Font / f0 // type scale
 	s.Canvas = geom.R(0, 0, w, h)
 	s.Target, s.Scale = t, 1
-	scaleStyle := func(st *scene.Style) {
-		st.FontSize *= r
-		st.StrokeWidth *= r
-		for i := range st.Dash {
-			st.Dash[i] *= r
-		}
-	}
-	scaleStyle(&s.Default)
-	for name, st := range s.Styles {
-		st.Dash = append([]float64(nil), st.Dash...)
-		scaleStyle(&st)
-		s.Styles[name] = st
-	}
+	m.scaleType(r)
+	m.typeScale = r
 	for _, n := range s.Nodes {
-		scaleStyle(&n.Style)
-		n.Size = n.Size.Scale(r)
 		if n.Pinned && n.Positioned {
 			n.Pos = n.Pos.Scale(k)
 		}
-		if n.XLabel != nil && n.XLabel.Hint.HasOffset {
-			n.XLabel.Hint.Offset = n.XLabel.Hint.Offset.Scale(r)
-		}
-	}
-	for _, l := range s.Lines {
-		scaleStyle(&l.Style)
-	}
-	for _, e := range s.Edges {
-		scaleStyle(&e.Style)
-	}
-	for _, g := range s.Groups {
-		scaleStyle(&g.Style)
 	}
 	for _, a := range s.Areas {
-		scaleStyle(&a.Style)
 		if a.Anchor != nil && a.GeoAnchor == nil {
 			p := a.Anchor.Scale(k)
 			a.Anchor = &p
@@ -96,4 +77,52 @@ func (m *Map) fit(t scene.Target, st scene.Fit) {
 	}
 	lo.Grid *= k
 	lo.Simplify *= k
+}
+
+// scaleType scales every type size, line width, dash, station size and
+// label offset by r, keeping their proportions (fit, and a style
+// sheet's type as written).
+func (m *Map) scaleType(r float64) {
+	s := m.Scene
+	scaleStyle := func(st *scene.Style) {
+		st.FontSize *= r
+		st.StrokeWidth *= r
+		if len(st.Dash) > 0 {
+			st.Dash = append([]float64(nil), st.Dash...)
+		}
+		for i := range st.Dash {
+			st.Dash[i] *= r
+		}
+	}
+	scaleStyle(&s.Default)
+	for name, st := range s.Styles {
+		scaleStyle(&st)
+		s.Styles[name] = st
+	}
+	for _, n := range s.Nodes {
+		scaleStyle(&n.Style)
+		n.Size = n.Size.Scale(r)
+		if n.XLabel != nil && n.XLabel.Hint.HasOffset {
+			n.XLabel.Hint.Offset = n.XLabel.Hint.Offset.Scale(r)
+		}
+	}
+	for _, l := range s.Lines {
+		scaleStyle(&l.Style)
+	}
+	for _, e := range s.Edges {
+		scaleStyle(&e.Style)
+	}
+	for _, g := range s.Groups {
+		scaleStyle(&g.Style)
+	}
+	for _, a := range s.Areas {
+		scaleStyle(&a.Style)
+	}
+}
+
+// retype sets the map's type as written to r times its own, every
+// other size in proportion (a style sheet's font-size on the drawing).
+func (m *Map) retype(r float64) {
+	m.scaleType(r)
+	m.typeScale = m.scale() * r
 }

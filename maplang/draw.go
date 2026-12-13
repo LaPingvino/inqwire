@@ -11,6 +11,7 @@ import (
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/metro"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/style"
 	"github.com/LaPingvino/inqwire/text"
 )
 
@@ -30,8 +31,15 @@ type Options struct {
 	// the target, over the map's own [map] give.
 	Give []scene.GiveStep
 	// Family is the house font: the family list text prints in when the
-	// map names none ([map] font family); "" for InqWire's.
+	// map names none ([map] font family); "" for InqWire's. It is the
+	// host's, so a style sheet's family does not replace it.
 	Family string
+	// Style is the style sheet the map is drawn in; nil for the one its
+	// [map] style names (resolved through Lookup), or none.
+	Style *style.Sheet
+	// Lookup finds a sheet file a map's [map] style names (a name ending
+	// in .toml); nil: shipped sheets only.
+	Lookup style.Lookup
 	// probe draws a map with a target with nothing given (fitPass's
 	// first try only): enough to compare enlargements, which are then
 	// fitted once, the winner only.
@@ -69,6 +77,14 @@ var GrowFactors = []float64{1, 1.25, 1.5, 1.8}
 // include expand_grown, a note with the factor used, and the drawing's
 // Map and Scene are a copy of m, laid out (m itself is not).
 func DrawMap(m *Map, opt Options) (*Drawing, error) {
+	if opt.Style == nil && m.Scene.StyleSheet != "" {
+		sh, err := style.Resolve(m.Scene.StyleSheet, opt.Lookup)
+		if err != nil {
+			return nil, &Error{"map.style", err.Error()}
+		}
+		opt.Style = sh
+	}
+	opt.Style.Prepare(m.Scene)
 	setKnobs(m.Scene, opt.Knobs)
 	e := m.Layout.Expand
 	if e == nil && m.Layout.Schematic && !m.NoExpand && m.Scene.KnobOn(scene.KnobExpandAuto) {
@@ -279,6 +295,7 @@ func score(ps []check.Problem) float64 {
 }
 
 func drawOnce(m *Map, opt Options) (*Drawing, error) {
+	opt.Style.Prepare(m.Scene)
 	setKnobs(m.Scene, opt.Knobs)
 	if opt.Give != nil {
 		m.Scene.GiveOrder = opt.Give
@@ -313,6 +330,7 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 				return nil, err
 			}
 			mm.Scene.Knobs, mm.Scene.GiveOrder = knobs, give
+			opt.Style.Prepare(mm.Scene)
 		}
 		first = false
 		mm.fit(t, st)
@@ -419,13 +437,17 @@ func hasLabels(s *scene.Scene, imp float64, stops bool) bool {
 	return false
 }
 
-// drawPlain lays out, labels and checks m as it is.
+// drawPlain lays out, labels and checks m as it is, in its style
+// sheet: the layout-shaping properties before layout, the paint once
+// every position and name is placed, before the checks.
 func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	d := &Drawing{Map: m, Scene: m.Scene}
 	if opt.Family != "" && m.Scene.Default.FontFamily == "" {
 		m.Scene.Default.FontFamily = opt.Family
+		m.Scene.GivenDefault.FontFamily = opt.Family // the host's: over the sheet
 	}
-	res, err := metro.Layout(m.Scene, m.Layout)
+	lo := m.styleLayout(opt.Style)
+	res, err := metro.Layout(m.Scene, lo)
 	if err != nil {
 		return nil, err
 	}
@@ -435,6 +457,7 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	}
 	d.Layout = res
 	d.Solve = label.Solve(m.Scene, opt.Measurer, opt.Solve)
+	opt.Style.Apply(m.Scene, style.PhasePaint, style.Context{PtScale: m.scale()})
 	co := opt.Check
 	co.Unplaced = d.Solve.Unplaced
 	co.Moved = d.Solve.Moved
@@ -452,6 +475,60 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	}
 	d.Problems = check.Run(m.Scene, co)
 	return d, nil
+}
+
+// scale is the map's type scale (1 unless fitted).
+func (m *Map) scale() float64 {
+	if m.typeScale > 0 {
+		return m.typeScale
+	}
+	return 1
+}
+
+// styleLayout applies the style sheet's layout-shaping properties to
+// the map (once: a map drawn again keeps them) and gives the layout
+// options with the sheet's angles, grid, margin and routes where the
+// source sets none. A sheet's type size as written scales the map as
+// [map] font size would, unless it is fitted to a size class (whose
+// type then holds) or names its own.
+func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
+	lo := m.Layout
+	if sh == nil {
+		return lo
+	}
+	s := m.Scene
+	if !m.styled {
+		dp := sh.DrawingProps(s, style.Context{PtScale: m.scale()})
+		if dp.FontSize != nil && *dp.FontSize > 0 && s.Fit == nil && s.GivenDefault.FontSize == 0 && s.Default.FontSize > 0 {
+			m.retype(*dp.FontSize / s.Default.FontSize)
+		}
+		sh.Apply(s, style.PhaseLayout, style.Context{PtScale: m.scale()})
+		for _, a := range sh.Asserts {
+			s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
+		}
+		m.styled = true
+	}
+	dp := sh.DrawingProps(s, style.Context{PtScale: m.scale()})
+	if dp.Angles != "" && !m.LayoutGiven {
+		lo.Schematic = dp.Angles == "octilinear"
+	}
+	if dp.Grid != nil && lo.Grid == 0 {
+		lo.Grid = *dp.Grid
+	}
+	if dp.Margin != nil && !m.marginSet {
+		lo.Margin = *dp.Margin
+		if s.Fit != nil && s.Fit.Spacing {
+			lo.Margin = math.Max(lo.Margin*s.Knob(scene.KnobSpacing), s.Default.FontSize/2)
+		}
+	}
+	if dp.CornerRadius != nil {
+		lo.CornerRadius = dp.CornerRadius
+	}
+	if dp.LineGap != nil {
+		lo.LineGap = dp.LineGap
+	}
+	lo.Smooth = dp.RouteShape == "smooth"
+	return lo
 }
 
 // sortProblems keeps check.Run's order: by code, subject, message.

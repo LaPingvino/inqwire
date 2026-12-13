@@ -34,7 +34,7 @@ func (c *checker) hubJoins(g *scene.Group, members []string, laid bool, fail rep
 // nameOf is the label that names a node: its own, or its hub's.
 func (c *checker) nameOf(n *scene.Node) (*scene.Label, geom.Rect, scene.Style) {
 	if n.XLabel != nil {
-		return n.XLabel, n.Bounds(), c.s.Resolve(n.Class, n.Style)
+		return n.XLabel, n.Bounds(), c.s.NodeStyle(n)
 	}
 	for _, g := range c.s.Groups {
 		if g.Kind != "hub" || g.Label == nil {
@@ -42,7 +42,7 @@ func (c *checker) nameOf(n *scene.Node) (*scene.Label, geom.Rect, scene.Style) {
 		}
 		for _, m := range c.s.AllMembers(g) {
 			if m == n.ID {
-				return g.Label, g.Bounds, c.s.Resolve(g.Class, g.Style)
+				return g.Label, g.Bounds, c.s.GroupStyle(g)
 			}
 		}
 	}

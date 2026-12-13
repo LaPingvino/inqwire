@@ -12,6 +12,7 @@ import (
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
 	"github.com/LaPingvino/inqwire/scene"
+	"github.com/LaPingvino/inqwire/style"
 	"github.com/LaPingvino/inqwire/text"
 )
 
@@ -76,6 +77,46 @@ type Options struct {
 	// host's own tests. Their outcomes follow the source's in
 	// Result.Assertions; their failures are in Result.Problems.
 	Assert []string
+	// Style is the style sheet the drawing is drawn in (docs/
+	// STYLES.md): style.Resolve for a shipped one by name, style.Parse
+	// for a sheet's bytes. It replaces the one the source names ([map]
+	// style, a DOT graph's style); nil: the source's, or none. A
+	// sheet sets what the source leaves unset; Knobs and Family win
+	// over it.
+	Style *style.Sheet
+	// Lookup finds the sheet files a source names (a [map] style or an
+	// extends ending in .toml): style.FSLookup(os.DirFS(dir)) for the
+	// folder of the document. Nil: shipped sheets only.
+	Lookup style.Lookup
+}
+
+// sheet is the style sheet a scene is drawn in: the host's, else the
+// one the source names, else none.
+func (opt Options) sheet(name string) (*style.Sheet, error) {
+	if opt.Style != nil || name == "" {
+		return opt.Style, nil
+	}
+	sh, err := style.Resolve(name, opt.Lookup)
+	if err != nil {
+		return nil, fmt.Errorf("inqwire: %w", err)
+	}
+	return sh, nil
+}
+
+// fitOf applies a sheet's fit to a target: width drops the height,
+// content draws the drawing at its own size (the target is the host's
+// to fit it in afterwards, Result.ScaleBy).
+func fitOf(sh *style.Sheet, t scene.Target) scene.Target {
+	if sh == nil {
+		return t
+	}
+	switch sh.Fit.Fit {
+	case "width":
+		t.Height = 0
+	case "content":
+		return scene.Target{}
+	}
+	return t
 }
 
 // ErrNoDOT is returned for a DOT source when Options.DOT is nil.
@@ -102,7 +143,15 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	)
 	switch f {
 	case Map:
-		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs, Give: opt.Give, Family: opt.Family})
+		m, err := maplang.Read(src)
+		if err != nil {
+			return nil, err
+		}
+		sh, err := opt.sheet(m.Scene.StyleSheet)
+		if err != nil {
+			return nil, err
+		}
+		d, err := maplang.DrawMap(m, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: fitOf(sh, opt.Target), Knobs: opt.Knobs, Give: opt.Give, Family: opt.Family, Style: sh, Lookup: opt.Lookup})
 		if err != nil {
 			return nil, err
 		}
@@ -118,9 +167,21 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			err error
 			v   layoutVariant
 		)
+		if opt.Style == nil {
+			// the sheet the graph names decides the fit too
+			if ps, err := opt.DOT.Parse(ctx, src); err == nil && ps.StyleSheet != "" {
+				sh, err := opt.sheet(ps.StyleSheet)
+				if err != nil {
+					return nil, err
+				}
+				opt.Style = sh
+			}
+		}
+		opt.Target = fitOf(opt.Style, opt.Target)
 		if s, res, v, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
 		}
+		opt.Style.Apply(s, style.PhasePaint, style.Context{})
 		if reflow := reflowOf(s); reflow != "" {
 			var why []string
 			if v.rankdir != "" || v.stagger > 1 {

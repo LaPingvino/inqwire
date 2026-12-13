@@ -1,0 +1,26 @@
+# pocket-guide: the fitting rules of a pocket transit guide, for any
+# look (it extends base; extend it, or copy its [style.fit], to combine
+# it with another sheet). Type is never under 6 pt, a hard floor; when a
+# map does not fit, the least important names give way first, then
+# minor stops, then spacing, and type last, only down to the floor:
+# a map that drops minor names and says so beats one that is complete
+# and unreadable. Every name stays close to its station and the legend
+# covers nothing.
+[style]
+name = "pocket-guide"
+extends = "base"
+description = "Pocket transit guide: a 6 pt floor and the give order minor-labels, detail, spacing, type."
+
+[style.fit]
+min-type = 6
+give = ["minor-labels", "detail", "spacing", "type"]
+
+[style.asserts]
+all = [
+  "min-type:6",
+  "label-distance:1.5em",
+  "legend-clear",
+]
+
+[rule."*"]
+halo-width = 0.32

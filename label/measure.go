@@ -34,8 +34,9 @@ func Measure(s *scene.Scene, m text.Measurer) {
 	if m == nil {
 		m = text.Default
 	}
+	floor := s.TypeFloor()
 	for _, r := range s.Labels() {
-		v := measureBlock(m, r.Label.Lines(), r.Label, FontOf(r.Style))
+		v := measureBlock(m, r.Label.Lines(), r.Label, FontOf(r.Style), floor)
 		v.set(r.Label)
 	}
 }
@@ -103,20 +104,25 @@ func (b block) set(l *scene.Label) {
 
 // measureBlock measures name lines in font f with the label's sublabel
 // and badges under them.
-func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font) block {
+func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font, floor float64) block {
 	b := text.MeasureLines(m, lines, f)
 	out := block{size: geom.Pt(b.Width, b.Height), ascent: b.Ascent, lineHeight: b.LineHeight}
 	if l.Sub != "" {
 		sf := SubFont(f)
+		sf.Size = max(sf.Size, floor)
 		sb := text.MeasureLines(m, []string{l.Sub}, sf)
 		out.subTop = out.size.Y + SubGap*f.Size + sb.Ascent
 		out.subSize = sf.Size
 		out.size = geom.Pt(max(out.size.X, sb.Width), out.size.Y+SubGap*f.Size+sb.Height)
 	}
 	if len(l.Badges) > 0 {
-		bf := BadgeFont(f)
+		bfont := f // the name's font as badges take it
+		if BadgeFont(f).Size < floor {
+			bfont.Size = floor / BadgeScale // badges at the floor
+		}
+		bf := BadgeFont(bfont)
 		w := 0.0
-		out.badgeWidths = BadgeWidths(m, l.Badges, f)
+		out.badgeWidths = BadgeWidths(m, l.Badges, bfont)
 		for i, bw := range out.badgeWidths {
 			if i > 0 {
 				w += BadgeSpace * bf.Size
@@ -255,14 +261,14 @@ const (
 // smaller.
 func LegendFont(s *scene.Scene) text.Font {
 	f := FontOf(s.Default)
-	f.Size *= 0.85
+	f.Size = s.AtFloor(f.Size * 0.85)
 	return f
 }
 
 // NoteFont is the font of footnotes at the foot of the legend box.
 func NoteFont(s *scene.Scene) text.Font {
 	f := FontOf(s.Default)
-	f.Size *= 0.8
+	f.Size = s.AtFloor(f.Size * 0.8)
 	f.Bold = false
 	return f
 }
@@ -340,6 +346,7 @@ func LayoutLegend(s *scene.Scene, m text.Measurer) {
 // Columns take at most share of the canvas width, and only when the
 // rows take more than tall of its height.
 func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h float64, ok bool) {
+	s.FreezeLegend()
 	entries := s.LegendEntries()
 	if !s.Legend.Show {
 		entries = nil

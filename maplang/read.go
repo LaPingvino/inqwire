@@ -41,6 +41,17 @@ type Map struct {
 	// NoExpand ([map] expand = false) keeps a crowded centre as it is
 	// (see AutoFactors).
 	NoExpand bool
+	// LayoutGiven says the source chose the layout ([map] layout), which
+	// a style sheet's angles then leave alone.
+	LayoutGiven bool
+
+	// typeScale is how fit scaled the map's lengths with its type (1
+	// when not fitted): a style sheet's lengths in points scale alike.
+	typeScale float64
+	// styled says the style sheet's layout phase has been applied.
+	styled bool
+	// marginSet says the source gave [map] margin.
+	marginSet bool
 }
 
 // Box is how a [box] table places its box: at Pos (top-left, points)
@@ -637,6 +648,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	} else if ok {
 		r.m.Layout.Margin = m
+		r.m.marginSet = true
 	}
 	if g, ok, err := t.num("grid"); err != nil {
 		return nil, err
@@ -647,6 +659,9 @@ func (r *reader) readMap(v any) ([]string, error) {
 		return nil, err
 	} else if ok {
 		r.m.Layout.Simplify = g
+	}
+	if s.StyleSheet, err = t.str("style"); err != nil {
+		return nil, err
 	}
 	casing, err := t.str("casing")
 	if err != nil {
@@ -667,6 +682,7 @@ func (r *reader) readMap(v any) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.m.LayoutGiven = layout != ""
 	switch layout {
 	case "", "schematic", "tfl", "octilinear":
 		r.m.Layout.Schematic = true
@@ -733,10 +749,12 @@ func (r *reader) readMap(v any) ([]string, error) {
 		if s.Default.FontFamily, err = ft.str("family"); err != nil {
 			return nil, err
 		}
+		s.GivenDefault.FontFamily = s.Default.FontFamily
 		if f, ok, err := ft.num("size"); err != nil {
 			return nil, err
 		} else if ok {
 			s.Default.FontSize = f
+			s.GivenDefault.FontSize = f
 		}
 		if err := ft.done(); err != nil {
 			return nil, err
@@ -851,6 +869,10 @@ func (r *reader) readStyle(id string, v any) error {
 		return err
 	}
 	r.m.Scene.Styles[id] = st
+	if r.m.Scene.Given == nil {
+		r.m.Scene.Given = map[string]bool{}
+	}
+	r.m.Scene.Given[id] = true
 	return nil
 }
 
