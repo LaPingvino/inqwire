@@ -1,0 +1,376 @@
+# Lindau (Bodensee) town buses (Stadtbus lines 1 to 5): a small bus
+# network. Written on a first try as a guide author would, then left
+# alone: no label hints.
+# Source: OpenStreetMap, route=bus relations of Stadtwerke Lindau and
+# their stop nodes, via the Overpass API (maps.mail.ru instance),
+# retrieved 2026-12-12. Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# Line colours: the relations' colour tags, CSS colour names as tagged.
+# A stop is the mean of its positions over both directions, by name;
+# each line follows its longest direction's stop order.
+
+# Relations: 1 5870923/1342463, 2 5881250/1342469, 3 2898434/5900066, 4 2235951/5853288, 5 13905762/13905761
+
+[map]
+title = "Lindau Stadtbus"
+width = 480
+height = 420
+layout = "schematic"
+font = { family = "Jost, sans-serif", size = 8 }
+legend = { title = "Stadtbus", corner = "sw" }
+assert = ["legend"]
+
+[station.oberhochsteg]
+name = "Oberhochsteg"
+at = [9.73699, 47.55162]
+
+[station.rickenbach]
+name = "Rickenbach"
+at = [9.72769, 47.55491]
+
+[station.bayerstrasse]
+name = "Bayerstraße"
+at = [9.72303, 47.55594]
+
+[station.nobelstrasse]
+name = "Nobelstraße"
+at = [9.72027, 47.55700]
+
+[station.wannental]
+name = "Wannental"
+at = [9.71826, 47.55911]
+
+[station.lugeckstrasse]
+name = "Lugeckstraße"
+at = [9.71359, 47.55846]
+
+[station.schule-reutin]
+name = "Schule Reutin"
+at = [9.70898, 47.55879]
+
+[station.wiedemannstrasse]
+name = "Wiedemannstraße"
+at = [9.70927, 47.55649]
+
+[station.buttlerhugel]
+name = "Buttlerhügel"
+at = [9.70737, 47.55410]
+
+[station.anheggerstrasse-zup]
+name = "Anheggerstraße (ZUP)"
+at = [9.69205, 47.55610]
+
+[station.oberreitnau-nord]
+name = "Oberreitnau Nord"
+at = [9.68532, 47.59769]
+
+[station.emersberg-oberreitnau]
+name = "Emersberg/Oberreitnau"
+at = [9.68387, 47.59655]
+
+[station.marienplatz]
+name = "Marienplatz"
+at = [9.68361, 47.59352]
+
+[station.kapelle]
+name = "Kapelle"
+at = [9.68405, 47.59041]
+
+[station.paradies]
+name = "Paradies"
+at = [9.68416, 47.58471]
+
+[station.schonau]
+name = "Schönau"
+at = [9.67370, 47.57448]
+
+[station.entenberg]
+name = "Entenberg"
+at = [9.67638, 47.57129]
+
+[station.hoyren-gh-sonne]
+name = "Hoyren Gh Sonne"
+at = [9.67932, 47.56629]
+
+[station.krankenhaus]
+name = "Krankenhaus"
+at = [9.68276, 47.56290]
+
+[station.holbeinstrasse]
+name = "Holbeinstraße"
+at = [9.68592, 47.55956]
+
+[station.am-torggel]
+name = "Am Torggel"
+at = [9.68790, 47.55823]
+
+[station.aeschach]
+name = "Aeschach"
+at = [9.68932, 47.55681]
+
+[station.langenweg]
+name = "Langenweg"
+at = [9.69223, 47.55303]
+
+[station.toskana]
+name = "Toskana"
+at = [9.69231, 47.55092]
+
+[station.heidenmauer]
+name = "Heidenmauer"
+at = [9.68847, 47.54818]
+
+[station.inselhalle]
+name = "Inselhalle"
+at = [9.68614, 47.54813]
+
+[station.westliche-insel]
+name = "Westliche Insel"
+at = [9.67971, 47.54650]
+
+[station.maximilianstrasse]
+name = "Maximilianstraße"
+at = [9.68189, 47.54607]
+
+[station.inselbahnhof]
+name = "Inselbahnhof"
+at = [9.68115, 47.54491]
+
+[station.unterreitnau]
+name = "Unterreitnau"
+at = [9.66267, 47.59039]
+
+[station.eggatsweiler-abz]
+name = "Eggatsweiler, Abz."
+at = [9.67066, 47.59187]
+
+[station.hochbuch]
+name = "Hochbuch"
+at = [9.68519, 47.56944]
+
+[station.heimesreutin]
+name = "Heimesreutin"
+at = [9.68962, 47.56918]
+
+[station.gstaudweg]
+name = "Gstäudweg"
+at = [9.69188, 47.56577]
+
+[station.schloss-moos]
+name = "Schloß Moos"
+at = [9.69208, 47.56246]
+
+[station.christuskirche]
+name = "Christuskirche"
+at = [9.69147, 47.55861]
+
+[station.kamelbuckel]
+name = "Kamelbuckel"
+at = [9.71374, 47.55325]
+
+[station.therme-lindau]
+name = "Therme Lindau"
+at = [9.71581, 47.54949]
+
+[station.stadtwerke]
+name = "Stadtwerke"
+at = [9.71863, 47.55395]
+
+[station.von-behring-strasse]
+name = "Von-Behring-Straße"
+at = [9.72351, 47.55259]
+
+[station.gewerbegebiet]
+name = "Gewerbegebiet"
+at = [9.72735, 47.54934]
+
+[station.rehlings-weissensberg]
+name = "Rehlings/Weißensberg"
+at = [9.71571, 47.57992]
+
+[station.gitzenweiler-hof]
+name = "Gitzenweiler Hof"
+at = [9.70695, 47.58617]
+
+[station.lindenstrasse-weissensberg]
+name = "Lindenstraße/Weißensberg"
+at = [9.72023, 47.57698]
+
+[station.motzacher-wald]
+name = "Motzacher Wald"
+at = [9.71222, 47.56965]
+
+[station.inselbrauerei]
+name = "Inselbrauerei"
+at = [9.70895, 47.56236]
+
+[station.rotmoosstrasse]
+name = "Rotmoosstraße"
+at = [9.70681, 47.56032]
+
+[station.rennerle]
+name = "Rennerle"
+at = [9.70174, 47.56311]
+
+[station.aeschach-friedhof]
+name = "Aeschach Friedhof"
+at = [9.69828, 47.56299]
+
+[station.v-heider-gymnasium]
+name = "V.-Heider-Gymnasium"
+at = [9.69568, 47.56044]
+
+[station.larche]
+name = "Lärche"
+at = [9.68870, 47.55512]
+
+[station.musikschule]
+name = "Musikschule"
+at = [9.68694, 47.55569]
+
+[station.wackerstrasse]
+name = "Wackerstraße"
+at = [9.68596, 47.55835]
+
+[station.giebelbach]
+name = "Giebelbach"
+at = [9.68225, 47.55846]
+
+[station.schwesternberg]
+name = "Schwesternberg"
+at = [9.67479, 47.55862]
+
+[station.schachener-hof]
+name = "Schachener Hof"
+at = [9.66991, 47.55984]
+
+[station.enzisweiler-post]
+name = "Enzisweiler Post"
+at = [9.66638, 47.56298]
+
+[station.johannes-d-taufer]
+name = "Johannes d. Täufer"
+at = [9.66420, 47.56098]
+
+[station.ebnet]
+name = "Ebnet"
+at = [9.66197, 47.56051]
+
+[station.degelstein]
+name = "Degelstein"
+at = [9.65784, 47.56014]
+
+[station.alwind]
+name = "Alwind"
+at = [9.65481, 47.55946]
+
+[station.spielbank]
+name = "Spielbank"
+at = [9.68960, 47.54829]
+
+[station.bodenseegymnasium]
+name = "Bodenseegymnasium"
+at = [9.69623, 47.55899]
+
+[station.blauwiese]
+name = "Blauwiese"
+at = [9.70050, 47.55886]
+
+[station.kochlin]
+name = "Köchlin"
+at = [9.70372, 47.55876]
+
+[station.josefskirche]
+name = "Josefskirche"
+at = [9.70506, 47.55529]
+
+[station.reutin-bahnhof]
+name = "Reutin-Bahnhof"
+at = [9.70468, 47.55284]
+
+[station.strandbad-b12]
+name = "Strandbad/B12"
+at = [9.71311, 47.55222]
+
+[station.bahlsen]
+name = "Bahlsen"
+at = [9.72360, 47.54816]
+
+[station.metzeler]
+name = "Metzeler"
+at = [9.72780, 47.54608]
+
+[station.versohnerkirche]
+name = "Versöhnerkirche"
+at = [9.73190, 47.54444]
+
+[station.kopernikusplatz-zech]
+name = "Kopernikusplatz/Zech"
+at = [9.73389, 47.54081]
+
+[station.leiblachstrasse]
+name = "Leiblachstraße"
+at = [9.73215, 47.53935]
+
+[station.grenzsiedlung]
+name = "Grenzsiedlung"
+at = [9.73414, 47.53786]
+
+[line.1]
+name = "Bus 1"
+mode = "bus"
+colour = "maroon"
+stations = [
+  "oberhochsteg", "rickenbach", "bayerstrasse", "nobelstrasse",
+  "wannental", "lugeckstrasse", "schule-reutin", "wiedemannstrasse",
+  "buttlerhugel", "anheggerstrasse-zup"
+]
+
+[line.2]
+name = "Bus 2"
+mode = "bus"
+colour = "teal"
+stations = [
+  "oberreitnau-nord", "emersberg-oberreitnau", "marienplatz", "kapelle",
+  "paradies", "schonau", "entenberg", "hoyren-gh-sonne", "krankenhaus",
+  "holbeinstrasse", "am-torggel", "aeschach", "anheggerstrasse-zup",
+  "langenweg", "toskana", "heidenmauer", "inselhalle", "westliche-insel",
+  "maximilianstrasse", "inselbahnhof"
+]
+
+[line.3]
+name = "Bus 3"
+mode = "bus"
+colour = "yellow"
+stations = [
+  "unterreitnau", "eggatsweiler-abz", "schonau", "entenberg",
+  "hoyren-gh-sonne", "hochbuch", "heimesreutin", "gstaudweg",
+  "schloss-moos", "christuskirche", "anheggerstrasse-zup", "buttlerhugel",
+  "kamelbuckel", "therme-lindau", "stadtwerke", "von-behring-strasse",
+  "gewerbegebiet"
+]
+
+[line.4]
+name = "Bus 4"
+mode = "bus"
+colour = "navy"
+stations = [
+  "rehlings-weissensberg", "gitzenweiler-hof",
+  "lindenstrasse-weissensberg", "motzacher-wald", "inselbrauerei",
+  "rotmoosstrasse", "rennerle", "aeschach-friedhof", "v-heider-gymnasium",
+  "larche", "musikschule", "wackerstrasse", "giebelbach", "schwesternberg",
+  "schachener-hof", "enzisweiler-post", "johannes-d-taufer", "ebnet",
+  "degelstein", "alwind"
+]
+
+[line.5]
+name = "Bus 5"
+mode = "bus"
+colour = "lightblue"
+stations = [
+  "inselbahnhof", "maximilianstrasse", "inselhalle", "spielbank",
+  "toskana", "langenweg", "anheggerstrasse-zup", "bodenseegymnasium",
+  "blauwiese", "kochlin", "josefskirche", "reutin-bahnhof",
+  "strandbad-b12", "bahlsen", "metzeler", "versohnerkirche",
+  "kopernikusplatz-zech", "leiblachstrasse", "grenzsiedlung"
+]

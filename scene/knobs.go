@@ -1,0 +1,175 @@
+package scene
+
+import (
+	"fmt"
+	"sort"
+)
+
+// Style properties. Every choice of layout, labelling and checking that
+// a house style may want to set (how large pocket type is, what a
+// leader line costs, when a legend goes into columns, when a crowded
+// centre is enlarged) is a named property with a default, read in one
+// place: Scene.Knob. A style layer sets them in Scene.Knobs; a property
+// not set there has its default. The names are those a style sheet
+// would use: a layer, a dot, a dashed name.
+type Property struct {
+	Name    string
+	Default float64
+	Doc     string
+}
+
+// Property names, by the layer that reads them.
+const (
+	// scene: size classes (ClassSpec), per class.
+	KnobSizeFont     = "size.%s.font"
+	KnobSizeMinFont  = "size.%s.min-font"
+	KnobSizeMaxWidth = "size.%s.max-width"
+
+	// label: the ladder for a name with no room.
+	KnobLeaders        = "label.leaders"
+	KnobLeaderCost     = "label.leader-cost"
+	KnobDropMinorCost  = "label.drop-minor-cost"
+	KnobDropNormalCost = "label.drop-normal-cost"
+	// label: group titles step aside from edges running through them.
+	KnobTitleDodge = "label.title-dodge"
+	// label: legend columns.
+	KnobLegendColumnsMin   = "legend.columns-min"
+	KnobLegendColumnsMax   = "legend.columns-max"
+	KnobLegendTallShare    = "legend.tall-share"
+	KnobLegendColumnsShare = "legend.columns-share"
+	// legend.columns-share-crowded: the share a legend may take when
+	// at columns-share it covers stations wherever it goes.
+	KnobLegendColumnsShareCrowded = "legend.columns-share-crowded"
+
+	// maplang: the automatic enlargement of a crowded centre.
+	KnobExpandAuto        = "expand.auto"
+	KnobExpandAutoRadius  = "expand.auto-radius"
+	KnobExpandAutoShare   = "expand.auto-share"
+	KnobExpandAutoDensity = "expand.auto-density"
+	// fitting (see Fit): the floor, what may give, by how much.
+	KnobMinType          = "fit.min-type"
+	KnobLabelsImportance = "fit.labels-importance"
+	KnobDetailImportance = "fit.detail-importance"
+	KnobSpacing          = "fit.spacing"
+	KnobTypeStep         = "fit.type-step"
+
+	// maplang: input checks.
+	KnobFarOutFactor = "check.far-out-factor"
+	KnobFarOutKm     = "check.far-out-km"
+)
+
+// Properties are all style properties with their defaults.
+var Properties = func() []Property {
+	ps := []Property{
+		{KnobLeaders, 1, "1: a name with no room beside its node may go further out with a leader line; 0: never"},
+		{KnobLeaderCost, 30, "what a leader line costs a name, against the solver's other weights"},
+		{KnobDropMinorCost, 18, "what leaving out a minor name costs"},
+		{KnobDropNormalCost, 28, "what leaving out a normal name costs (only on a drawing with a target size)"},
+		{KnobTitleDodge, 1, "1: a group's title moves to the left or right of its band when edges run through it centred; 0: always centred"},
+		{KnobLegendColumnsMin, 6, "the fewest legend entries that may go into columns"},
+		{KnobLegendColumnsMax, 3, "the most legend columns"},
+		{KnobLegendTallShare, 0.3, "a legend whose rows take more of the canvas height than this goes into columns"},
+		{KnobLegendColumnsShare, 0.6, "the most of the canvas width legend columns may take"},
+		{KnobLegendColumnsShareCrowded, 1, "the most of the canvas width legend columns may take when at legend.columns-share the legend covers stations wherever it goes"},
+		{KnobExpandAuto, 1, "1: a schematic map without expand whose stations crowd round one place gets that place enlarged when that leaves fewer problems; 0: never"},
+		{KnobExpandAutoRadius, 1.0 / 8, "the crowded place's radius, as a share of the stations' extent"},
+		{KnobExpandAutoShare, 0.2, "the least share of all stations the crowded place must hold"},
+		{KnobExpandAutoDensity, 3, "how many times denser than the map's average the crowded place must be"},
+		{KnobMinType, 0, "the type size floor in points (min-type); 0: the size class's min-font. A hard floor: below it nothing shrinks"},
+		{KnobLabelsImportance, float64(Normal), "minor-labels lets names up to this importance be left out (-1 minor, 0 normal; major and key never)"},
+		{KnobDetailImportance, float64(Minor), "detail takes the names of stops up to this importance wholesale"},
+		{KnobSpacing, 0.6, "spacing shrinks the room around names and the margin to this share"},
+		{KnobTypeStep, 0.5, "type shrinks by this many points a step"},
+		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
+		{KnobFarOutKm, 5, "and further than this many kilometres"},
+	}
+	for _, k := range Classes {
+		c := string(k.Class)
+		ps = append(ps,
+			Property{fmt.Sprintf(KnobSizeFont, c), k.Spec.Font, "ordinary label size at size class " + c + ", in printed points"},
+			Property{fmt.Sprintf(KnobSizeMinFont, c), k.Spec.MinFont, "smallest printed text that reads at size class " + c},
+			Property{fmt.Sprintf(KnobSizeMaxWidth, c), k.Spec.MaxWidth, "widest target that counts as size class " + c + " (0: no limit)"})
+	}
+	sort.Slice(ps, func(i, j int) bool { return ps[i].Name < ps[j].Name })
+	return ps
+}()
+
+// Knob is the value of style property name: the scene's own when set,
+// else the default. An unknown name is a programming error and panics.
+func (s *Scene) Knob(name string) float64 {
+	if s != nil {
+		if v, ok := s.Knobs[name]; ok {
+			return v
+		}
+	}
+	for _, p := range Properties {
+		if p.Name == name {
+			return p.Default
+		}
+	}
+	panic("scene: unknown style property " + name)
+}
+
+// KnobOn reports whether a 1/0 style property is on.
+func (s *Scene) KnobOn(name string) bool { return s.Knob(name) != 0 }
+
+// ClassSpec is size class c's spec as this scene's style properties
+// set it; ok is false for an unknown class.
+func (s *Scene) ClassSpec(c SizeClass) (ClassSpec, bool) {
+	if _, ok := c.Spec(); !ok {
+		return ClassSpec{}, false
+	}
+	n := string(c)
+	return ClassSpec{
+		Font:     s.Knob(fmt.Sprintf(KnobSizeFont, n)),
+		MinFont:  s.Knob(fmt.Sprintf(KnobSizeMinFont, n)),
+		MaxWidth: s.Knob(fmt.Sprintf(KnobSizeMaxWidth, n)),
+	}, true
+}
+
+// ResolveTarget is t.Resolve with the class specs this scene's style
+// properties set: the class from the width by their max widths, the
+// spec of the class.
+func (s *Scene) ResolveTarget(t Target) (Target, ClassSpec) {
+	if t.Class == "" {
+		t.Class = Poster
+		for _, k := range Classes {
+			sp, _ := s.ClassSpec(k.Class)
+			if sp.MaxWidth > 0 && t.Width <= sp.MaxWidth+1e-9 {
+				t.Class = k.Class
+				break
+			}
+		}
+	}
+	spec, ok := s.ClassSpec(t.Class)
+	if !ok {
+		t.Class = Page
+		spec, _ = s.ClassSpec(Page)
+	}
+	if t.Width <= 0 {
+		t.Width = spec.MaxWidth
+		if t.Width <= 0 {
+			t.Width = 1400
+		}
+	}
+	return t, spec
+}
+
+// CheckKnobs reports a name in k that is no style property.
+func CheckKnobs(k map[string]float64) error {
+	names := make([]string, 0, len(k))
+	for n := range k {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		known := false
+		for _, p := range Properties {
+			known = known || p.Name == n
+		}
+		if !known {
+			return fmt.Errorf("unknown style property %q (scene.Properties lists them)", n)
+		}
+	}
+	return nil
+}

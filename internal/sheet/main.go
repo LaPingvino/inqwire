@@ -1,9 +1,15 @@
-// Command sheet draws every map fixture and puts them side by side on
-// one contact sheet at pocket size, so a change to a layout or labelling
-// rule is judged on the whole set, not on one map:
+// Command sheet draws every fixture, maps and DOT diagrams, and puts
+// them side by side on one contact sheet, so a change to a layout or
+// labelling rule is judged on the whole set, not on one drawing:
 //
-//	go run ./internal/sheet -o DIR            # DIR/NAME.svg, DIR/sheet.svg
+//	go run ./internal/sheet -o DIR                  # pocket: 300 pt, DIR/NAME.svg, DIR/sheet.svg
+//	go run ./internal/sheet -o DIR -w 800 -size page -cols 3
+//	go run ./internal/sheet -o DIR -size none       # as written, scaled to the cell
 //	rsvg-convert DIR/sheet.svg -o sheet.png
+//
+// Each drawing is made for its cell (inqwire.Options.Target, width -w
+// and class -size): a map is laid out at that size with the class's
+// type, a diagram scaled into it.
 //
 // It also prints each map's problems (code and subject), the same list
 // the set test keeps in maplang/testdata/maps/problems.txt.
@@ -11,6 +17,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -20,8 +27,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/LaPingvino/inqwire"
 	"github.com/LaPingvino/inqwire/check"
-	"github.com/LaPingvino/inqwire/maplang"
+	"github.com/LaPingvino/inqwire/gv"
+	"github.com/LaPingvino/inqwire/scene"
 	"github.com/LaPingvino/inqwire/svg"
 )
 
@@ -29,6 +38,7 @@ func main() {
 	out := flag.String("o", "sheet", "output folder")
 	width := flag.Float64("w", 300, "width of each map on the sheet, in pixels")
 	cols := flag.Int("cols", 5, "maps per row")
+	class := flag.String("size", "pocket", "size class drawn for: pocket, page, poster, or none for the source's own size")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -50,23 +60,27 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		d, err := maplang.Draw(src, maplang.Options{})
+		var target scene.Target
+		if *class != "none" {
+			target = scene.Target{Width: *width, Class: scene.SizeClass(*class)}
+		}
+		sc, probs, err := draw(f, src, target)
 		if err != nil {
 			fail(fmt.Errorf("%s: %w", f, err))
 		}
-		name := strings.TrimSuffix(filepath.Base(f), ".toml")
+		name := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(f), ".toml"), ".dot")
 		if seen[name] {
 			name = filepath.Base(filepath.Dir(f)) + "-" + name
 		}
 		seen[name] = true
-		b := svg.Bytes(d.Scene, svg.Options{Background: "white"})
+		b := svg.Bytes(sc, svg.Options{Background: "white"})
 		if err := os.WriteFile(filepath.Join(*out, name+".svg"), b, 0o644); err != nil {
 			fail(err)
 		}
 		vb := size(b)
-		cells = append(cells, cell{name, b, vb, d.Problems})
+		cells = append(cells, cell{name, b, vb, probs})
 		fmt.Printf("== %s\n", name)
-		for _, p := range d.Problems {
+		for _, p := range probs {
 			fmt.Printf("  %s %s %s\n", p.Severity, p.Code, p.Subject)
 		}
 	}
@@ -119,12 +133,27 @@ func main() {
 	}
 }
 
-// fixtures are the map fixtures: every .toml in maplang/testdata and
-// maplang/testdata/maps, sorted.
+// draw runs a map (.toml) or a DOT diagram through the embedding API,
+// as a host would.
+func draw(f string, src []byte, t scene.Target) (*scene.Scene, []check.Problem, error) {
+	format := inqwire.Map
+	if strings.EqualFold(filepath.Ext(f), ".dot") || strings.EqualFold(filepath.Ext(f), ".gv") {
+		format = inqwire.DOT
+	}
+	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}})
+	if err != nil {
+		return nil, nil, err
+	}
+	return r.Scene, r.Problems, nil
+}
+
+// fixtures are the real fixtures: every map in maplang/testdata/maps
+// and every diagram in gv/testdata/diagrams, then the synthetic maps
+// of maplang/testdata, each folder sorted.
 func fixtures() []string {
 	var out []string
-	for _, dir := range []string{"maplang/testdata/maps", "maplang/testdata"} {
-		m, _ := filepath.Glob(filepath.Join(dir, "*.toml"))
+	for _, glob := range []string{"maplang/testdata/maps/*.toml", "gv/testdata/diagrams/*.dot", "maplang/testdata/*.toml"} {
+		m, _ := filepath.Glob(glob)
 		sort.Strings(m)
 		out = append(out, m...)
 	}

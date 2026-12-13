@@ -30,6 +30,14 @@ type Scene struct {
 	Canvas      geom.Rect
 	CanvasFixed bool
 
+	// Target is the frame the drawing is made for (zero: none), and
+	// Scale how much the drawing is scaled to fit it: a host prints a
+	// point of the canvas at Scale points. A pipeline that knows the
+	// target sets both: a map is laid out at the target's size (Scale
+	// 1), a Graphviz diagram is scaled into it.
+	Target Target
+	Scale  float64
+
 	Nodes  []*Node
 	Edges  []*Edge
 	Lines  []*Line
@@ -49,6 +57,16 @@ type Scene struct {
 	Legend     Legend
 	Assertions []Assertion
 	Extra      Props
+	// Knobs are the style properties set for this scene (see
+	// Properties and Knob); one not set has its default.
+	Knobs map[string]float64
+	// GiveOrder is the style property fit.give: the order in which
+	// things give way to fit the target (see Fit); nil for GiveSteps.
+	GiveOrder []GiveStep
+	// Fit is how far fitting to Target has gone, set by the pass that
+	// fits (nil: nothing gives); FitReport its outcome, once done.
+	Fit       *Fit
+	FitReport *FitReport
 }
 
 // New returns an empty scene.
@@ -248,8 +266,12 @@ type Legend struct {
 	Corner              Compass // NE, NW, SE or SW; default SE
 	// Notes are footnotes, drawn small at the foot of the legend box.
 	Notes []string
-	// Box is where the legend is drawn, set by label.Solve.
-	Box geom.Rect
+	// Box is where the legend is drawn, set by label.Solve; Columns
+	// and ColumnWidth are how its entries are set (column-major), set
+	// with it.
+	Box         geom.Rect
+	Columns     int
+	ColumnWidth float64
 }
 
 // Assertion is a claim written in the source and checked whenever the

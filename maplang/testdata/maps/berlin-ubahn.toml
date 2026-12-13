@@ -1,0 +1,829 @@
+# Berlin U-Bahn (lines U1 to U9): a large, dense metro. Written on a
+# first try as a guide author would, then left alone: no label hints.
+# Source: OpenStreetMap, route=subway relations in Berlin and their stop
+# nodes, via the Overpass API (maps.mail.ru instance), retrieved
+# 2026-12-12. Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# Line colours: the relations' colour tags. A station is the mean of its
+# stop positions over both directions of every line calling there, by
+# name ("U " and "S+U " dropped); each line follows its longest
+# direction's stop order.
+
+# Relations: U1 2669205/2669206, U2 2669183/2669184, U3 2669207/2669208, U4 2676944/2676945, U5 2227743/2227744, U6 2679163/2679164, U7 2678985/2678986, U8 2679013/2679014, U9 2679016/2679017
+
+[map]
+title = "Berlin U-Bahn"
+width = 760
+height = 640
+layout = "schematic"
+font = { family = "Jost, sans-serif", size = 8 }
+legend = { title = "U-Bahn", corner = "se" }
+assert = ["legend"]
+
+[station.uhlandstrasse]
+name = "Uhlandstraße"
+at = [13.32670, 52.50281]
+
+[station.kurfurstendamm]
+name = "Kurfürstendamm"
+at = [13.33153, 52.50383]
+
+[station.wittenbergplatz]
+name = "Wittenbergplatz"
+at = [13.34300, 52.50180]
+
+[station.nollendorfplatz]
+name = "Nollendorfplatz"
+at = [13.35484, 52.49986]
+
+[station.kurfurstenstrasse]
+name = "Kurfürstenstraße"
+at = [13.36146, 52.50011]
+
+[station.gleisdreieck]
+name = "Gleisdreieck"
+at = [13.37409, 52.49948]
+
+[station.mockernbrucke]
+name = "Möckernbrücke"
+at = [13.38299, 52.49898]
+
+[station.hallesches-tor]
+name = "Hallesches Tor"
+at = [13.39093, 52.49819]
+
+[station.prinzenstrasse]
+name = "Prinzenstraße"
+at = [13.40556, 52.49839]
+
+[station.kottbusser-tor]
+name = "Kottbusser Tor"
+at = [13.41828, 52.49897]
+
+[station.gorlitzer-bahnhof]
+name = "Görlitzer Bahnhof"
+at = [13.42801, 52.49927]
+
+[station.schlesisches-tor]
+name = "Schlesisches Tor"
+at = [13.44157, 52.50087]
+
+[station.warschauer-strasse]
+name = "Warschauer Straße"
+at = [13.44911, 52.50515]
+
+[station.pankow]
+name = "Pankow"
+at = [13.41173, 52.56678]
+
+[station.vinetastrasse]
+name = "Vinetastraße"
+at = [13.41324, 52.55941]
+
+[station.schonhauser-allee]
+name = "Schönhauser Allee"
+at = [13.41372, 52.54949]
+
+[station.eberswalder-strasse]
+name = "Eberswalder Straße"
+at = [13.41217, 52.54152]
+
+[station.senefelderplatz]
+name = "Senefelderplatz"
+at = [13.41270, 52.53244]
+
+[station.rosa-luxemburg-platz]
+name = "Rosa-Luxemburg-Platz"
+at = [13.41047, 52.52766]
+
+[station.alexanderplatz]
+name = "Alexanderplatz"
+at = [13.41326, 52.52152]
+
+[station.klosterstrasse]
+name = "Klosterstraße"
+at = [13.41242, 52.51720]
+
+[station.markisches-museum]
+name = "Märkisches Museum"
+at = [13.41017, 52.51235]
+
+[station.spittelmarkt]
+name = "Spittelmarkt"
+at = [13.40385, 52.51130]
+
+[station.hausvogteiplatz]
+name = "Hausvogteiplatz"
+at = [13.39557, 52.51335]
+
+[station.stadtmitte]
+name = "Stadtmitte"
+at = [13.39030, 52.51120]
+
+[station.anton-wilhelm-amo-strasse]
+name = "Anton-Wilhelm-Amo-Straße"
+at = [13.38518, 52.51177]
+
+[station.potsdamer-platz]
+name = "Potsdamer Platz"
+at = [13.37817, 52.50914]
+
+[station.mendelssohn-bartholdy-park]
+name = "Mendelssohn-Bartholdy-Park"
+at = [13.37486, 52.50372]
+
+[station.bulowstrasse]
+name = "Bülowstraße"
+at = [13.36308, 52.49761]
+
+[station.zoologischer-garten]
+name = "Zoologischer Garten"
+at = [13.33311, 52.50651]
+
+[station.ernst-reuter-platz]
+name = "Ernst-Reuter-Platz"
+at = [13.32228, 52.51165]
+
+[station.deutsche-oper]
+name = "Deutsche Oper"
+at = [13.31090, 52.51187]
+
+[station.bismarckstrasse]
+name = "Bismarckstraße"
+at = [13.30517, 52.51158]
+
+[station.sophie-charlotte-platz]
+name = "Sophie-Charlotte-Platz"
+at = [13.29582, 52.51087]
+
+[station.kaiserdamm]
+name = "Kaiserdamm"
+at = [13.28295, 52.51007]
+
+[station.theodor-heuss-platz]
+name = "Theodor-Heuss-Platz"
+at = [13.27266, 52.50990]
+
+[station.neu-westend]
+name = "Neu-Westend"
+at = [13.25929, 52.51622]
+
+[station.olympia-stadion]
+name = "Olympia-Stadion"
+at = [13.25062, 52.51688]
+
+[station.ruhleben]
+name = "Ruhleben"
+at = [13.24122, 52.52559]
+
+[station.krumme-lanke]
+name = "Krumme Lanke"
+at = [13.24100, 52.44308]
+
+[station.onkel-toms-hutte]
+name = "Onkel Toms Hütte"
+at = [13.25312, 52.44989]
+
+[station.oskar-helene-heim]
+name = "Oskar-Helene-Heim"
+at = [13.26888, 52.45037]
+
+[station.freie-universitat-thielplatz]
+name = "Freie Universität (Thielplatz)"
+at = [13.28167, 52.45102]
+
+[station.dahlem-dorf]
+name = "Dahlem-Dorf"
+at = [13.28958, 52.45727]
+
+[station.podbielskiallee]
+name = "Podbielskiallee"
+at = [13.29557, 52.46404]
+
+[station.breitenbachplatz]
+name = "Breitenbachplatz"
+at = [13.30882, 52.46700]
+
+[station.rudesheimer-platz]
+name = "Rüdesheimer Platz"
+at = [13.31443, 52.47339]
+
+[station.heidelberger-platz]
+name = "Heidelberger Platz"
+at = [13.31305, 52.48005]
+
+[station.fehrbelliner-platz]
+name = "Fehrbelliner Platz"
+at = [13.31469, 52.49048]
+
+[station.hohenzollernplatz]
+name = "Hohenzollernplatz"
+at = [13.32483, 52.49411]
+
+[station.spichernstrasse]
+name = "Spichernstraße"
+at = [13.33139, 52.49713]
+
+[station.augsburger-strasse]
+name = "Augsburger Straße"
+at = [13.33635, 52.50035]
+
+[station.innsbrucker-platz]
+name = "Innsbrucker Platz"
+at = [13.34375, 52.47902]
+
+[station.rathaus-schoneberg]
+name = "Rathaus Schöneberg"
+at = [13.34197, 52.48318]
+
+[station.bayerischer-platz]
+name = "Bayerischer Platz"
+at = [13.34091, 52.48894]
+
+[station.viktoria-luise-platz]
+name = "Viktoria-Luise-Platz"
+at = [13.34322, 52.49619]
+
+[station.hauptbahnhof]
+name = "Hauptbahnhof"
+at = [13.37018, 52.52520]
+
+[station.bundestag]
+name = "Bundestag"
+at = [13.37295, 52.52017]
+
+[station.brandenburger-tor]
+name = "Brandenburger Tor"
+at = [13.38117, 52.51660]
+
+[station.unter-den-linden]
+name = "Unter den Linden"
+at = [13.38905, 52.51681]
+
+[station.museumsinsel]
+name = "Museumsinsel"
+at = [13.39876, 52.51728]
+
+[station.rotes-rathaus]
+name = "Rotes Rathaus"
+at = [13.40791, 52.51878]
+
+[station.schillingstrasse]
+name = "Schillingstraße"
+at = [13.42081, 52.52088]
+
+[station.strausberger-platz]
+name = "Strausberger Platz"
+at = [13.43151, 52.51811]
+
+[station.weberwiese]
+name = "Weberwiese"
+at = [13.44466, 52.51675]
+
+[station.frankfurter-tor]
+name = "Frankfurter Tor"
+at = [13.45401, 52.51580]
+
+[station.samariterstrasse]
+name = "Samariterstraße"
+at = [13.46463, 52.51473]
+
+[station.frankfurter-allee]
+name = "Frankfurter Allee"
+at = [13.47532, 52.51367]
+
+[station.magdalenenstrasse-campus-fur-demokratie]
+name = "Magdalenenstraße (Campus für Demokratie)"
+at = [13.48697, 52.51248]
+
+[station.lichtenberg]
+name = "Lichtenberg"
+at = [13.49840, 52.51115]
+
+[station.friedrichsfelde]
+name = "Friedrichsfelde"
+at = [13.51278, 52.50621]
+
+[station.tierpark]
+name = "Tierpark"
+at = [13.52299, 52.49769]
+
+[station.biesdorf-sud]
+name = "Biesdorf-Süd"
+at = [13.54644, 52.49959]
+
+[station.elsterwerdaer-platz]
+name = "Elsterwerdaer Platz"
+at = [13.56065, 52.50514]
+
+[station.wuhletal]
+name = "Wuhletal"
+at = [13.57508, 52.51261]
+
+[station.kaulsdorf-nord]
+name = "Kaulsdorf-Nord"
+at = [13.58893, 52.52111]
+
+[station.kienberg-garten-der-welt]
+name = "Kienberg (Gärten der Welt)"
+at = [13.59058, 52.52855]
+
+[station.cottbusser-platz]
+name = "Cottbusser Platz"
+at = [13.59652, 52.53387]
+
+[station.hellersdorf]
+name = "Hellersdorf"
+at = [13.60676, 52.53670]
+
+[station.louis-lewin-strasse]
+name = "Louis-Lewin-Straße"
+at = [13.61853, 52.53899]
+
+[station.honow]
+name = "Hönow"
+at = [13.63322, 52.53841]
+
+[station.alt-mariendorf]
+name = "Alt-Mariendorf"
+at = [13.38752, 52.43965]
+
+[station.westphalweg]
+name = "Westphalweg"
+at = [13.38569, 52.44627]
+
+[station.ullsteinstrasse]
+name = "Ullsteinstraße"
+at = [13.38444, 52.45389]
+
+[station.kaiserin-augusta-strasse]
+name = "Kaiserin-Augusta-Straße"
+at = [13.38459, 52.45982]
+
+[station.alt-tempelhof]
+name = "Alt-Tempelhof"
+at = [13.38565, 52.46550]
+
+[station.tempelhof]
+name = "Tempelhof"
+at = [13.38559, 52.46991]
+
+[station.paradestrasse]
+name = "Paradestraße"
+at = [13.38627, 52.47812]
+
+[station.platz-der-luftbrucke]
+name = "Platz der Luftbrücke"
+at = [13.38589, 52.48603]
+
+[station.mehringdamm]
+name = "Mehringdamm"
+at = [13.38883, 52.49439]
+
+[station.kochstrasse-checkpoint-charlie]
+name = "Kochstraße/Checkpoint Charlie"
+at = [13.39063, 52.50594]
+
+[station.friedrichstrasse]
+name = "Friedrichstraße"
+at = [13.38828, 52.52020]
+
+[station.oranienburger-tor]
+name = "Oranienburger Tor"
+at = [13.38735, 52.52561]
+
+[station.naturkundemuseum]
+name = "Naturkundemuseum"
+at = [13.38263, 52.53091]
+
+[station.schwartzkopffstrasse]
+name = "Schwartzkopffstraße"
+at = [13.37725, 52.53522]
+
+[station.reinickendorfer-strasse]
+name = "Reinickendorfer Straße"
+at = [13.37039, 52.53994]
+
+[station.wedding]
+name = "Wedding"
+at = [13.36502, 52.54307]
+
+[station.leopoldplatz]
+name = "Leopoldplatz"
+at = [13.35914, 52.54640]
+
+[station.seestrasse]
+name = "Seestraße"
+at = [13.35331, 52.54964]
+
+[station.rehberge]
+name = "Rehberge"
+at = [13.34094, 52.55666]
+
+[station.afrikanische-strasse]
+name = "Afrikanische Straße"
+at = [13.33458, 52.56026]
+
+[station.kurt-schumacher-platz]
+name = "Kurt-Schumacher-Platz"
+at = [13.32715, 52.56322]
+
+[station.rudow]
+name = "Rudow"
+at = [13.49459, 52.41660]
+
+[station.zwickauer-damm]
+name = "Zwickauer Damm"
+at = [13.48378, 52.42340]
+
+[station.wutzkyallee]
+name = "Wutzkyallee"
+at = [13.47448, 52.42333]
+
+[station.lipschitzallee]
+name = "Lipschitzallee"
+at = [13.46232, 52.42477]
+
+[station.johannisthaler-chaussee]
+name = "Johannisthaler Chaussee"
+at = [13.45340, 52.42929]
+
+[station.britz-sud]
+name = "Britz-Süd"
+at = [13.44816, 52.43786]
+
+[station.parchimer-allee]
+name = "Parchimer Allee"
+at = [13.44958, 52.44483]
+
+[station.blaschkoallee]
+name = "Blaschkoallee"
+at = [13.44920, 52.45208]
+
+[station.grenzallee]
+name = "Grenzallee"
+at = [13.44481, 52.46285]
+
+[station.neukolln]
+name = "Neukölln"
+at = [13.44181, 52.46866]
+
+[station.karl-marx-strasse]
+name = "Karl-Marx-Straße"
+at = [13.43928, 52.47641]
+
+[station.rathaus-neukolln]
+name = "Rathaus Neukölln"
+at = [13.43404, 52.48175]
+
+[station.hermannplatz]
+name = "Hermannplatz"
+at = [13.42437, 52.48625]
+
+[station.sudstern]
+name = "Südstern"
+at = [13.40765, 52.48927]
+
+[station.gneisenaustrasse]
+name = "Gneisenaustraße"
+at = [13.39564, 52.49133]
+
+[station.yorckstrasse]
+name = "Yorckstraße"
+at = [13.37084, 52.49299]
+
+[station.kleistpark]
+name = "Kleistpark"
+at = [13.36032, 52.49037]
+
+[station.eisenacher-strasse]
+name = "Eisenacher Straße"
+at = [13.35033, 52.48957]
+
+[station.berliner-strasse]
+name = "Berliner Straße"
+at = [13.33102, 52.48739]
+
+[station.blissestrasse]
+name = "Blissestraße"
+at = [13.32168, 52.48640]
+
+[station.konstanzer-strasse]
+name = "Konstanzer Straße"
+at = [13.30913, 52.49450]
+
+[station.adenauerplatz]
+name = "Adenauerplatz"
+at = [13.30729, 52.50010]
+
+[station.wilmersdorfer-strasse]
+name = "Wilmersdorfer Straße"
+at = [13.30664, 52.50671]
+
+[station.richard-wagner-platz]
+name = "Richard-Wagner-Platz"
+at = [13.30658, 52.51691]
+
+[station.mierendorffplatz]
+name = "Mierendorffplatz"
+at = [13.30478, 52.52634]
+
+[station.jungfernheide]
+name = "Jungfernheide"
+at = [13.30067, 52.53070]
+
+[station.jakob-kaiser-platz]
+name = "Jakob-Kaiser-Platz"
+at = [13.29346, 52.53626]
+
+[station.halemweg]
+name = "Halemweg"
+at = [13.28618, 52.53663]
+
+[station.siemensdamm]
+name = "Siemensdamm"
+at = [13.27276, 52.53676]
+
+[station.rohrdamm]
+name = "Rohrdamm"
+at = [13.26262, 52.53697]
+
+[station.paulsternstrasse]
+name = "Paulsternstraße"
+at = [13.24773, 52.53799]
+
+[station.haselhorst]
+name = "Haselhorst"
+at = [13.23292, 52.53869]
+
+[station.zitadelle]
+name = "Zitadelle"
+at = [13.21753, 52.53765]
+
+[station.altstadt-spandau]
+name = "Altstadt Spandau"
+at = [13.20557, 52.53904]
+
+[station.rathaus-spandau]
+name = "Rathaus Spandau"
+at = [13.19987, 52.53540]
+
+[station.hermannstrasse]
+name = "Hermannstraße"
+at = [13.43134, 52.46744]
+
+[station.leinestrasse]
+name = "Leinestraße"
+at = [13.42813, 52.47342]
+
+[station.boddinstrasse]
+name = "Boddinstraße"
+at = [13.42536, 52.47991]
+
+[station.schonleinstrasse]
+name = "Schönleinstraße"
+at = [13.42192, 52.49325]
+
+[station.moritzplatz]
+name = "Moritzplatz"
+at = [13.41070, 52.50364]
+
+[station.heinrich-heine-strasse]
+name = "Heinrich-Heine-Straße"
+at = [13.41604, 52.51045]
+
+[station.jannowitzbrucke]
+name = "Jannowitzbrücke"
+at = [13.41818, 52.51578]
+
+[station.weinmeisterstrasse]
+name = "Weinmeisterstraße"
+at = [13.40504, 52.52546]
+
+[station.rosenthaler-platz]
+name = "Rosenthaler Platz"
+at = [13.40079, 52.53029]
+
+[station.bernauer-strasse]
+name = "Bernauer Straße"
+at = [13.39662, 52.53746]
+
+[station.voltastrasse]
+name = "Voltastraße"
+at = [13.39304, 52.54208]
+
+[station.gesundbrunnen]
+name = "Gesundbrunnen"
+at = [13.38834, 52.54875]
+
+[station.pankstrasse]
+name = "Pankstraße"
+at = [13.38155, 52.55223]
+
+[station.osloer-strasse]
+name = "Osloer Straße"
+at = [13.37323, 52.55717]
+
+[station.franz-neumann-platz]
+name = "Franz-Neumann-Platz"
+at = [13.36392, 52.56454]
+
+[station.residenzstrasse]
+name = "Residenzstraße"
+at = [13.36048, 52.57118]
+
+[station.paracelsus-bad]
+name = "Paracelsus-Bad"
+at = [13.34932, 52.57411]
+
+[station.lindauer-allee]
+name = "Lindauer Allee"
+at = [13.33843, 52.57542]
+
+[station.karl-bonhoeffer-nervenklinik]
+name = "Karl-Bonhoeffer-Nervenklinik"
+at = [13.33331, 52.57907]
+
+[station.rathaus-reinickendorf]
+name = "Rathaus Reinickendorf"
+at = [13.32578, 52.58836]
+
+[station.wittenau]
+name = "Wittenau"
+at = [13.33487, 52.59566]
+
+[station.nauener-platz]
+name = "Nauener Platz"
+at = [13.36715, 52.55143]
+
+[station.amrumer-strasse]
+name = "Amrumer Straße"
+at = [13.35014, 52.54233]
+
+[station.westhafen]
+name = "Westhafen"
+at = [13.34261, 52.53684]
+
+[station.birkenstrasse]
+name = "Birkenstraße"
+at = [13.34132, 52.53228]
+
+[station.turmstrasse]
+name = "Turmstraße"
+at = [13.34127, 52.52609]
+
+[station.hansaplatz]
+name = "Hansaplatz"
+at = [13.34207, 52.51792]
+
+[station.guntzelstrasse]
+name = "Güntzelstraße"
+at = [13.33100, 52.49209]
+
+[station.bundesplatz]
+name = "Bundesplatz"
+at = [13.32850, 52.47796]
+
+[station.friedrich-wilhelm-platz]
+name = "Friedrich-Wilhelm-Platz"
+at = [13.32872, 52.47177]
+
+[station.walther-schreiber-platz]
+name = "Walther-Schreiber-Platz"
+at = [13.32826, 52.46608]
+
+[station.schlossstrasse]
+name = "Schloßstraße"
+at = [13.32512, 52.46140]
+
+[station.rathaus-steglitz]
+name = "Rathaus Steglitz"
+at = [13.32091, 52.45679]
+
+[line.u1]
+name = "U1"
+mode = "metro"
+colour = "#7DAD4C"
+stations = [
+  "uhlandstrasse", "kurfurstendamm", "wittenbergplatz", "nollendorfplatz",
+  "kurfurstenstrasse", "gleisdreieck", "mockernbrucke", "hallesches-tor",
+  "prinzenstrasse", "kottbusser-tor", "gorlitzer-bahnhof",
+  "schlesisches-tor", "warschauer-strasse"
+]
+
+[line.u2]
+name = "U2"
+mode = "metro"
+colour = "#DA421E"
+stations = [
+  "pankow", "vinetastrasse", "schonhauser-allee", "eberswalder-strasse",
+  "senefelderplatz", "rosa-luxemburg-platz", "alexanderplatz",
+  "klosterstrasse", "markisches-museum", "spittelmarkt", "hausvogteiplatz",
+  "stadtmitte", "anton-wilhelm-amo-strasse", "potsdamer-platz",
+  "mendelssohn-bartholdy-park", "gleisdreieck", "bulowstrasse",
+  "nollendorfplatz", "wittenbergplatz", "zoologischer-garten",
+  "ernst-reuter-platz", "deutsche-oper", "bismarckstrasse",
+  "sophie-charlotte-platz", "kaiserdamm", "theodor-heuss-platz",
+  "neu-westend", "olympia-stadion", "ruhleben"
+]
+
+[line.u3]
+name = "U3"
+mode = "metro"
+colour = "#16683D"
+stations = [
+  "krumme-lanke", "onkel-toms-hutte", "oskar-helene-heim",
+  "freie-universitat-thielplatz", "dahlem-dorf", "podbielskiallee",
+  "breitenbachplatz", "rudesheimer-platz", "heidelberger-platz",
+  "fehrbelliner-platz", "hohenzollernplatz", "spichernstrasse",
+  "augsburger-strasse", "wittenbergplatz", "nollendorfplatz",
+  "kurfurstenstrasse", "gleisdreieck", "mockernbrucke", "hallesches-tor",
+  "prinzenstrasse", "kottbusser-tor", "gorlitzer-bahnhof",
+  "schlesisches-tor", "warschauer-strasse"
+]
+
+[line.u4]
+name = "U4"
+mode = "metro"
+colour = "#F0D722"
+stations = [
+  "innsbrucker-platz", "rathaus-schoneberg", "bayerischer-platz",
+  "viktoria-luise-platz", "nollendorfplatz"
+]
+
+[line.u5]
+name = "U5"
+mode = "metro"
+colour = "#7E5330"
+stations = [
+  "hauptbahnhof", "bundestag", "brandenburger-tor", "unter-den-linden",
+  "museumsinsel", "rotes-rathaus", "alexanderplatz", "schillingstrasse",
+  "strausberger-platz", "weberwiese", "frankfurter-tor",
+  "samariterstrasse", "frankfurter-allee",
+  "magdalenenstrasse-campus-fur-demokratie", "lichtenberg",
+  "friedrichsfelde", "tierpark", "biesdorf-sud", "elsterwerdaer-platz",
+  "wuhletal", "kaulsdorf-nord", "kienberg-garten-der-welt",
+  "cottbusser-platz", "hellersdorf", "louis-lewin-strasse", "honow"
+]
+
+[line.u6]
+name = "U6"
+mode = "metro"
+colour = "#8C6DAB"
+stations = [
+  "alt-mariendorf", "westphalweg", "ullsteinstrasse",
+  "kaiserin-augusta-strasse", "alt-tempelhof", "tempelhof",
+  "paradestrasse", "platz-der-luftbrucke", "mehringdamm", "hallesches-tor",
+  "kochstrasse-checkpoint-charlie", "stadtmitte", "unter-den-linden",
+  "friedrichstrasse", "oranienburger-tor", "naturkundemuseum",
+  "schwartzkopffstrasse", "reinickendorfer-strasse", "wedding",
+  "leopoldplatz", "seestrasse", "rehberge", "afrikanische-strasse",
+  "kurt-schumacher-platz"
+]
+
+[line.u7]
+name = "U7"
+mode = "metro"
+colour = "#528DBA"
+stations = [
+  "rudow", "zwickauer-damm", "wutzkyallee", "lipschitzallee",
+  "johannisthaler-chaussee", "britz-sud", "parchimer-allee",
+  "blaschkoallee", "grenzallee", "neukolln", "karl-marx-strasse",
+  "rathaus-neukolln", "hermannplatz", "sudstern", "gneisenaustrasse",
+  "mehringdamm", "mockernbrucke", "yorckstrasse", "kleistpark",
+  "eisenacher-strasse", "bayerischer-platz", "berliner-strasse",
+  "blissestrasse", "fehrbelliner-platz", "konstanzer-strasse",
+  "adenauerplatz", "wilmersdorfer-strasse", "bismarckstrasse",
+  "richard-wagner-platz", "mierendorffplatz", "jungfernheide",
+  "jakob-kaiser-platz", "halemweg", "siemensdamm", "rohrdamm",
+  "paulsternstrasse", "haselhorst", "zitadelle", "altstadt-spandau",
+  "rathaus-spandau"
+]
+
+[line.u8]
+name = "U8"
+mode = "metro"
+colour = "#224F86"
+stations = [
+  "hermannstrasse", "leinestrasse", "boddinstrasse", "hermannplatz",
+  "schonleinstrasse", "kottbusser-tor", "moritzplatz",
+  "heinrich-heine-strasse", "jannowitzbrucke", "alexanderplatz",
+  "weinmeisterstrasse", "rosenthaler-platz", "bernauer-strasse",
+  "voltastrasse", "gesundbrunnen", "pankstrasse", "osloer-strasse",
+  "franz-neumann-platz", "residenzstrasse", "paracelsus-bad",
+  "lindauer-allee", "karl-bonhoeffer-nervenklinik",
+  "rathaus-reinickendorf", "wittenau"
+]
+
+[line.u9]
+name = "U9"
+mode = "metro"
+colour = "#F3791D"
+stations = [
+  "osloer-strasse", "nauener-platz", "leopoldplatz", "amrumer-strasse",
+  "westhafen", "birkenstrasse", "turmstrasse", "hansaplatz",
+  "zoologischer-garten", "kurfurstendamm", "spichernstrasse",
+  "guntzelstrasse", "berliner-strasse", "bundesplatz",
+  "friedrich-wilhelm-platz", "walther-schreiber-platz", "schlossstrasse",
+  "rathaus-steglitz"
+]

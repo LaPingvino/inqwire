@@ -1,0 +1,36 @@
+// The TCP connection state machine: states and the events that move a
+// connection between them (RFC 9293, section 3.3.2, figure 5), drawn as
+// a state diagram with labelled transitions.
+// Source: the states and transitions RFC 9293 (IETF, 2022) defines,
+// written out here from general knowledge as DOT (not copied from the
+// RFC's figure).
+digraph tcp {
+  node [shape=box, style=rounded, fontsize=10];
+  edge [fontsize=8];
+  start [shape=point, xlabel="start"];
+  CLOSED; LISTEN; SYN_SENT [label="SYN-SENT"]; SYN_RCVD [label="SYN-RECEIVED"];
+  ESTAB [label="ESTABLISHED"]; FIN_WAIT_1 [label="FIN-WAIT-1"];
+  FIN_WAIT_2 [label="FIN-WAIT-2"]; CLOSING; TIME_WAIT [label="TIME-WAIT"];
+  CLOSE_WAIT [label="CLOSE-WAIT"]; LAST_ACK [label="LAST-ACK"];
+  start -> CLOSED;
+  CLOSED -> LISTEN [label="passive OPEN"];
+  CLOSED -> SYN_SENT [label="active OPEN / snd SYN"];
+  LISTEN -> SYN_RCVD [label="rcv SYN / snd SYN,ACK"];
+  LISTEN -> SYN_SENT [label="SEND / snd SYN"];
+  LISTEN -> CLOSED [label="CLOSE"];
+  SYN_SENT -> SYN_RCVD [label="rcv SYN / snd ACK"];
+  SYN_SENT -> ESTAB [label="rcv SYN,ACK / snd ACK"];
+  SYN_SENT -> CLOSED [label="CLOSE"];
+  SYN_RCVD -> ESTAB [label="rcv ACK of SYN"];
+  SYN_RCVD -> FIN_WAIT_1 [label="CLOSE / snd FIN"];
+  SYN_RCVD -> LISTEN [label="rcv RST"];
+  ESTAB -> FIN_WAIT_1 [label="CLOSE / snd FIN"];
+  ESTAB -> CLOSE_WAIT [label="rcv FIN / snd ACK"];
+  FIN_WAIT_1 -> FIN_WAIT_2 [label="rcv ACK of FIN"];
+  FIN_WAIT_1 -> CLOSING [label="rcv FIN / snd ACK"];
+  FIN_WAIT_2 -> TIME_WAIT [label="rcv FIN / snd ACK"];
+  CLOSING -> TIME_WAIT [label="rcv ACK of FIN"];
+  TIME_WAIT -> CLOSED [label="timeout = 2MSL"];
+  CLOSE_WAIT -> LAST_ACK [label="CLOSE / snd FIN"];
+  LAST_ACK -> CLOSED [label="rcv ACK of FIN"];
+}

@@ -528,6 +528,145 @@ to 9 pt with the new `lat0`. The problems are the same. His tenth map
 draws with three warnings, all lines through names (Barreiro, Cacilhas,
 Cais do Sodré): the dense centre he reported himself.
 
+## The general round: size, fitting, crowding, input, embedding
+
+### Evidence
+
+The set grew to four OpenStreetMap networks of different shapes (Berlin
+U-Bahn: a dense core; Helsinki tram: a mesh; Lindau buses: a small town
+with a lake; Norway rail: long thin lines) beside the guide maps, Prague
+and Toronto, and six DOT diagrams (state machine, organisation chart,
+package graph, timeline, a large import graph, a dependency tree) in
+gv/testdata/diagrams with their own problems.txt. Every change was
+judged on the whole set at pocket (300 px) and page (800 px) sizes with
+the contact sheet (internal/sheet, `-size pocket|page|poster|none`).
+
+### Which layer each feature lives in
+
+| Feature | Layer | |
+|---|---|---|
+| Size classes, Target, Importance, style properties, Fit and FitReport | scene | general: any drawing |
+| Leaving names out, leader lines, legend columns, legend place, group titles off edges, kept costs | label | general: DOT names use them as map names do |
+| Codes `label_dropped`, `text_too_small`, `fit`, `fit_floor`; assertion outcomes (Evaluate, Assert) | check | general |
+| Fitting pass, `[map] size/give/min-type`, importance by role, automatic centre, source checks | maplang | maps |
+| `importance` attribute, fitting by minor-labels only | gv, root | DOT |
+| Draw, Result | root package `inqwire` | both |
+
+### Embedding API
+
+`inqwire.Draw(ctx, src, Options)` reads a spec (the map language or DOT,
+sniffed or given) and runs the pipeline: read, lay out, place labels,
+fit, check. It reads no files. The host gives:
+
+- `Measurer`: its own font metrics (default InqWire's);
+- `Target`: the box in points and a size class;
+- `Knobs` and `Give`: style properties and the give order (below);
+- `DOT`: a `DOTEngine`. Package gv's `gv.Engine` runs Graphviz compiled
+  to WebAssembly; the root package does not import gv, so a host that
+  never passes it links no Graphviz (deps_test.go holds that);
+- `Assert`: extra assertions, run on the laid-out drawing as if the
+  source had them, without editing it; `Result.Assert` runs more later.
+
+The `Result` is plain exported data: the scene for a renderer (package
+svg, or the host's own), problems with stable codes (check.Codes), every
+assertion's outcome with its source text, the size (class, canvas,
+scale, printed type size), the fit report, nodes with their labels,
+each label placed or left out with its box, side, leader and what
+displaced it, edges, lines with their stops in drawn order, areas and
+boxes with what they contain, groups, and legend entries. Maps are the
+first use: the result speaks of nodes, edges, groups and labels, and map
+concepts (lines, stops, areas) are layered on top.
+
+### Fitting
+
+Dropping is part of fitting (docs/STYLES.md): there is no separate level
+of detail. A drawing with a target is drawn with nothing given up, then
+gives in the order of `fit.give`, stopping as soon as every name has a
+place: `minor-labels` (names up to `fit.labels-importance` may be left
+out where the solver finds leaving one out cheaper than its best place,
+minor before normal by cost), `detail` (names of stops up to
+`fit.detail-importance` go wholesale), `spacing` (gap and margin to
+`fit.spacing`), `type` (by `fit.type-step` down to `fit.min-type`, a hard
+floor). Major and key names never go: a leader line first, then an
+error. The pass keeps the attempt with the fewest names without a
+place, the earlier on a tie: steps after it are undone and reported as
+such (`FitReport.Undone`), so a map that cannot fit does not end with its
+type at the floor for nothing. The outcome is always reported
+(`scene.FitReport`, the note `fit`), success included; `fit_floor` when
+names still have no place, or a DOT diagram's scaled type prints under
+the floor. `gv.Draw` itself does not fit; `inqwire.Draw` does. A
+drawing without a target is not fitted and leaves no name out. A DOT
+diagram is laid out by Graphviz and scaled into the target, so only
+`minor-labels` applies to it; its type size is reported as printed.
+
+Each step is a fresh draw from the source. Maps that also try centre
+enlargements (`expand.grow`, the automatic centre) compare them on a
+first draw each with nothing given (a probe) and fit only the winner.
+
+### Style properties
+
+Every knob of this round is a named property with a default, read in
+one place, `Scene.Knob(name)`, from `Scene.Knobs` (the list is
+`scene.Properties`, each with its doc). The house-style layer to come
+sets the same names; until then a host sets them through
+`Options.Knobs` (an unknown name is an error), a map through `[map]
+min-type` and `give`.
+
+| Property | Default | |
+|---|---|---|
+| `size.{pocket,page,poster}.font` | 7, 8.5, 14 | ordinary label size per class |
+| `size.{pocket,page,poster}.min-font` | 5.5, 6.5, 10 | smallest printed text; `text_too_small` below it |
+| `size.{pocket,page,poster}.max-width` | 400, 1000, 0 | the class of a target given by width only |
+| `fit.give` (`Scene.GiveOrder`) | minor-labels, detail, spacing, type | a list, not a number |
+| `fit.min-type` | 0 (the class's min-font) | the type floor |
+| `fit.labels-importance` | 0 (normal) | what minor-labels may leave out |
+| `fit.detail-importance` | -1 (minor) | whose names detail takes |
+| `fit.spacing` | 0.6 | spacing's share of gap and margin |
+| `fit.type-step` | 0.5 | points per type step |
+| `label.leaders` | 1 | leader lines allowed |
+| `label.leader-cost`, `label.drop-minor-cost`, `label.drop-normal-cost` | 30, 18, 28 | the ladder's weights |
+| `label.title-dodge` | 1 | group titles step aside from edges |
+| `legend.columns-min`, `-max`, `legend.tall-share`, `legend.columns-share`, `legend.columns-share-crowded` | 6, 3, 0.3, 0.6, 1 | legend columns |
+| `expand.auto`, `-radius`, `-share`, `-density` | 1, 1/8, 0.2, 3 | the automatic centre |
+| `check.far-out-factor`, `check.far-out-km` | 8, 5 | `station_far_out` |
+
+Casing stays `Scene.Casing` and `[map] casing` as before.
+
+### Crowded labels
+
+- **Leader lines** are the last resort: offered, in a second search after
+  the first has settled, only to names beside a node still in hard
+  conflict (offered to all, every name became everyone's neighbour and
+  the search took minutes). A leader costs `label.leader-cost`, more
+  than leaving a normal name out on a fitted drawing, so normal names
+  give way before leaders crowd the map; major and key names get them.
+- **The legend's place** is chosen by what lies under it (the fewest
+  names left with no free place, then the least share of places taken),
+  no longer by three whole solves: one name more or less placed anywhere
+  could flip the choice and move every label (Helsinki failed the
+  stability test that way). It is also three solves fewer.
+- **Kept costs.** The local search keeps every candidate's cost against
+  the others as placed, updated as labels move (`setCur`), refreshed each
+  pass; a test compares them with fresh costs after every pass. Together
+  with an axis early-out in the pair cost and searching only labels whose
+  neighbourhood changed, Berlin went from over a minute to seconds and
+  the maplang tests from over ten minutes to two.
+
+### Not done
+
+- Labels along a curved feature (a river too thin for a straight name):
+  a start exists outside the tree; it needs turned labels through the
+  scene, the ink checks, `OffArea` and the SVG, a round of its own.
+- `detail` takes minor stops' names, not the stops themselves, and minor
+  branches do not go: removing stops changes the lines' geometry.
+- Toronto at pocket size: its ten-entry legend finds no free place on a
+  300 × 225 pt canvas even in columns; a taller target fixes it.
+- Fitting a crowded map is slow: every step is a full draw (Berlin at
+  pocket size takes about half a minute).
+- Not style properties yet: the enlargements tried (`AutoFactors`), the
+  automatic centre's 20-station minimum, and the role rules that rank
+  names (`rank` in maplang).
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written

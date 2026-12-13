@@ -1,0 +1,700 @@
+# Helsinki trams (HSL lines 1 to 13): a tram network of loops and
+# overlapping lines, every line in the same HSL green, as on HSL's own
+# maps. Written on a first try as a guide author would, then left
+# alone: no label hints.
+# Source: OpenStreetMap, route=tram relations of network HSL and their
+# platform nodes, via the Overpass API (maps.mail.ru instance),
+# retrieved 2026-12-12. Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+# The temporary variants 1T and 8T are left out. A stop is the mean of
+# its platforms over both directions, by name; each line follows its
+# longest direction's stop order.
+
+# Relations: 1 52918/533552, 2 52932/533553, 3 52930/533548, 4 533551/52941, 5 6334310/6334311, 6 52945/533542, 7 52947/533550, 8 533545/52948, 9 52950/533549, 10 52951/533543, 13 18023425/18023426
+
+[map]
+title = "Helsinki trams"
+width = 600
+height = 560
+layout = "schematic"
+font = { family = "Jost, sans-serif", size = 8 }
+legend = { title = "Tram lines", corner = "nw" }
+assert = ["legend"]
+
+[station.telakkakatu]
+name = "Telakkakatu"
+at = [24.93414, 60.15847]
+
+[station.peramiehenkatu]
+name = "Perämiehenkatu"
+at = [24.93589, 60.15780]
+
+[station.eiran-sairaala]
+name = "Eiran sairaala"
+at = [24.94116, 60.15832]
+
+[station.viiskulma]
+name = "Viiskulma"
+at = [24.94151, 60.16110]
+
+[station.iso-roobertinkatu]
+name = "Iso Roobertinkatu"
+at = [24.93915, 60.16278]
+
+[station.fredrikinkatu]
+name = "Fredrikinkatu"
+at = [24.93816, 60.16472]
+
+[station.erottaja]
+name = "Erottaja"
+at = [24.94230, 60.16617]
+
+[station.ylioppilastalo]
+name = "Ylioppilastalo"
+at = [24.94161, 60.16819]
+
+[station.lasipalatsi]
+name = "Lasipalatsi"
+at = [24.93779, 60.17034]
+
+[station.kansallismuseo]
+name = "Kansallismuseo"
+at = [24.93245, 60.17502]
+
+[station.hesperian-puisto]
+name = "Hesperian puisto"
+at = [24.92925, 60.17822]
+
+[station.ooppera]
+name = "Ooppera"
+at = [24.92749, 60.18215]
+
+[station.kaupunginpuutarha]
+name = "Kaupunginpuutarha"
+at = [24.93190, 60.18432]
+
+[station.linnanmaki-etela]
+name = "Linnanmäki (etelä)"
+at = [24.94153, 60.18606]
+
+[station.urheilutalo]
+name = "Urheilutalo"
+at = [24.94888, 60.18667]
+
+[station.helsinginkatu]
+name = "Helsinginkatu"
+at = [24.95277, 60.18701]
+
+[station.sornainen-m]
+name = "Sörnäinen (M)"
+at = [24.96207, 60.18753]
+
+[station.lautatarhankatu]
+name = "Lautatarhankatu"
+at = [24.96408, 60.19004]
+
+[station.vallilan-kirjasto]
+name = "Vallilan kirjasto"
+at = [24.96109, 60.19223]
+
+[station.hattulantie]
+name = "Hattulantie"
+at = [24.95590, 60.19503]
+
+[station.makelanrinne]
+name = "Mäkelänrinne"
+at = [24.94922, 60.19776]
+
+[station.velodromi]
+name = "Velodromi"
+at = [24.94402, 60.20079]
+
+[station.koskelantie]
+name = "Koskelantie"
+at = [24.94550, 60.20821]
+
+[station.kimmontie]
+name = "Kimmontie"
+at = [24.94452, 60.21050]
+
+[station.kapylanaukio]
+name = "Käpylänaukio"
+at = [24.94343, 60.21299]
+
+[station.metsolantie]
+name = "Metsolantie"
+at = [24.94876, 60.21516]
+
+[station.pohjolanaukio]
+name = "Pohjolanaukio"
+at = [24.95453, 60.21652]
+
+[station.olympiaterminaali]
+name = "Olympiaterminaali"
+at = [24.95639, 60.16155]
+
+[station.etelaranta]
+name = "Eteläranta"
+at = [24.95260, 60.16516]
+
+[station.kauppatori]
+name = "Kauppatori"
+at = [24.95199, 60.16750]
+
+[station.senaatintori]
+name = "Senaatintori"
+at = [24.95016, 60.16901]
+
+[station.aleksanterinkatu]
+name = "Aleksanterinkatu"
+at = [24.94651, 60.16892]
+
+[station.mikonkatu]
+name = "Mikonkatu"
+at = [24.94533, 60.17018]
+
+[station.paarautatieasema]
+name = "Päärautatieasema"
+at = [24.94101, 60.17039]
+
+[station.simonkatu]
+name = "Simonkatu"
+at = [24.93549, 60.16877]
+
+[station.kamppi-m]
+name = "Kamppi (M)"
+at = [24.93072, 60.16877]
+
+[station.hanken]
+name = "Hanken"
+at = [24.92527, 60.17124]
+
+[station.sammonkatu]
+name = "Sammonkatu"
+at = [24.92280, 60.17313]
+
+[station.apollonkatu]
+name = "Apollonkatu"
+at = [24.92218, 60.17626]
+
+[station.toolontori]
+name = "Töölöntori"
+at = [24.92365, 60.17964]
+
+[station.toolon-halli]
+name = "Töölön halli"
+at = [24.92151, 60.18558]
+
+[station.kansanelakelaitos]
+name = "Kansaneläkelaitos"
+at = [24.91870, 60.18806]
+
+[station.auroran-sairaala]
+name = "Auroran sairaala"
+at = [24.92460, 60.19133]
+
+[station.elaintarha]
+name = "Eläintarha"
+at = [24.92965, 60.19267]
+
+[station.palkkatilanportti]
+name = "Palkkatilanportti"
+at = [24.92876, 60.19682]
+
+[station.pasilan-asema]
+name = "Pasilan asema"
+at = [24.93377, 60.19803]
+
+[station.asemapaallikonkatu]
+name = "Asemapäällikönkatu"
+at = [24.93999, 60.19909]
+
+[station.messukeskus]
+name = "Messukeskus"
+at = [24.93670, 60.20142]
+
+[station.kaivopuisto]
+name = "Kaivopuisto"
+at = [24.95487, 60.15955]
+
+[station.neitsytpolku]
+name = "Neitsytpolku"
+at = [24.94963, 60.15851]
+
+[station.kapteeninkatu]
+name = "Kapteeninkatu"
+at = [24.94529, 60.15824]
+
+[station.kaisaniemenkatu]
+name = "Kaisaniemenkatu"
+at = [24.94753, 60.17179]
+
+[station.kaisaniemenpuisto]
+name = "Kaisaniemenpuisto"
+at = [24.94941, 60.17348]
+
+[station.hakaniemi]
+name = "Hakaniemi"
+at = [24.95026, 60.17915]
+
+[station.kallion-virastotalo]
+name = "Kallion virastotalo"
+at = [24.94969, 60.18055]
+
+[station.karhupuisto]
+name = "Karhupuisto"
+at = [24.95254, 60.18363]
+
+[station.kaarlenkatu]
+name = "Kaarlenkatu"
+at = [24.95150, 60.18601]
+
+[station.alppila]
+name = "Alppila"
+at = [24.94550, 60.19070]
+
+[station.linnanmaki-pohj]
+name = "Linnanmäki (pohj.)"
+at = [24.94080, 60.19119]
+
+[station.karjalankatu]
+name = "Karjalankatu"
+at = [24.93628, 60.19231]
+
+[station.toolontulli]
+name = "Töölöntulli"
+at = [24.91152, 60.19141]
+
+[station.jalavatie]
+name = "Jalavatie"
+at = [24.90666, 60.19344]
+
+[station.kuusitie]
+name = "Kuusitie"
+at = [24.90228, 60.19510]
+
+[station.saunalahdentie]
+name = "Saunalahdentie"
+at = [24.87252, 60.19445]
+
+[station.tiilimaki]
+name = "Tiilimäki"
+at = [24.87339, 60.19566]
+
+[station.laajalahden-aukio]
+name = "Laajalahden aukio"
+at = [24.87736, 60.19794]
+
+[station.munkkiniemen-puistotie]
+name = "Munkkiniemen puistotie"
+at = [24.88315, 60.19677]
+
+[station.paciuksenkaari]
+name = "Paciuksenkaari"
+at = [24.89179, 60.19452]
+
+[station.meilahdentie]
+name = "Meilahdentie"
+at = [24.89459, 60.19331]
+
+[station.meilahden-sairaala]
+name = "Meilahden sairaala"
+at = [24.90700, 60.19111]
+
+[station.ritarihuone]
+name = "Ritarihuone"
+at = [24.95591, 60.16916]
+
+[station.tove-janssonin-puisto]
+name = "Tove Janssonin puisto"
+at = [24.96293, 60.16741]
+
+[station.kauppiaankatu]
+name = "Kauppiaankatu"
+at = [24.96485, 60.16676]
+
+[station.vyokatu]
+name = "Vyökatu"
+at = [24.96912, 60.16613]
+
+[station.ulkoministerio]
+name = "Ulkoministeriö"
+at = [24.97213, 60.16675]
+
+[station.merisotilaantori]
+name = "Merisotilaantori"
+at = [24.97475, 60.16745]
+
+[station.katajanokan-terminaali]
+name = "Katajanokan terminaali"
+at = [24.96964, 60.16428]
+
+[station.eiranranta]
+name = "Eiranranta"
+at = [24.93066, 60.15404]
+
+[station.munkkisaari]
+name = "Munkkisaari"
+at = [24.93420, 60.15661]
+
+[station.telakanpuistikko]
+name = "Telakanpuistikko"
+at = [24.93229, 60.15944]
+
+[station.hietalahdentori]
+name = "Hietalahdentori"
+at = [24.93150, 60.16238]
+
+[station.aleksanterin-teatteri]
+name = "Aleksanterin teatteri"
+at = [24.93504, 60.16358]
+
+[station.haapaniemi]
+name = "Haapaniemi"
+at = [24.95526, 60.18182]
+
+[station.lintulahti]
+name = "Lintulahti"
+at = [24.96073, 60.18503]
+
+[station.hauhon-puisto]
+name = "Hauhon puisto"
+at = [24.96458, 60.19321]
+
+[station.vallilan-varikko]
+name = "Vallilan varikko"
+at = [24.96242, 60.19658]
+
+[station.paavalinkirkko]
+name = "Paavalinkirkko"
+at = [24.96177, 60.19841]
+
+[station.kumpulan-kampus]
+name = "Kumpulan kampus"
+at = [24.96592, 60.20303]
+
+[station.kumtahdenkentta]
+name = "Kumtähdenkenttä"
+at = [24.96896, 60.20402]
+
+[station.arabiankatu]
+name = "Arabiankatu"
+at = [24.97456, 60.20702]
+
+[station.arabianranta]
+name = "Arabianranta"
+at = [24.97803, 60.20801]
+
+[station.lansiterminaali-2]
+name = "Länsiterminaali 2"
+at = [24.91611, 60.15110]
+
+[station.bunkkerinaukio]
+name = "Bunkkerinaukio"
+at = [24.91940, 60.15418]
+
+[station.huutokonttori]
+name = "Huutokonttori"
+at = [24.92098, 60.16004]
+
+[station.lansilinkki]
+name = "Länsilinkki"
+at = [24.92314, 60.16273]
+
+[station.ruoholahden-villat]
+name = "Ruoholahden villat"
+at = [24.92685, 60.16542]
+
+[station.kampintori]
+name = "Kampintori"
+at = [24.93138, 60.16787]
+
+[station.hallituskatu]
+name = "Hallituskatu"
+at = [24.95352, 60.17024]
+
+[station.kansallisarkisto]
+name = "Kansallisarkisto"
+at = [24.95328, 60.17202]
+
+[station.snellmaninkatu]
+name = "Snellmaninkatu"
+at = [24.95218, 60.17406]
+
+[station.arkadiankatu]
+name = "Arkadiankatu"
+at = [24.92027, 60.17158]
+
+[station.maria]
+name = "Maria"
+at = [24.92119, 60.16788]
+
+[station.itamerenkatu]
+name = "Itämerenkatu"
+at = [24.92026, 60.16356]
+
+[station.ruoholahti-m]
+name = "Ruoholahti (M)"
+at = [24.91449, 60.16337]
+
+[station.kaapelitehdas]
+name = "Kaapelitehdas"
+at = [24.90790, 60.16270]
+
+[station.crusellinsilta]
+name = "Crusellinsilta"
+at = [24.90934, 60.15932]
+
+[station.saukonkatu]
+name = "Saukonkatu"
+at = [24.91123, 60.15657]
+
+[station.kanariankatu]
+name = "Kanariankatu"
+at = [24.91001, 60.15326]
+
+[station.tahitinkatu]
+name = "Tahitinkatu"
+at = [24.90880, 60.15296]
+
+[station.valimerenkatu]
+name = "Välimerenkatu"
+at = [24.91514, 60.15884]
+
+[station.fleminginkatu]
+name = "Fleminginkatu"
+at = [24.95295, 60.18899]
+
+[station.sturenkatu]
+name = "Sturenkatu"
+at = [24.94857, 60.19096]
+
+[station.kotkankatu]
+name = "Kotkankatu"
+at = [24.94377, 60.19297]
+
+[station.pasilan-konepaja]
+name = "Pasilan konepaja"
+at = [24.94516, 60.19436]
+
+[station.jamsankatu]
+name = "Jämsänkatu"
+at = [24.94240, 60.19671]
+
+[station.esterinportti]
+name = "Esterinportti"
+at = [24.92798, 60.19845]
+
+[station.eevanmaki]
+name = "Eevanmäki"
+at = [24.92643, 60.20167]
+
+[station.uutiskatu]
+name = "Uutiskatu"
+at = [24.91923, 60.20340]
+
+[station.ilmalantori]
+name = "Ilmalantori"
+at = [24.92009, 60.20710]
+
+[station.tarkk-ampujankatu]
+name = "Tarkk'ampujankatu"
+at = [24.94760, 60.16099]
+
+[station.johanneksenkirkko]
+name = "Johanneksenkirkko"
+at = [24.94571, 60.16304]
+
+[station.kolmikulma]
+name = "Kolmikulma"
+at = [24.94389, 60.16517]
+
+[station.tilkka]
+name = "Tilkka"
+at = [24.90109, 60.19871]
+
+[station.ruskeasuo]
+name = "Ruskeasuo"
+at = [24.89925, 60.20279]
+
+[station.kytosuontie]
+name = "Kytösuontie"
+at = [24.89569, 60.20407]
+
+[station.haapalahdenkatu]
+name = "Haapalahdenkatu"
+at = [24.89253, 60.20540]
+
+[station.korppaanmaki]
+name = "Korppaanmäki"
+at = [24.89281, 60.20816]
+
+[station.maistraatintori]
+name = "Maistraatintori"
+at = [24.92535, 60.19858]
+
+[station.nylanderinpuisto]
+name = "Nylanderinpuisto"
+at = [24.96396, 60.20063]
+
+[station.haukilahdenkatu]
+name = "Haukilahdenkatu"
+at = [24.96967, 60.19830]
+
+[station.sornaistenkatu]
+name = "Sörnäistenkatu"
+at = [24.97476, 60.19539]
+
+[station.vanha-talvitie]
+name = "Vanha talvitie"
+at = [24.97841, 60.19247]
+
+[station.polariksenkatu]
+name = "Polariksenkatu"
+at = [24.98011, 60.18380]
+
+[station.sompasaari]
+name = "Sompasaari"
+at = [24.97872, 60.18074]
+
+[line.1]
+name = "Tram 1"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "telakkakatu", "peramiehenkatu", "eiran-sairaala", "viiskulma",
+  "iso-roobertinkatu", "fredrikinkatu", "erottaja", "ylioppilastalo",
+  "lasipalatsi", "kansallismuseo", "hesperian-puisto", "ooppera",
+  "kaupunginpuutarha", "linnanmaki-etela", "urheilutalo", "helsinginkatu",
+  "sornainen-m", "lautatarhankatu", "vallilan-kirjasto", "hattulantie",
+  "makelanrinne", "velodromi", "koskelantie", "kimmontie", "kapylanaukio",
+  "metsolantie", "pohjolanaukio"
+]
+
+[line.2]
+name = "Tram 2"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "olympiaterminaali", "etelaranta", "kauppatori", "senaatintori",
+  "aleksanterinkatu", "mikonkatu", "paarautatieasema", "simonkatu",
+  "kamppi-m", "hanken", "sammonkatu", "apollonkatu", "toolontori",
+  "ooppera", "toolon-halli", "kansanelakelaitos", "auroran-sairaala",
+  "elaintarha", "palkkatilanportti", "pasilan-asema", "asemapaallikonkatu",
+  "messukeskus"
+]
+
+[line.3]
+name = "Tram 3"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "olympiaterminaali", "kaivopuisto", "neitsytpolku", "kapteeninkatu",
+  "eiran-sairaala", "viiskulma", "iso-roobertinkatu", "fredrikinkatu",
+  "erottaja", "ylioppilastalo", "paarautatieasema", "kaisaniemenkatu",
+  "kaisaniemenpuisto", "hakaniemi", "kallion-virastotalo", "karhupuisto",
+  "kaarlenkatu", "urheilutalo", "alppila", "linnanmaki-pohj",
+  "karjalankatu", "elaintarha", "auroran-sairaala", "toolontulli",
+  "jalavatie", "kuusitie"
+]
+
+[line.4]
+name = "Tram 4"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "saunalahdentie", "tiilimaki", "laajalahden-aukio",
+  "munkkiniemen-puistotie", "paciuksenkaari", "meilahdentie",
+  "meilahden-sairaala", "toolontulli", "kansanelakelaitos", "toolon-halli",
+  "ooppera", "hesperian-puisto", "kansallismuseo", "lasipalatsi",
+  "ylioppilastalo", "aleksanterinkatu", "senaatintori", "ritarihuone",
+  "tove-janssonin-puisto", "kauppiaankatu", "vyokatu", "ulkoministerio",
+  "merisotilaantori"
+]
+
+[line.5]
+name = "Tram 5"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "paarautatieasema", "mikonkatu", "aleksanterinkatu", "senaatintori",
+  "ritarihuone", "tove-janssonin-puisto", "kauppiaankatu",
+  "katajanokan-terminaali"
+]
+
+[line.6]
+name = "Tram 6"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "eiranranta", "munkkisaari", "telakanpuistikko", "hietalahdentori",
+  "aleksanterin-teatteri", "fredrikinkatu", "erottaja", "ylioppilastalo",
+  "paarautatieasema", "kaisaniemenkatu", "kaisaniemenpuisto", "hakaniemi",
+  "haapaniemi", "lintulahti", "sornainen-m", "lautatarhankatu",
+  "hauhon-puisto", "vallilan-varikko", "paavalinkirkko", "kumpulan-kampus",
+  "kumtahdenkentta", "arabiankatu", "arabianranta"
+]
+
+[line.7]
+name = "Tram 7"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "lansiterminaali-2", "bunkkerinaukio", "huutokonttori", "lansilinkki",
+  "ruoholahden-villat", "kampintori", "simonkatu", "paarautatieasema",
+  "mikonkatu", "aleksanterinkatu", "senaatintori", "hallituskatu",
+  "kansallisarkisto", "snellmaninkatu", "hakaniemi", "haapaniemi",
+  "lintulahti", "sornainen-m", "lautatarhankatu", "vallilan-kirjasto",
+  "hattulantie", "makelanrinne", "velodromi", "asemapaallikonkatu",
+  "pasilan-asema", "palkkatilanportti", "elaintarha", "auroran-sairaala",
+  "toolontulli", "meilahden-sairaala"
+]
+
+[line.8]
+name = "Tram 8"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "arabianranta", "arabiankatu", "kumtahdenkentta", "kumpulan-kampus",
+  "paavalinkirkko", "vallilan-varikko", "hauhon-puisto", "lautatarhankatu",
+  "sornainen-m", "helsinginkatu", "urheilutalo", "linnanmaki-etela",
+  "kaupunginpuutarha", "ooppera", "toolontori", "apollonkatu",
+  "arkadiankatu", "maria", "itamerenkatu", "ruoholahti-m", "kaapelitehdas",
+  "crusellinsilta", "saukonkatu", "kanariankatu", "tahitinkatu"
+]
+
+[line.9]
+name = "Tram 9"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "lansiterminaali-2", "kanariankatu", "saukonkatu", "valimerenkatu",
+  "huutokonttori", "lansilinkki", "ruoholahden-villat", "kampintori",
+  "simonkatu", "paarautatieasema", "kaisaniemenkatu", "kaisaniemenpuisto",
+  "hakaniemi", "kallion-virastotalo", "karhupuisto", "kaarlenkatu",
+  "fleminginkatu", "sturenkatu", "kotkankatu", "pasilan-konepaja",
+  "jamsankatu", "asemapaallikonkatu", "pasilan-asema", "esterinportti",
+  "eevanmaki", "uutiskatu", "ilmalantori"
+]
+
+[line.10]
+name = "Tram 10"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "tarkk-ampujankatu", "johanneksenkirkko", "kolmikulma", "ylioppilastalo",
+  "lasipalatsi", "kansallismuseo", "hesperian-puisto", "ooppera",
+  "toolon-halli", "kansanelakelaitos", "toolontulli", "jalavatie",
+  "kuusitie", "tilkka", "ruskeasuo", "kytosuontie", "haapalahdenkatu",
+  "korppaanmaki"
+]
+
+[line.13]
+name = "Tram 13"
+mode = "tram"
+colour = "#00985F"
+stations = [
+  "maistraatintori", "palkkatilanportti", "pasilan-asema",
+  "asemapaallikonkatu", "velodromi", "nylanderinpuisto", "haukilahdenkatu",
+  "sornaistenkatu", "vanha-talvitie", "polariksenkatu", "sompasaari"
+]

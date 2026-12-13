@@ -3,178 +3,182 @@
 <defs><clipPath id="canvas"><rect x="0" y="0" width="900" height="700"/></clipPath></defs>
 <g clip-path="url(#canvas)">
 <rect x="0" y="0" width="900" height="700" fill="white"/>
-<path id="area-tejo" d="M75.65,265.32 L72.9,262.57 L71.99,261.65 L72.9,262.57 L75.65,265.32 L102.18,291.84 L105.87,294.91 L109.92,297.11 L114.34,298.42 L119.12,298.86 L123.47,299.48 L126.57,301.35 L128.43,304.45 L129.05,308.79 L129.05,374.35 L129.31,377.16 L130.08,379.75 L131.37,382.14 L133.18,384.31 L134.98,386.48 L136.27,388.86 L137.05,391.46 L137.31,394.27 L137.31,411.72 L137.76,416.72 L139.14,421.34 L141.43,425.58 L144.64,429.44 L169.14,453.93 L169.38,454.23 L169.56,454.55 L169.66,454.91 L169.7,455.29 L169.74,455.68 L169.84,456.03 L170.02,456.36 L170.26,456.66 L196.18,482.57 L200.03,485.78 L204.27,488.07 L208.89,489.45 L213.89,489.9 L266.59,489.9 L269.6,489.63 L272.38,488.8 L274.93,487.42 L277.25,485.49 L279.46,483.84 L281.66,483.28 L283.87,483.84 L286.07,485.49 L307.68,507.09 L307.94,507.31 L308.22,507.46 L308.53,507.55 L308.87,507.58 L309.2,507.62 L309.51,507.71 L309.79,507.86 L310.05,508.08 L310.44,508.46 L310.9,508.84 L311.4,509.12 L311.96,509.28 L312.55,509.34 L372.35,509.34 L493.99,509.34 L498.99,508.88 L503.6,507.5 L507.84,505.21 L511.7,502 L569.22,444.48 L597.17,416.53 L600.38,412.67 L602.67,408.43 L604.05,403.81 L604.51,398.82 L604.51,358.79 L604.51,318.12 L604.05,313.13 L602.67,308.51 L600.38,304.27 L597.17,300.41 L588.95,292.19 L586.42,289.15 L584.61,285.81 L583.53,282.17 L583.17,278.23 L582.8,274.29 L581.72,270.65 L579.91,267.31 L577.38,264.27 L551.17,238.06 L551.01,237.85 L550.98,237.71 L551.1,237.62 L551.36,237.59 L551.68,237.56 L551.97,237.48 L552.24,237.33 L552.48,237.13 L589.11,200.49 L600.48,189.13 L602.94,186.17 L604.7,182.92 L605.75,179.38 L606.1,175.55 L606.46,171.71 L607.51,168.17 L609.27,164.92 L611.73,161.97 L648.25,125.44 L650.53,123.55 L653.03,122.19 L655.76,121.38 L658.71,121.11 L661.66,121.38 L664.39,122.19 L666.89,123.55 L669.16,125.44 L672.18,128.46 L673.98,129.95 L675.95,131.02 L678.1,131.66 L680.43,131.88 L682.76,132.09 L684.91,132.73 L686.88,133.8 L688.68,135.29 L727.07,173.68 L730.28,177.54 L732.57,181.77 L733.94,186.39 L734.4,191.39 L734.4,314.92 L734.22,316.95 L733.66,318.83 L732.72,320.55 L731.42,322.12 L730.12,323.69 L729.18,325.41 L728.62,327.29 L728.44,329.32 L728.44,416.08 L728.44,448.32 L727.98,453.32 L726.6,457.94 L724.31,462.17 L721.1,466.03 L662.81,524.32 L662.49,524.71 L662.25,525.14 L662.11,525.61 L662.07,526.12 L662.02,526.63 L661.88,527.1 L661.65,527.54 L661.32,527.93 L608.46,580.79 L605.25,584.64 L602.96,588.88 L601.59,593.5 L601.13,598.5 L601.13,611.88 L601.1,612.22 L601,612.54 L600.84,612.83 L600.62,613.09 L600.36,613.31 L600.07,613.47 L599.75,613.56 L599.41,613.6 L587.15,613.6 L585.2,613.77 L583.4,614.31 L581.75,615.2 L580.25,616.45 L579,617.45 L578.11,617.59 L577.57,616.86 L577.39,615.27 L577.39,615.22 L577.21,613.25 L576.67,611.43 L575.76,609.76 L574.5,608.23 L571.46,605.19 L568.44,602.91 L565.33,602 L562.12,602.46 L558.81,604.29 L526.12,628.76 L522.02,631.02 L518.05,631.59 L514.2,630.46 L510.47,627.64 L503.45,620.62 L501.78,619.23 L499.94,618.23 L497.94,617.64 L495.78,617.44 L493.81,617.16 L492.41,616.31 L491.57,614.91 L491.29,612.94 L491.29,592.42 L490.83,587.42 L489.45,582.8 L487.16,578.56 L483.95,574.7 L470.03,560.78 L461.21,551.97 L457.95,549.26 L454.37,547.32 L450.47,546.16 L446.25,545.77 L437.48,545.77 L363.07,545.77 L358.73,546.17 L354.73,547.36 L351.05,549.35 L347.7,552.14 L342.79,557.05 L342.06,557.59 L341.33,557.77 L340.61,557.59 L339.88,557.05 L339.11,556.41 L338.27,555.95 L337.35,555.68 L336.36,555.59 L330.43,555.59 L326.58,555.24 L323.02,554.18 L319.76,552.41 L316.78,549.94 L308.42,541.58 L307.76,541.03 L307.04,540.64 L306.25,540.4 L305.39,540.32 L303.61,540.32 L300.21,540.32 L298.57,540.47 L297.06,540.92 L295.67,541.67 L294.4,542.73 L292.72,544.41 L290.93,546.56 L289.65,548.93 L288.88,551.5 L288.63,554.29 L288.63,634.76 L289.09,639.76 L290.46,644.37 L292.75,648.61 L295.96,652.47 L398.41,754.92 L401.16,757.67 L402.08,758.58 L401.16,757.67 L398.41,754.92 L351.98,708.49 L348.12,705.28 L343.88,702.98 L339.27,701.61 L334.27,701.15 L98.03,701.15 L93.5,700.5 L90.25,698.56 L88.31,695.31 L87.66,690.77 L87.66,287.7 L87.2,282.7 L85.83,278.09 L83.53,273.85 L80.32,269.99 Z" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
+<path id="area-tejo" d="M73.26,270.49 L70.65,267.88 L69.78,267 L70.65,267.88 L73.26,270.49 L101.57,298.8 L105.27,301.87 L109.33,304.07 L113.75,305.38 L118.54,305.82 L133.3,305.82 L134.04,305.91 L134.38,306.15 L134.32,306.57 L133.85,307.15 L133.27,307.85 L132.85,308.62 L132.61,309.46 L132.52,310.36 L132.52,392.2 L132.52,416.12 L132.96,420.9 L134.28,425.33 L136.47,429.38 L139.55,433.08 L163.11,456.64 L191.35,484.88 L194.47,487.47 L197.89,489.32 L201.61,490.43 L205.65,490.8 L209.82,490.7 L213.98,490.39 L218.12,489.88 L222.23,489.16 L231.6,487.28 L236.48,486.42 L241.39,485.81 L246.32,485.44 L251.28,485.32 L281.59,485.32 L284.29,485.07 L286.78,484.33 L289.07,483.09 L291.15,481.36 L293.13,479.88 L295.11,479.38 L297.09,479.88 L299.07,481.36 L301.53,483.82 L304.9,486.63 L308.61,488.63 L312.65,489.83 L317.02,490.24 L326.77,490.24 L328.75,490.05 L330.59,489.51 L332.27,488.59 L333.81,487.32 L335.34,486.04 L337.03,485.13 L338.86,484.58 L340.85,484.4 L453.42,484.4 L458.21,483.96 L462.63,482.64 L466.69,480.45 L470.38,477.37 L494.64,453.12 L498.33,450.05 L502.39,447.85 L506.81,446.54 L511.6,446.1 L536.71,446.1 L541.49,445.66 L545.92,444.34 L549.98,442.14 L553.67,439.07 L578.51,414.23 L581.59,410.53 L583.78,406.47 L585.1,402.05 L585.54,397.27 L585.54,370.17 L585.54,311.62 L585.25,308.45 L584.38,305.52 L582.92,302.83 L580.89,300.39 L578.85,297.94 L577.4,295.25 L576.53,292.33 L576.24,289.16 L576.24,283.52 L575.8,278.73 L574.48,274.31 L572.28,270.25 L569.21,266.56 L550.68,248.03 L550.51,247.82 L550.49,247.67 L550.61,247.57 L550.88,247.54 L551.21,247.51 L551.51,247.42 L551.79,247.27 L552.05,247.06 L584.79,214.32 L595.78,203.33 L598.13,200.51 L599.81,197.4 L600.81,194.03 L601.15,190.37 L601.31,186.6 L601.79,182.89 L602.59,179.23 L603.71,175.63 L618.62,134.15 L619.17,133.06 L619.95,132.28 L620.95,131.81 L622.16,131.65 L623.44,131.54 L624.61,131.19 L625.7,130.6 L626.68,129.78 L632.24,124.22 L635.45,121.81 L638.66,121.01 L641.87,121.81 L645.08,124.22 L647.3,126.44 L649.51,128.28 L651.94,129.59 L654.58,130.38 L657.44,130.64 L660.3,130.9 L662.95,131.69 L665.38,133 L667.59,134.84 L715.7,182.96 L718.78,186.65 L720.97,190.71 L722.29,195.13 L722.73,199.92 L722.73,320.22 L722.49,322.79 L721.79,325.16 L720.61,327.34 L718.96,329.32 L717.31,331.31 L716.13,333.48 L715.42,335.86 L715.19,338.43 L715.19,409.76 L714.75,414.55 L713.43,418.97 L711.24,423.03 L708.16,426.73 L660.25,474.64 L657.18,478.33 L654.98,482.39 L653.66,486.81 L653.22,491.6 L653.22,513.49 L652.79,518.28 L651.48,522.7 L649.29,526.77 L646.23,530.48 L643.27,533.47 L639.59,536.56 L635.54,538.76 L631.13,540.09 L626.34,540.53 L604.08,540.53 L603.6,540.57 L603.16,540.7 L602.76,540.92 L602.39,541.23 L601.69,541.93 L585.2,558.42 L584.02,559.84 L583.17,561.4 L582.67,563.1 L582.5,564.93 L582.5,568.75 L582.5,588.78 L582.82,592.24 L583.77,595.43 L585.35,598.36 L587.57,601.03 L588.76,602.22 L590.12,603.92 L590.3,605.13 L589.31,605.86 L587.15,606.1 L584.51,606.35 L582.06,607.07 L579.82,608.29 L577.78,609.99 L576.2,611.56 L574.92,612.59 L574,612.73 L573.45,611.98 L573.27,610.35 L573.08,608.35 L572.53,606.5 L571.62,604.81 L570.33,603.27 L562.53,595.46 L562.01,595.03 L561.44,594.72 L560.82,594.54 L560.14,594.48 L559.47,594.54 L558.85,594.72 L558.28,595.03 L557.76,595.46 L544.09,609.13 L542.42,610.53 L540.58,611.52 L538.57,612.12 L536.4,612.32 L534.23,612.52 L532.23,613.11 L530.39,614.11 L528.71,615.5 L516.67,627.54 L516.19,627.54 L502.33,613.69 L499.25,609.99 L497.06,605.93 L495.74,601.51 L495.3,596.72 L495.3,585.88 L494.86,581.1 L493.55,576.67 L491.35,572.61 L488.28,568.92 L471.66,552.3 L465.42,546.07 L462.33,543.49 L458.93,541.65 L455.22,540.55 L451.21,540.18 L442.88,540.18 L340.63,540.18 L338.42,539.98 L336.38,539.37 L334.5,538.35 L332.8,536.93 L331.09,535.52 L329.22,534.5 L327.18,533.89 L324.97,533.69 L314.32,533.69 L310.59,534.03 L307.15,535.06 L304,536.77 L301.12,539.16 L298.73,542.03 L297.02,545.19 L296,548.63 L295.65,552.35 L295.65,567.83 L296.09,572.62 L297.41,577.04 L299.61,581.1 L302.68,584.79 L315.79,597.91 L400.62,682.74 L403.7,686.43 L405.89,690.49 L407.21,694.91 L407.65,699.7 L407.65,749.68 L407.21,753.59 L405.89,755.38 L403.7,755.05 L400.62,752.59 L361.44,713.41 L357.75,710.34 L353.69,708.14 L349.26,706.82 L344.48,706.38 L90.17,706.38 L85.82,705.76 L82.71,703.9 L80.85,700.79 L80.23,696.45 L80.23,287.31 L79.79,282.56 L78.49,278.18 L76.31,274.15 Z" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-mar-da-palha" d="" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-baia-do-seixal" d="" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-atlantic" d="" fill-rule="evenodd" fill="#dceef7" stroke="none"/>
 <path id="area-barreiro-peninsula" d="" fill-rule="evenodd" fill="#f2efe9" stroke="none"/>
-<path id="edge-sintra.1" d="M196.01,279.01 C209.84,292.84 223.67,306.68 237.51,320.51" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.2" d="M237.51,320.51 C251.34,320.51 265.18,320.51 279.01,320.51" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.3" d="M279.01,320.51 C285.93,313.6 292.84,306.68 299.76,299.76" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.4" d="M299.76,299.76 C306.68,299.76 313.6,299.76 320.51,299.76" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.5" d="M320.51,299.76 C348.18,299.76 375.85,299.76 403.52,299.76" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.6" d="M403.52,297.26 C424.27,297.26 445.02,297.26 465.77,297.26" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.7" d="M465.77,297.26 C479.6,297.26 493.44,297.26 507.27,297.26" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.8" d="M507.27,299.76 C521.1,285.93 534.94,272.09 548.77,258.26" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.9" d="M546.27,258.26 C546.27,244.43 546.27,230.59 546.27,216.76" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.10" d="M547,214.99 C560.84,201.16 574.67,187.32 588.51,173.49" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-sintra.11" d="M588.51,173.49 C595.42,166.57 602.34,159.65 609.26,152.74" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<path id="edge-azambuja.1" d="M548.77,424.27 C548.77,368.93 548.77,313.6 548.77,258.26" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-azambuja.2" d="M551.27,258.26 C551.27,244.43 551.27,230.59 551.27,216.76" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-azambuja.3" d="M550.54,218.53 C564.37,204.69 578.21,190.86 592.04,177.02" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-azambuja.4" d="M592.04,177.02 C598.96,170.11 605.88,163.19 612.79,156.27" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-azambuja.5" d="M611.02,154.51 C624.86,140.67 638.69,126.84 652.53,113" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-azambuja.6" d="M652.53,113 C671.86,93.67 691.2,74.33 710.54,54.99 C712.87,52.66 714.78,48.05 714.78,44.75 C714.78,39.83 714.78,34.92 714.78,30" fill="none" stroke="#e8731c" stroke-width="4"/>
-<path id="edge-rossio.1" d="M465.77,424.27 C460.85,424.27 455.93,424.27 451.02,424.27 C447.72,424.27 443.11,422.36 440.77,420.02 C414.52,393.77 388.27,367.52 362.01,341.26" fill="none" stroke="#7fbf3f" stroke-width="4"/>
-<path id="edge-rossio.2" d="M362.01,341.26 C348.18,327.43 334.35,313.6 320.51,299.76" fill="none" stroke="#7fbf3f" stroke-width="4"/>
-<path id="edge-cascais.1" d="M465.77,465.77 C460.27,471.27 454.76,476.77 449.26,482.28 C446.93,484.61 442.32,486.52 439.02,486.52 C413.35,486.52 387.68,486.52 362.01,486.52" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-cascais.2" d="M362.01,486.52 C341.26,486.52 320.51,486.52 299.76,486.52" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-cascais.3" d="M299.76,486.52 C292.84,479.6 285.93,472.69 279.01,465.77" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-cascais.4" d="M279.01,465.77 C265.18,465.77 251.34,465.77 237.51,465.77" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-cascais.5" d="M237.51,465.77 C230.59,472.69 223.67,479.6 216.76,486.52" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-cascais.6" d="M216.76,486.52 C202.92,472.69 189.09,458.85 175.26,445.02" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<path id="edge-fertagus.1" d="M507.27,302.26 C493.44,302.26 479.6,302.26 465.77,302.26" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.2" d="M465.77,302.26 C445.02,302.26 424.27,302.26 403.52,302.26" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.3" d="M403.52,299.76 C389.68,313.6 375.85,327.43 362.01,341.26" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.4" d="M362.01,341.26 C365.85,345.1 369.69,348.94 373.52,352.77 C375.86,355.1 377.76,359.71 377.76,363.01 C377.76,438.77 377.76,514.52 377.76,590.27" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.5" d="M377.76,590.27 C377.76,590.27 377.76,590.27 377.76,590.27 C400.18,612.69 422.6,635.11 445.02,657.53" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.6" d="M445.02,657.53 C445.85,656.69 446.68,655.86 447.52,655.03 C448.89,653.65 451.61,652.53 453.55,652.53 C471.46,652.53 489.36,652.53 507.27,652.53" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.7" d="M507.27,652.53 C534.94,652.53 562.61,652.53 590.27,652.53" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.8" d="M590.27,652.53 C602.11,652.53 613.94,652.53 625.78,652.53 C629.08,652.53 633.68,650.62 636.02,648.28 C669.19,615.11 702.36,581.94 735.53,548.77" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.9" d="M738.03,548.77 C738.03,576.44 738.03,604.11 738.03,631.78" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-fertagus.10" d="M738.03,631.78 C738.03,645.61 738.03,659.44 738.03,673.28" fill="none" stroke="#8e0045" stroke-width="4"/>
-<path id="edge-sado.1" d="M631.78,569.52 C638.69,562.61 645.61,555.69 652.53,548.77" fill="none" stroke="#c9a100" stroke-width="4"/>
-<path id="edge-sado.2" d="M652.53,548.77 C666.36,548.77 680.19,548.77 694.03,548.77" fill="none" stroke="#c9a100" stroke-width="4"/>
-<path id="edge-sado.3" d="M694.03,548.77 C707.86,548.77 721.7,548.77 735.53,548.77" fill="none" stroke="#c9a100" stroke-width="4"/>
-<path id="edge-sado.4" d="M733.03,548.77 C733.03,576.44 733.03,604.11 733.03,631.78" fill="none" stroke="#c9a100" stroke-width="4"/>
-<path id="edge-sado.5" d="M733.03,631.78 C733.03,645.61 733.03,659.44 733.03,673.28" fill="none" stroke="#c9a100" stroke-width="4"/>
-<path id="edge-mts.1" d="M445.02,528.02 C431.18,541.85 417.35,555.69 403.52,569.52" fill="none" stroke="#d4145a" stroke-width="3"/>
-<path id="edge-mts.2" d="M403.52,569.52 C398.85,574.18 394.19,578.84 389.53,583.51 C388.56,584.48 387.76,586.4 387.76,587.77 C387.76,588.61 387.76,589.44 387.76,590.27" fill="none" stroke="#d4145a" stroke-width="3"/>
-<path id="edge-mts.3" d="M387.76,590.27 C391.02,590.27 394.27,590.27 397.52,590.27 C400.82,590.27 405.42,592.18 407.76,594.52 C420.18,606.94 432.6,619.36 445.02,631.78" fill="none" stroke="#d4145a" stroke-width="3"/>
-<path id="edge-mts.4" d="M445.02,631.78 C445.02,637.03 445.02,642.28 445.02,647.53" fill="none" stroke="#d4145a" stroke-width="3"/>
-<path id="edge-cacilhas.1" d="M465.77,465.77 C458.85,486.52 451.93,507.27 445.02,528.02" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<path id="edge-barreiro.1" d="M486.52,445.02 C534.94,486.52 583.36,528.02 631.78,569.52" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<path id="edge-seixal.1" d="M465.77,465.77 C493.44,514.19 521.1,562.61 548.77,611.02" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<path id="edge-trafaria.1" d="M299.76,486.52 C306.68,507.27 313.6,528.02 320.51,548.77" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<path id="edge-trafaria.2" d="M319.63,549.66 C312.71,542.74 305.79,535.82 298.88,528.9" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<path id="edge-alges.1" d="M321.4,547.89 C314.48,540.97 307.56,534.05 300.65,527.14" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
-<path id="edge-alges.2" d="M299.76,528.02 C292.84,507.27 285.93,486.52 279.01,465.77" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
-<rect id="group-pragal" x="371.76" y="584.27" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
-<rect id="group-corroios" x="439.02" y="641.53" width="12" height="22" rx="6" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-rossio" cx="465.77" cy="424.27" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-cais-do-sodre" cx="465.77" cy="465.77" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-terreiro-do-paco" cx="486.52" cy="445.02" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-santa-apolonia" cx="548.77" cy="424.27" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-roma-areeiro" cx="507.27" cy="299.76" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-entrecampos" cx="465.77" cy="299.76" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-sete-rios" cx="403.52" cy="299.76" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-campolide" cx="362.01" cy="341.26" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-benfica" cx="320.51" cy="299.76" r="5.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-amadora" cx="299.76" cy="299.76" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-queluz" cx="279.01" cy="320.51" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-cacem" cx="237.51" cy="320.51" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-sintra" cx="196.01" cy="279.01" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-oriente" cx="548.77" cy="258.26" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-sacavem" cx="548.77" cy="216.76" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-povoa" cx="590.27" cy="175.26" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-alverca" cx="611.02" cy="154.51" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-vila-franca" cx="652.53" cy="113" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-azambuja" cx="714.78" cy="30" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-alcantara" cx="362.01" cy="486.52" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-belem" cx="299.76" cy="486.52" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-alges" cx="279.01" cy="465.77" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-oeiras" cx="237.51" cy="465.77" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-carcavelos" cx="216.76" cy="486.52" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-cascais" cx="175.26" cy="445.02" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
-<circle id="node-cacilhas" cx="445.02" cy="528.02" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-almada" cx="403.52" cy="569.52" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-laranjeiro" cx="445.02" cy="631.78" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-fogueteiro" cx="507.27" cy="652.53" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-coina" cx="590.27" cy="652.53" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-pinhal-novo" cx="735.53" cy="548.77" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-palmela" cx="735.53" cy="631.78" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-setubal" cx="735.53" cy="673.28" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-barreiro" cx="631.78" cy="569.52" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-lavradio" cx="652.53" cy="548.77" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-moita" cx="694.03" cy="548.77" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-seixal" cx="548.77" cy="611.02" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
-<circle id="node-trafaria" cx="299.76" cy="528.02" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<circle id="node-porto-brandao" cx="320.51" cy="548.77" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
-<text x="473.27" y="426.7" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rossio</text>
-<text x="459.14" y="457.07" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cais do Sodré</text>
-<text x="493.02" y="447.45" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Terreiro do Paço</text>
-<text x="555.4" y="404.77" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Santa</text>
-<text x="555.4" y="415.57" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Apolónia</text>
-<text x="507.27" y="315.69" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Roma-Areeiro</text>
-<text x="465.77" y="288.69" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Entrecampos</text>
-<text x="403.52" y="288.69" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sete Rios</text>
-<text x="374.91" y="343.69" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Campolide</text>
-<text x="328.14" y="290.06" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Benfica</text>
-<text x="299.76" y="291.19" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Amadora</text>
-<text x="284.64" y="333.07" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Queluz-Belas</text>
-<text x="237.51" y="333.94" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Agualva-Cacém</text>
-<text x="203.51" y="281.44" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sintra</text>
-<text x="539.77" y="260.69" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oriente</text>
-<text x="539.77" y="219.19" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sacavém</text>
-<text x="581.27" y="170.19" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Póvoa</text>
-<text x="602.02" y="149.44" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alverca</text>
-<text x="659.03" y="122.93" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Vila Franca de Xira</text>
-<text x="722.28" y="32.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Azambuja</text>
-<text x="355.51" y="496.45" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alcântara-</text>
-<text x="355.51" y="507.25" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Mar</text>
-<text x="305.39" y="478.82" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Belém</text>
-<text x="284.64" y="458.07" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Algés</text>
-<text x="243.14" y="458.07" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oeiras</text>
-<text x="228.66" y="488.95" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Carcavelos</text>
-<text x="182.76" y="447.45" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cascais</text>
-<text x="438.39" y="508.97" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
-<text x="438.39" y="519.63" font-family="Helvetica, Arial, sans-serif" font-size="7.65" text-anchor="end" stroke="white" stroke-width="2.14" stroke-linejoin="round" paint-order="stroke" fill="#555">ferry · MTS only</text>
-<text x="410.02" y="579.45" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
-<text x="451.52" y="634.21" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
-<text x="513.77" y="647.46" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Fogueteiro</text>
-<text x="596.77" y="647.46" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Coina</text>
-<text x="744.53" y="551.2" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Pinhal Novo</text>
-<text x="744.53" y="634.21" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Palmela</text>
-<text x="744.53" y="675.71" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Setúbal</text>
-<text x="639.28" y="579.45" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Barreiro</text>
-<text x="665.46" y="540.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Lavradio</text>
-<text x="700.53" y="543.7" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Moita</text>
-<text x="555.27" y="620.95" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Seixal</text>
-<text x="294.13" y="520.32" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Trafaria</text>
-<text x="327.01" y="558.7" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Porto</text>
-<text x="327.01" y="569.5" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Brandão</text>
-<text x="368.76" y="587.25" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
-<text x="368.76" y="598.98" font-family="Helvetica, Arial, sans-serif" font-size="8.42" text-anchor="end" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus · MTS</text>
-<text x="453.15" y="673.28" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Corroios</text>
-<text x="335.27" y="522.62" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Rio Tejo</text>
-<text x="673.94" y="326.4" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Mar da Palha</text>
-<text x="508.96" y="604.11" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Baía do</text>
-<text x="508.96" y="614.91" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Seixal</text>
-<text x="168.28" y="599.48" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Atlantic Ocean</text>
-<text x="638.34" y="599.06" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">Barreiro</text>
-<text x="638.34" y="609.86" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">peninsula</text>
+<path id="edge-sintra.1" d="M208.86,288.35 C222.11,301.6 235.36,314.85 248.61,328.1" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.2" d="M248.61,328.1 C261.86,328.1 275.11,328.1 288.35,328.1" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.3" d="M288.35,328.1 C294.98,328.1 301.6,328.1 308.23,328.1" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.4" d="M308.23,328.1 C314.85,328.1 321.48,328.1 328.1,328.1" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.5" d="M328.1,328.1 C354.6,328.1 381.1,328.1 407.59,328.1" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.6" d="M407.59,325.6 C420.84,325.6 434.09,325.6 447.34,325.6" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.7" d="M447.34,325.6 C460.59,325.6 473.84,325.6 487.09,325.6" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.8" d="M487.09,328.1 C506.96,308.23 526.84,288.35 546.71,268.48" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.9" d="M544.21,268.48 C544.21,255.23 544.21,241.98 544.21,228.73" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.10" d="M544.94,226.97 C558.19,213.72 571.44,200.47 584.69,187.22" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-sintra.11" d="M584.69,187.22 C591.31,180.6 597.94,173.97 604.56,167.35" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<path id="edge-azambuja.1" d="M526.84,427.47 C532.05,422.26 537.26,417.05 542.47,411.84 C544.8,409.5 546.71,404.89 546.71,401.59 C546.71,357.22 546.71,312.85 546.71,268.48" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-azambuja.2" d="M549.21,268.48 C549.21,255.23 549.21,241.98 549.21,228.73" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-azambuja.3" d="M548.48,230.5 C561.73,217.25 574.97,204 588.22,190.76" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-azambuja.4" d="M588.22,190.76 C594.85,184.13 601.47,177.51 608.1,170.88" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-azambuja.5" d="M606.33,169.11 C611.54,163.9 616.75,158.69 621.96,153.48 C624.29,151.15 626.2,146.54 626.2,143.24 C626.2,131.99 626.2,120.74 626.2,109.49" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-azambuja.6" d="M626.2,109.49 C652.7,83 679.2,56.5 705.7,30" fill="none" stroke="#e8731c" stroke-width="4"/>
+<path id="edge-rossio.1" d="M467.21,447.34 C462.59,447.34 457.97,447.34 453.34,447.34 C450.04,447.34 445.43,445.43 443.1,443.1 C418.02,418.02 392.93,392.93 367.85,367.85" fill="none" stroke="#7fbf3f" stroke-width="4"/>
+<path id="edge-rossio.2" d="M367.85,367.85 C354.6,354.6 341.35,341.35 328.1,328.1" fill="none" stroke="#7fbf3f" stroke-width="4"/>
+<path id="edge-cascais.1" d="M467.21,467.21 C440.72,467.21 414.22,467.21 387.72,467.21" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-cascais.2" d="M387.72,467.21 C367.85,467.21 347.97,467.21 328.1,467.21" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-cascais.3" d="M328.1,467.21 C314.85,467.21 301.6,467.21 288.35,467.21" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-cascais.4" d="M288.35,467.21 C275.11,467.21 261.86,467.21 248.61,467.21" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-cascais.5" d="M248.61,467.21 C241.98,473.84 235.36,480.46 228.73,487.09" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-cascais.6" d="M228.73,487.09 C224.11,487.09 219.49,487.09 214.86,487.09 C211.56,487.09 206.95,485.18 204.62,482.85 C192.78,471.01 180.95,459.18 169.11,447.34" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<path id="edge-fertagus.1" d="M487.09,330.6 C473.84,330.6 460.59,330.6 447.34,330.6" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.2" d="M447.34,330.6 C434.09,330.6 420.84,330.6 407.59,330.6" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.3" d="M407.59,328.1 C394.35,341.35 381.1,354.6 367.85,367.85" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.4" d="M367.85,367.85 C367.85,437.87 367.85,507.9 367.85,577.92 C367.85,579.86 366.72,582.58 365.35,583.96 C364.51,584.79 363.68,585.62 362.85,586.46" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.5" d="M362.85,586.46 C382.97,606.58 403.1,626.71 423.23,646.83 C425.56,649.17 430.17,651.08 433.47,651.08 C444.72,651.08 455.97,651.08 467.21,651.08" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.6" d="M467.21,651.08 C468.05,650.24 468.88,649.41 469.71,648.58 C471.09,647.2 473.81,646.08 475.75,646.08 C486.15,646.08 496.56,646.08 506.96,646.08" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.7" d="M506.96,646.08 C533.46,646.08 559.96,646.08 586.46,646.08" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.8" d="M586.46,646.08 C597.7,646.08 608.95,646.08 620.2,646.08 C623.5,646.08 628.11,644.17 630.44,641.83 C662.15,610.12 693.86,578.42 725.57,546.71" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.9" d="M728.07,546.71 C728.07,573.21 728.07,599.7 728.07,626.2" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-fertagus.10" d="M728.07,626.2 C728.07,639.45 728.07,652.7 728.07,665.95" fill="none" stroke="#8e0045" stroke-width="4"/>
+<path id="edge-sado.1" d="M606.33,546.71 C619.58,546.71 632.83,546.71 646.08,546.71" fill="none" stroke="#c9a100" stroke-width="4"/>
+<path id="edge-sado.2" d="M646.08,546.71 C659.32,546.71 672.57,546.71 685.82,546.71" fill="none" stroke="#c9a100" stroke-width="4"/>
+<path id="edge-sado.3" d="M685.82,546.71 C699.07,546.71 712.32,546.71 725.57,546.71" fill="none" stroke="#c9a100" stroke-width="4"/>
+<path id="edge-sado.4" d="M723.07,546.71 C723.07,573.21 723.07,599.7 723.07,626.2" fill="none" stroke="#c9a100" stroke-width="4"/>
+<path id="edge-sado.5" d="M723.07,626.2 C723.07,639.45 723.07,652.7 723.07,665.95" fill="none" stroke="#c9a100" stroke-width="4"/>
+<path id="edge-mts.1" d="M447.34,526.84 C440.72,533.46 434.09,540.08 427.47,546.71" fill="none" stroke="#d4145a" stroke-width="3"/>
+<path id="edge-mts.2" d="M427.47,546.71 C424.51,546.71 421.55,546.71 418.59,546.71 C415.29,546.71 410.69,548.62 408.35,550.95 C396.52,562.79 384.68,574.62 372.85,586.46" fill="none" stroke="#d4145a" stroke-width="3"/>
+<path id="edge-mts.3" d="M372.85,586.46 C382.43,586.46 392.01,586.46 401.59,586.46 C404.89,586.46 409.5,588.36 411.84,590.7 C417.05,595.91 422.26,601.12 427.47,606.33" fill="none" stroke="#d4145a" stroke-width="3"/>
+<path id="edge-mts.4" d="M427.47,606.33 C438.46,617.32 449.45,628.31 460.45,639.31 C461.42,640.28 463.34,641.08 464.71,641.08 C465.55,641.08 466.38,641.08 467.21,641.08" fill="none" stroke="#d4145a" stroke-width="3"/>
+<path id="edge-cacilhas.1" d="M467.21,467.21 C460.59,487.09 453.97,506.96 447.34,526.84" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path id="edge-barreiro.1" d="M487.09,447.34 C526.84,480.46 566.58,513.59 606.33,546.71" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path id="edge-seixal.1" d="M467.21,467.21 C493.71,513.59 520.21,559.96 546.71,606.33" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path id="edge-trafaria.1" d="M328.1,467.21 C328.1,487.09 328.1,506.96 328.1,526.84" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path id="edge-trafaria.2" d="M328.1,525.59 C321.48,525.59 314.85,525.59 308.23,525.59" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path id="edge-alges.1" d="M328.1,528.09 C321.48,528.09 314.85,528.09 308.23,528.09" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
+<path id="edge-alges.2" d="M308.23,526.84 C301.6,506.96 294.98,487.09 288.35,467.21" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
+<rect id="group-pragal" x="356.85" y="580.46" width="22" height="12" rx="6" fill="white" stroke="#222" stroke-width="2"/>
+<rect id="group-corroios" x="461.21" y="635.08" width="12" height="22" rx="6" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-rossio" cx="467.21" cy="447.34" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-cais-do-sodre" cx="467.21" cy="467.21" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-terreiro-do-paco" cx="487.09" cy="447.34" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-santa-apolonia" cx="526.84" cy="427.47" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-roma-areeiro" cx="487.09" cy="328.1" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-entrecampos" cx="447.34" cy="328.1" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-sete-rios" cx="407.59" cy="328.1" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-campolide" cx="367.85" cy="367.85" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-benfica" cx="328.1" cy="328.1" r="5.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-amadora" cx="308.23" cy="328.1" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-queluz" cx="288.35" cy="328.1" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-cacem" cx="248.61" cy="328.1" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-sintra" cx="208.86" cy="288.35" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-oriente" cx="546.71" cy="268.48" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-sacavem" cx="546.71" cy="228.73" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-povoa" cx="586.46" cy="188.99" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-alverca" cx="606.33" cy="169.11" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-vila-franca" cx="626.2" cy="109.49" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-azambuja" cx="705.7" cy="30" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-alcantara" cx="387.72" cy="467.21" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-belem" cx="328.1" cy="467.21" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-alges" cx="288.35" cy="467.21" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-oeiras" cx="248.61" cy="467.21" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-carcavelos" cx="228.73" cy="487.09" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-cascais" cx="169.11" cy="447.34" r="4.5" fill="white" stroke="#222" stroke-width="2"/>
+<circle id="node-cacilhas" cx="447.34" cy="526.84" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-almada" cx="427.47" cy="546.71" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-laranjeiro" cx="427.47" cy="606.33" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-fogueteiro" cx="506.96" cy="646.08" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-coina" cx="586.46" cy="646.08" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-pinhal-novo" cx="725.57" cy="546.71" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-palmela" cx="725.57" cy="626.2" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-setubal" cx="725.57" cy="665.95" r="6" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-barreiro" cx="606.33" cy="546.71" r="4.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-lavradio" cx="646.08" cy="546.71" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-moita" cx="685.82" cy="546.71" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-seixal" cx="546.71" cy="606.33" r="3.5" fill="white" stroke="#222" stroke-width="1.2"/>
+<circle id="node-trafaria" cx="308.23" cy="526.84" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<circle id="node-porto-brandao" cx="328.1" cy="526.84" r="3.5" fill="white" stroke="#222" stroke-width="1.6"/>
+<path d="M312.43 323.89 L338.78 297.55" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+<path d="M312.43 323.89 L338.78 297.55" fill="none" stroke="#555555" stroke-width="0.6" stroke-linecap="round"/>
+<text x="467.21" y="437.77" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rossio</text>
+<text x="459.71" y="477.14" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cais do</text>
+<text x="459.71" y="487.94" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sodré</text>
+<text x="493.59" y="442.27" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Terreiro do Paço</text>
+<text x="519.34" y="422.4" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Santa Apolónia</text>
+<text x="496.09" y="338.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Roma-</text>
+<text x="496.09" y="348.83" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Areeiro</text>
+<text x="447.34" y="317.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Entrecampos</text>
+<text x="415.72" y="343.16" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sete</text>
+<text x="415.72" y="353.96" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Rios</text>
+<text x="380.75" y="370.28" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Campolide</text>
+<text x="336.6" y="323.03" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Benfica</text>
+<text x="338.78" y="295.48" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Amadora</text>
+<text x="288.35" y="308.73" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Queluz-</text>
+<text x="288.35" y="319.53" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Belas</text>
+<text x="242.11" y="338.03" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Agualva-Cacém</text>
+<text x="201.36" y="290.78" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sintra</text>
+<text x="537.71" y="270.91" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oriente</text>
+<text x="537.71" y="231.16" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Sacavém</text>
+<text x="577.46" y="183.92" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Póvoa</text>
+<text x="597.33" y="164.04" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alverca</text>
+<text x="632.7" y="119.42" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Vila Franca de Xira</text>
+<text x="713.2" y="32.43" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Azambuja</text>
+<text x="393.35" y="459.51" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Alcântara-Mar</text>
+<text x="333.73" y="459.51" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Belém</text>
+<text x="282.72" y="459.51" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Algés</text>
+<text x="242.11" y="469.64" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Oeiras</text>
+<text x="240.63" y="489.52" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Carcavelos</text>
+<text x="176.61" y="449.77" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cascais</text>
+<text x="439.84" y="511.42" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Cacilhas</text>
+<text x="439.84" y="522.08" font-family="Helvetica, Arial, sans-serif" font-size="7.65" text-anchor="end" stroke="white" stroke-width="2.14" stroke-linejoin="round" paint-order="stroke" fill="#555">ferry · MTS only</text>
+<text x="433.97" y="556.64" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Almada</text>
+<text x="433.97" y="601.26" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Laranjeiro</text>
+<text x="513.46" y="641.01" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Fogueteiro</text>
+<text x="592.96" y="641.01" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Coina</text>
+<text x="734.57" y="549.14" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Pinhal Novo</text>
+<text x="734.57" y="628.63" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Palmela</text>
+<text x="734.57" y="668.38" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Setúbal</text>
+<text x="606.33" y="561.14" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Barreiro</text>
+<text x="659.01" y="560.14" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Lavradio</text>
+<text x="692.32" y="541.64" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Moita</text>
+<text x="552.34" y="618.89" font-family="Helvetica, Arial, sans-serif" font-size="9" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Seixal</text>
+<text x="301.73" y="529.27" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Trafaria</text>
+<text x="342.26" y="540.27" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Porto</text>
+<text x="342.26" y="551.07" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" stroke="white" stroke-width="2.52" stroke-linejoin="round" paint-order="stroke" fill="black">Brandão</text>
+<text x="353.85" y="569.79" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" text-anchor="end" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Pragal</text>
+<text x="353.85" y="581.52" font-family="Helvetica, Arial, sans-serif" font-size="8.42" text-anchor="end" stroke="white" stroke-width="2.36" stroke-linejoin="round" paint-order="stroke" fill="#555">Fertagus · MTS</text>
+<text x="475.34" y="666.83" font-family="Helvetica, Arial, sans-serif" font-size="9.9" font-weight="bold" stroke="white" stroke-width="2.77" stroke-linejoin="round" paint-order="stroke" fill="black">Corroios</text>
+<text x="347.1" y="509.83" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Rio Tejo</text>
+<text x="659.33" y="334.81" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Mar da Palha</text>
+<text x="516.96" y="597.53" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Baía do</text>
+<text x="516.96" y="608.33" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Seixal</text>
+<text x="169.01" y="599.25" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#2b6a94">Atlantic Ocean</text>
+<text x="614.18" y="577.45" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">Barreiro</text>
+<text x="614.18" y="588.25" font-family="Helvetica, Arial, sans-serif" font-size="9" font-style="italic" text-anchor="middle" fill="#6b5a3a">peninsula</text>
 <g id="legend">
-<rect x="6" y="74.49" width="177.48" height="140.07" fill="white" stroke="#888"/>
-<text x="12" y="92.01" font-family="Helvetica, Arial, sans-serif" font-size="14.4" font-weight="bold" fill="#111">Lisbon-like test map</text>
-<text x="12" y="110.34" font-family="Helvetica, Arial, sans-serif" font-size="7.65" font-weight="bold">Lines</text>
-<line x1="12" y1="118.83" x2="36" y2="118.83" fill="none" stroke="#1b9e3a" stroke-width="4"/>
-<text x="42" y="120.89" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sintra – Alverca</text>
-<line x1="12" y1="129.38" x2="36" y2="129.38" fill="none" stroke="#e8731c" stroke-width="4"/>
-<text x="42" y="131.45" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Azambuja</text>
-<line x1="12" y1="139.94" x2="36" y2="139.94" fill="none" stroke="#7fbf3f" stroke-width="4"/>
-<text x="42" y="142.01" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Rossio – Benfica</text>
-<line x1="12" y1="150.5" x2="36" y2="150.5" fill="none" stroke="#2f6db5" stroke-width="4"/>
-<text x="42" y="152.56" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Cascais</text>
-<line x1="12" y1="161.05" x2="36" y2="161.05" fill="none" stroke="#8e0045" stroke-width="4"/>
-<text x="42" y="163.12" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Fertagus</text>
-<line x1="12" y1="171.61" x2="36" y2="171.61" fill="none" stroke="#c9a100" stroke-width="4"/>
-<text x="42" y="173.68" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sado</text>
-<line x1="12" y1="182.17" x2="36" y2="182.17" fill="none" stroke="#d4145a" stroke-width="3"/>
-<text x="42" y="184.23" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">MTS</text>
-<line x1="12" y1="192.73" x2="36" y2="192.73" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
-<text x="42" y="194.79" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Ferry</text>
-<line x1="12" y1="203.28" x2="36" y2="203.28" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
-<text x="42" y="205.35" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Algés boat: weekday trial</text>
+<rect x="6" y="6" width="177.48" height="140.07" fill="white" stroke="#888"/>
+<text x="12" y="23.52" font-family="Helvetica, Arial, sans-serif" font-size="14.4" font-weight="bold" fill="#111">Lisbon-like test map</text>
+<text x="12" y="41.84" font-family="Helvetica, Arial, sans-serif" font-size="7.65" font-weight="bold">Lines</text>
+<line x1="12" y1="50.34" x2="36" y2="50.34" fill="none" stroke="#1b9e3a" stroke-width="4"/>
+<text x="42" y="52.4" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sintra – Alverca</text>
+<line x1="12" y1="60.89" x2="36" y2="60.89" fill="none" stroke="#e8731c" stroke-width="4"/>
+<text x="42" y="62.96" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Azambuja</text>
+<line x1="12" y1="71.45" x2="36" y2="71.45" fill="none" stroke="#7fbf3f" stroke-width="4"/>
+<text x="42" y="73.52" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Rossio – Benfica</text>
+<line x1="12" y1="82.01" x2="36" y2="82.01" fill="none" stroke="#2f6db5" stroke-width="4"/>
+<text x="42" y="84.07" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Cascais</text>
+<line x1="12" y1="92.56" x2="36" y2="92.56" fill="none" stroke="#8e0045" stroke-width="4"/>
+<text x="42" y="94.63" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Fertagus</text>
+<line x1="12" y1="103.12" x2="36" y2="103.12" fill="none" stroke="#c9a100" stroke-width="4"/>
+<text x="42" y="105.19" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Sado</text>
+<line x1="12" y1="113.68" x2="36" y2="113.68" fill="none" stroke="#d4145a" stroke-width="3"/>
+<text x="42" y="115.74" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">MTS</text>
+<line x1="12" y1="124.23" x2="36" y2="124.23" fill="none" stroke="#1f78b4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="42" y="126.3" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Ferry</text>
+<line x1="12" y1="134.79" x2="36" y2="134.79" fill="none" stroke="#0a8f6a" stroke-width="1.5" stroke-dasharray="2 3"/>
+<text x="42" y="136.86" font-family="Helvetica, Arial, sans-serif" font-size="7.65" fill="black">Algés boat: weekday trial</text>
 </g>
 </g>
 </svg>

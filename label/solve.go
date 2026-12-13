@@ -31,15 +31,32 @@ type Weights struct {
 	Wrap         float64 // a label broken over two lines
 	Clearance    float64 // two labels nearer than the minimum gap (MinGap), when touching
 	AreaOff      float64 // an area name, per fraction of it off its area (or, for land, on water)
+	// Leader is the cost of a name set further off than its station's
+	// rings with a leader line to it: more than a line through the name,
+	// less than a collision, so a leader is the last resort before a
+	// name is left out or overlaps.
+	Leader float64
+	// DropMinor and DropNormal are the costs of leaving out a label of
+	// importance Minor, or Normal on a drawing with a target size: a
+	// label whose best place costs more is left out (Label.Dropped).
+	DropMinor, DropNormal float64
 }
 
-// DefaultWeights are tuned on the crowded map fixture.
+// DefaultWeights are tuned on the crowded map fixture; the ladder's
+// (Leader, DropMinor, DropNormal) are style properties' defaults, which
+// a scene's own Knobs replace.
 var DefaultWeights = Weights{
 	LabelOverlap: 100, NodeOverlap: 80, EdgeCross: 12, EdgeLength: 2, EdgeTouch: 3,
 	Area: 3, Canvas: 200, CanvasSoft: 4,
 	Distance: 1.5, Preference: 0.4, Hint: 1, HintMiss: 30, Consistency: 1.5, Ambiguity: 30,
 	Wrap: 1.2, AreaOff: 40, Clearance: 15,
+	Leader:     noScene.Knob(scene.KnobLeaderCost),
+	DropMinor:  noScene.Knob(scene.KnobDropMinorCost),
+	DropNormal: noScene.Knob(scene.KnobDropNormalCost),
 }
+
+// noScene reads style properties' defaults.
+var noScene *scene.Scene
 
 // Options tune Solve.
 type Options struct {
@@ -48,6 +65,7 @@ type Options struct {
 	Weights    *Weights // nil for DefaultWeights
 	GreedyOnly bool     // skip the local search (for comparison)
 	NoSlide    bool     // no sliding candidates (for comparison)
+	NoLeader   bool     // no leader lines (for comparison)
 }
 
 // Unplaced is a label the solver could not put anywhere free.
@@ -72,6 +90,11 @@ type Result struct {
 	// Displaced are the labels placed away from their own best place,
 	// with what is in the way there.
 	Displaced []Displaced
+	// Dropped are the labels left out for want of room (Label.Dropped),
+	// with what took their best place.
+	Dropped []Unplaced
+	// Leaders are the labels set off with a leader line.
+	Leaders int
 }
 
 // Displaced is a label placed away from its own best place: where it
@@ -102,6 +125,10 @@ type cand struct {
 	base     float64
 	baseHard string
 	wrap     int // index into the item's variants: 0 the text as written
+	// drop is the candidate of leaving the label out (no box).
+	drop bool
+	// leader, when set, is the leader line from the anchor to the box.
+	leader geom.Polyline
 }
 
 // variant is one way to set a label's text: as written, or broken over
@@ -122,25 +149,38 @@ type item struct {
 	fs    float64 // font size, the unit of distance
 	vars  []variant
 	free  int // candidates free of fixed obstacles
+	// leadered says the item has been offered its leader candidates.
+	leadered bool
 }
 
 type solver struct {
-	s       *scene.Scene
-	m       text.Measurer
-	noSlide bool
-	w       Weights
-	gap     float64
-	items   []*item
-	canvas  geom.Rect
-	fixed   bool
-	nodes   []*scene.Node
-	paths   []geom.Polyline
-	pedges  []*scene.Edge
-	pwidth  []float64
-	pbounds []geom.Rect
-	abounds map[*scene.Area]geom.Rect
-	fixedL  []scene.LabelRef
-	legend  geom.Rect // inside the canvas, for this solve; empty for none
+	s        *scene.Scene
+	m        text.Measurer
+	noSlide  bool
+	noLeader bool
+	w        Weights
+	gap      float64
+	items    []*item
+	canvas   geom.Rect
+	fixed    bool
+	nodes    []*scene.Node
+	paths    []geom.Polyline
+	pedges   []*scene.Edge
+	pwidth   []float64
+	pbounds  []geom.Rect
+	abounds  map[*scene.Area]geom.Rect
+	fixedL   []scene.LabelRef
+	legend   geom.Rect // inside the canvas, for this solve; empty for none
+	// stamp counts the local search's moves; movedAt is when each item
+	// last moved, searchedAt when its pair search last ran: a pair
+	// search whose items and their neighbours have not moved since
+	// would find what it found before, and is skipped.
+	stamp      int
+	movedAt    []int
+	searchedAt []int
+	// full is each item's cost at each candidate against the others as
+	// placed, during the local search (refresh, setCur).
+	full [][]float64
 }
 
 // Solve measures every label (nil Measurer: text.Default), places the fixed
@@ -167,7 +207,8 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		defer LayoutLegend(s, m) // outside the drawing, once labels are placed
 		return sv.solve(geom.Rect{}, opt, true)
 	}
-	w, h, ok := legendSize(s, m)
+	share := s.Knob(scene.KnobLegendColumnsShare)
+	w, h, ok := legendSize(s, m, share, s.Knob(scene.KnobLegendTallShare))
 	if !ok {
 		return sv.solve(geom.Rect{}, opt, true)
 	}
@@ -176,31 +217,76 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		corner = scene.SE
 	}
 	places := legendPlaces(s, w, h, corner, legendTries)
-	best := 0
-	if len(places) > 1 {
-		var bestRes Result
-		for i, p := range places {
-			r := sv.solve(p, opt, false)
-			if i == 0 || len(r.Unplaced) < len(bestRes.Unplaced) ||
-				(len(r.Unplaced) == len(bestRes.Unplaced) && r.Score < bestRes.Score-1e-6) {
-				best, bestRes = i, r
-			}
+	// A legend that covers stations wherever it goes may spread wider,
+	// in more columns however short it is, when that frees them.
+	if wide := s.Knob(scene.KnobLegendColumnsShareCrowded); wide > share && legendCostAt(s, places[0]) >= legendNodeCost {
+		cols, cw := s.Legend.Columns, s.Legend.ColumnWidth
+		w2, h2, _ := legendSize(s, m, wide, 0)
+		if p2 := legendPlaces(s, w2, h2, corner, legendTries); legendCostAt(s, p2[0]) < legendCostAt(s, places[0])-1e-6 {
+			places = p2
+		} else {
+			s.Legend.Columns, s.Legend.ColumnWidth = cols, cw
 		}
 	}
+	best := sv.legendChoice(places)
 	s.Legend.Box = places[best]
 	return sv.solve(places[best], opt, true)
+}
+
+// legendChoice picks among the legend's places the one that takes
+// least from the names: first the fewest names left with no place free
+// of fixed obstacles, then the least share of such places taken, then
+// the earlier place. It looks only at what lies under each place, so a
+// station added far from the legend does not move it (comparing whole
+// solves did: a name more or less placed anywhere could flip the
+// choice and with it every label).
+func (sv *solver) legendChoice(places []geom.Rect) int {
+	best, bestShut, bestTaken := 0, 0, 0.0
+	for i, p := range places {
+		shut, taken := 0, 0.0
+		for _, it := range sv.items {
+			free, kept := 0, 0
+			for _, c := range it.cands {
+				if c.baseHard != "" || c.drop {
+					continue
+				}
+				free++
+				if p.Overlap(c.box) == 0 {
+					kept++
+				}
+			}
+			if free > 0 {
+				if kept == 0 {
+					shut++
+				}
+				taken += float64(free-kept) / float64(free)
+			}
+		}
+		if i == 0 || shut < bestShut || (shut == bestShut && taken < bestTaken-1e-6) {
+			best, bestShut, bestTaken = i, shut, taken
+		}
+	}
+	return best
 }
 
 // newSolver measures nothing: the labels must be measured. It finds
 // every label's candidates and their costs against everything fixed
 // but the legend.
 func newSolver(s *scene.Scene, m text.Measurer, opt Options) *solver {
-	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide}
+	sv := &solver{s: s, m: m, w: DefaultWeights, gap: opt.Gap, noSlide: opt.NoSlide,
+		noLeader: opt.NoLeader || !s.KnobOn(scene.KnobLeaders)}
+	// The ladder's weights are style properties.
+	sv.w.Leader = s.Knob(scene.KnobLeaderCost)
+	sv.w.DropMinor = s.Knob(scene.KnobDropMinorCost)
+	sv.w.DropNormal = s.Knob(scene.KnobDropNormalCost)
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
 	}
 	if sv.gap <= 0 {
 		sv.gap = 3
+	}
+	if f := s.Fit; f != nil && f.Spacing {
+		sv.gap *= s.Knob(scene.KnobSpacing)
 	}
 	sv.setup()
 	return sv
@@ -214,6 +300,9 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 		passes = 30
 	}
 	sv.withLegend(lb)
+	sv.stamp = 1
+	sv.movedAt = make([]int, len(sv.items))
+	sv.searchedAt = make([]int, len(sv.items))
 	res := Result{Labels: len(sv.items)}
 	if len(sv.items) == 0 {
 		return res
@@ -221,15 +310,29 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 	sv.greedy()
 	res.GreedyScore = sv.total()
 	if !opt.GreedyOnly {
-		for res.Passes < passes {
-			res.Passes++
-			moved := sv.singlePass()
-			pairs := sv.pairPass()
-			res.Moves += moved
-			res.PairMoves += pairs
-			if moved == 0 && pairs == 0 {
-				break
+		search := func(limit int) {
+			for n := 0; n < limit; n++ {
+				res.Passes++
+				moved := sv.singlePass()
+				pairs := sv.pairPass()
+				if verifyFull != nil {
+					verifyFull(sv)
+				}
+				res.Moves += moved
+				res.PairMoves += pairs
+				if moved == 0 && pairs == 0 {
+					break
+				}
 			}
+		}
+		search(passes)
+		// The last resort before a collision: names beside a box still in
+		// conflict get places further out, with a leader line, and the
+		// search goes on. Only those names: leader places reach far, and
+		// offered to every name they would make every name everyone's
+		// neighbour.
+		if sv.offerLeaders() {
+			search(passes)
 		}
 	}
 	res.Score = sv.total()
@@ -237,10 +340,19 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 		for _, it := range sv.items {
 			c := it.cands[it.cur]
 			l := it.ref.Label
-			l.Box, l.Dir, l.Placed = c.box, c.dir, true
+			l.Box, l.Dir, l.Placed, l.Dropped, l.Leader = c.box, c.dir, !c.drop, c.drop, c.leader
 			v := it.vars[c.wrap]
 			l.Wrap = v.wrap
 			v.set(l)
+		}
+	}
+	for i, it := range sv.items {
+		c := it.cands[it.cur]
+		if c.drop {
+			res.Dropped = append(res.Dropped, Unplaced{Name: it.ref.Name(), Owner: it.ref.Owner(), Reason: strings.Join(sv.inTheWay(i, sv.bestOwn(i)), ", ")})
+		}
+		if c.leader != nil {
+			res.Leaders++
 		}
 	}
 	for i, it := range sv.items {
@@ -343,6 +455,12 @@ func (sv *solver) setup() {
 				it.free++
 			}
 		}
+		if cost, ok, forced := sv.dropCost(r); forced {
+			it.cands = []cand{{drop: true, base: 0}} // detail has given: the name goes
+			it.reach, it.free = geom.Rect{}, 0
+		} else if ok {
+			it.cands = append(it.cands, cand{drop: true, static: cost, own: cost, base: cost})
+		}
 		index[r.Label] = len(sv.items)
 		sv.items = append(sv.items, it)
 	}
@@ -376,6 +494,40 @@ func appendOnce(xs []int, x int) []int {
 		}
 	}
 	return append(xs, x)
+}
+
+// dropCost is the cost of leaving label r out, whether it may be left
+// out at all, and whether it must be: as far as the scene's fitting has
+// given (scene.MayDrop); a Major or Key label never.
+func (sv *solver) dropCost(r scene.LabelRef) (cost float64, ok, forced bool) {
+	imp := r.Label.Importance
+	if imp >= scene.Major {
+		return 0, false, false
+	}
+	may, forced := sv.s.MayDrop(imp, r.Kind == scene.NodeOutside)
+	if !may {
+		return 0, false, false
+	}
+	if imp <= scene.Minor {
+		return sv.w.DropMinor, true, forced
+	}
+	return sv.w.DropNormal, true, forced
+}
+
+// bestOwn is item i's candidate of least own cost, the first on a tie:
+// where its label would go were nothing else on the map.
+func (sv *solver) bestOwn(i int) int {
+	it := sv.items[i]
+	best := -1
+	for ci, c := range it.cands {
+		if c.drop {
+			continue
+		}
+		if best < 0 || c.own < it.cands[best].own-tieEps {
+			best = ci
+		}
+	}
+	return max(best, 0)
 }
 
 // nodePreference is the order of sides for a label beside a node, from
@@ -493,6 +645,111 @@ func (sv *solver) rings(fs float64) []float64 {
 
 // farEm is the label_far distance in font sizes (check's default).
 const farEm = 2.4
+
+// offerLeaders gives every name beside a box that is still in conflict
+// its leader candidates (once per solver: a later solve with another
+// legend place keeps them), and reports whether any were added.
+func (sv *solver) offerLeaders() bool {
+	if sv.noLeader {
+		return false
+	}
+	var grown []int
+	for i, it := range sv.items {
+		if it.leadered || !it.ref.Kind.Beside() || sv.hardConflict(i) == "" {
+			continue
+		}
+		it.leadered = true
+		a := it.ref.AnchorBox()
+		if a.Empty() {
+			continue
+		}
+		n := len(it.cands)
+		for vi := range it.vars {
+			for _, c := range sv.leaders(a, it.vars[vi].size.X, it.vars[vi].size.Y, it.fs, sideOrder(it.ref.Label.Hint)) {
+				c.wrap = vi
+				if vi > 0 {
+					c.static += sv.w.Wrap
+				}
+				c.own = c.static
+				sv.scoreStatic(it, &c, nil)
+				c.base, c.baseHard = c.static, c.hard
+				if !sv.legend.Empty() {
+					c.static += gapCost(sv.legend, c.box, it.fs, sv.w.Clearance)
+					if ov := sv.legend.Overlap(c.box); ov > 0 {
+						c.static += ov / math.Max(c.box.Area(), 1) * sv.w.LabelOverlap
+						if c.hard == "" {
+							c.hard = "the legend"
+						}
+					}
+				}
+				it.reach = it.reach.Union(c.box)
+				it.cands = append(it.cands, c)
+			}
+		}
+		if len(it.cands) > n {
+			grown = append(grown, i)
+		}
+	}
+	for _, i := range grown {
+		a := sv.items[i]
+		sv.stamp++
+		sv.movedAt[i] = sv.stamp // new candidates: search it again
+		for j, b := range sv.items {
+			if i != j && a.reach.Overlap(b.reach) > 0 {
+				a.near = appendOnce(a.near, j)
+				b.near = appendOnce(b.near, i)
+			}
+		}
+	}
+	return len(grown) > 0
+}
+
+// LeaderEm are the distances beyond farEm, in font sizes, at which a
+// name beside a box may be set with a leader line to it.
+var LeaderEm = []float64{1.5, 3, 4.5}
+
+// leaders makes the candidates with a leader line: the compass places
+// beyond the last ring, each with a line from the anchor's edge to the
+// near side of the name.
+func (sv *solver) leaders(a geom.Rect, w, h, fs float64, pref map[scene.Compass]float64) []cand {
+	if sv.noLeader {
+		return nil
+	}
+	var out []cand
+	ac := a.Center()
+	for _, em := range LeaderEm {
+		g := sv.gap + (farEm+em)*fs
+		for _, d := range scene.Compass8 {
+			dx, dy := d.Vector()
+			gg := g
+			if dx != 0 && dy != 0 {
+				gg = g * 0.71
+			}
+			x := ac.X - w/2 + dx*(a.W()/2+gg+w/2)
+			y := ac.Y - h/2 + dy*(a.H()/2+gg+h/2)
+			box := geom.R(x, y, w, h)
+			end := geom.Pt(math.Max(box.Min.X, math.Min(ac.X, box.Max.X)), math.Max(box.Min.Y, math.Min(ac.Y, box.Max.Y)))
+			u := end.Sub(ac)
+			if u.Len() < 1e-9 {
+				continue
+			}
+			u = u.Scale(1 / u.Len())
+			// From the anchor box's edge along the way to the name.
+			t := math.Inf(1)
+			if math.Abs(u.X) > 1e-9 {
+				t = math.Min(t, a.W()/2/math.Abs(u.X))
+			}
+			if math.Abs(u.Y) > 1e-9 {
+				t = math.Min(t, a.H()/2/math.Abs(u.Y))
+			}
+			start := ac.Add(u.Scale(t + 1))
+			c := cand{box: box, dir: d, leader: geom.Polyline{start, end}}
+			c.static = sv.w.Leader + pref[d]*sv.w.Preference + em*sv.w.Distance
+			out = append(out, c)
+		}
+	}
+	return out
+}
 
 // around makes the compass candidates on rings around box a.
 func (sv *solver) around(a geom.Rect, w, h, fs float64, pref map[scene.Compass]float64) []cand {
@@ -772,6 +1029,9 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		cc.static, cc.own, cc.hard = 0, 0, ""
 		c = &cc
 	}
+	if c.drop {
+		return
+	}
 	b := c.box
 	area := math.Max(b.Area(), 1)
 	r := it.ref
@@ -787,6 +1047,27 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 			if n := sv.s.Node(m); n != nil && n.Positioned {
 				members[n] = true
 				own = math.Min(own, b.DistToPoint(n.Pos))
+			}
+		}
+	}
+	if c.leader != nil {
+		// The leader says whose name it is; it must not cross a node,
+		// and each line it crosses costs a little.
+		own = -1
+		for _, n := range sv.nodes {
+			if !members[n] && leaderMeets(c.leader, n.Bounds()) {
+				c.static += 0.5 * sv.w.NodeOverlap
+				if c.hard == "" {
+					c.hard = "node " + n.ID
+				}
+				if why != nil {
+					why("node " + n.ID)
+				}
+			}
+		}
+		for k, p := range sv.paths {
+			if meets(sv.pbounds[k], c.leader.Bounds()) && crosses(c.leader, p) {
+				c.static += 0.25 * sv.w.EdgeCross
 			}
 		}
 	}
@@ -908,6 +1189,39 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 	c.own += c.static - before
 }
 
+// leaderMeets reports whether a leader line runs through box r.
+func leaderMeets(l geom.Polyline, r geom.Rect) bool {
+	if len(l) == 2 && (math.Max(l[0].X, l[1].X) < r.Min.X || math.Min(l[0].X, l[1].X) > r.Max.X ||
+		math.Max(l[0].Y, l[1].Y) < r.Min.Y || math.Min(l[0].Y, l[1].Y) > r.Max.Y) {
+		return false
+	}
+	for i := 0; i+1 < len(l); i++ {
+		if geom.SegmentLengthIn(l[i], l[i+1], r) > 0.5 {
+			return true
+		}
+	}
+	return false
+}
+
+// crosses reports whether polylines a and b cross.
+func crosses(a, b geom.Polyline) bool {
+	for i := 0; i+1 < len(a); i++ {
+		for j := 0; j+1 < len(b); j++ {
+			if segmentsCross(a[i], a[i+1], b[j], b[j+1]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// segmentsCross reports whether segments ab and cd cross properly.
+func segmentsCross(a, b, c, d geom.Point) bool {
+	o := func(p, q, r geom.Point) float64 { return (q.X-p.X)*(r.Y-p.Y) - (q.Y-p.Y)*(r.X-p.X) }
+	d1, d2, d3, d4 := o(c, d, a), o(c, d, b), o(a, b, c), o(a, b, d)
+	return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))
+}
+
 // offArea is the fraction of box b of area a's name that is off its own
 // area: off home when a is home or the same kind as its home (a bay of
 // the water), on home when not (a land feature named by part of the
@@ -942,9 +1256,26 @@ func OffArea(s *scene.Scene, a *scene.Area) (float64, bool) {
 // pairCost is the cost between item i at candidate ci and item j at cj.
 func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 	a, b := sv.items[i], sv.items[j]
-	ba, bb := a.cands[ci].box, b.cands[cj].box
+	ca, cb := &a.cands[ci], &b.cands[cj]
+	if ca.drop || cb.drop {
+		return 0
+	}
+	ba, bb := ca.box, cb.box
 	small := math.Max(math.Min(ba.Area(), bb.Area()), 1)
 	cost := 0.0
+	// A leader through another name reads as a strike-through.
+	if ca.leader != nil && leaderMeets(ca.leader, bb) {
+		cost += 0.5 * sv.w.LabelOverlap
+	}
+	if cb.leader != nil && leaderMeets(cb.leader, ba) {
+		cost += 0.5 * sv.w.LabelOverlap
+	}
+	// Apart by the least gap along an axis: neither overlap nor
+	// clearance (the common case, decided without a square root).
+	least := MinGap(math.Min(a.fs, b.fs))
+	if ba.Min.X-bb.Max.X >= least || bb.Min.X-ba.Max.X >= least || ba.Min.Y-bb.Max.Y >= least || bb.Min.Y-ba.Max.Y >= least {
+		return cost
+	}
 	if ov := ba.Overlap(bb); ov > 0 {
 		cost += ov / small * sv.w.LabelOverlap
 	}
@@ -1067,19 +1398,64 @@ func (sv *solver) greedy() {
 	}
 }
 
+// verifyFull, set by a test, is called after every pass of the local
+// search to compare the kept costs with fresh ones.
+var verifyFull func(*solver)
+
+// refresh computes every item's cost at each of its candidates against
+// the others as placed (full); setCur keeps it up to date as items
+// move. Recomputed at the start of every pass, so sums of updates never
+// drift far.
+func (sv *solver) refresh() {
+	sv.full = make([][]float64, len(sv.items))
+	for i, it := range sv.items {
+		sv.full[i] = make([]float64, len(it.cands))
+		for ci := range it.cands {
+			sv.full[i][ci] = sv.cost(i, ci, nil, -1)
+		}
+	}
+}
+
+// setCur moves item i to candidate c and updates its neighbours' full
+// costs.
+func (sv *solver) setCur(i, c int) {
+	it := sv.items[i]
+	old := it.cur
+	if old == c {
+		return
+	}
+	for _, n := range it.near {
+		f := sv.full[n]
+		for cn := range sv.items[n].cands {
+			f[cn] += sv.pairCost(n, cn, i, c) - sv.pairCost(n, cn, i, old)
+		}
+	}
+	for _, n := range it.nbrs {
+		nb, f := sv.items[n], sv.full[n]
+		for cn := range nb.cands {
+			f[cn] += sv.sideCost(nb.cands[cn].dir, it.cands[c].dir) - sv.sideCost(nb.cands[cn].dir, it.cands[old].dir)
+		}
+	}
+	it.cur = c
+	sv.stamp++
+	sv.movedAt[i] = sv.stamp
+}
+
 // singlePass moves each label to its best candidate given the others.
 func (sv *solver) singlePass() int {
+	sv.refresh()
 	moves := 0
 	for i, it := range sv.items {
-		curCost := sv.cost(i, it.cur, nil, -1)
+		f := sv.full[i]
+		curCost := f[it.cur]
 		best, bestCost := it.cur, curCost
 		for ci := range it.cands {
-			if c := sv.cost(i, ci, nil, -1); c < bestCost-1e-9 {
-				best, bestCost = ci, c
+			if f[ci] < bestCost-1e-9 {
+				best, bestCost = ci, f[ci]
 			}
 		}
 		if best != it.cur && bestCost < curCost-1e-6 {
-			it.cur = best
+			sv.setCur(i, best)
 			moves++
 		}
 	}
@@ -1087,32 +1463,74 @@ func (sv *solver) singlePass() int {
 }
 
 // pairPass looks at every label still in conflict (a hard collision or
-// an overlap) and tries, with each label that could share its space,
-// every combination of the two labels' candidates. That gets past the
-// local minima single moves leave: a neighbour that could step aside at
-// no gain to itself, or two labels each blocking the other's better spot.
+// an overlap) and tries, with each label in the way of one of its
+// places, every combination of the two labels' candidates. That gets
+// past the local minima single moves leave: a neighbour that could step
+// aside at no gain to itself, or two labels each blocking the other's
+// better spot.
 func (sv *solver) pairPass() int {
+	sv.refresh()
 	moves := 0
 	for i, a := range sv.items {
-		if sv.hardConflict(i) == "" {
+		if sv.hardConflict(i) == "" || !sv.stale(i) {
 			continue
 		}
+		sv.stamp++
+		sv.searchedAt[i] = sv.stamp
+		ownI := sv.full[i] // a at each candidate, against everyone as placed
 		for _, j := range a.near {
 			b := sv.items[j]
 			ai, bi := a.cur, b.cur
-			base := sv.cost(i, ai, nil, j) + sv.cost(j, bi, nil, -1)
+			// Only a label in the way of one of a's places can make room.
+			inWay := false
+			for ca := range a.cands {
+				if ca != ai && sv.pairCost(i, ca, j, bi) > 0 {
+					inWay = true
+					break
+				}
+			}
+			if !inWay {
+				continue
+			}
+			nearJ, nbrJ := contains(b.near, i), contains(b.nbrs, i)
+			nearI, nbrI := contains(a.near, j), contains(a.nbrs, j)
+			without := func(ca int) float64 { // a at ca, against all but j
+				c := ownI[ca]
+				if nearI {
+					c -= sv.pairCost(i, ca, j, bi)
+				}
+				if nbrI {
+					c -= sv.sideCost(a.cands[ca].dir, b.cands[bi].dir)
+				}
+				return c
+			}
+			base := without(ai) + sv.full[j][bi]
 			bestA, bestB, best := ai, bi, base
 			// Each against all but the other, once per candidate; then
 			// only what lies between the two for every combination.
 			cj := make([]float64, len(b.cands))
+			minJ := math.Inf(1)
 			for cb := range b.cands {
-				cj[cb] = sv.cost(j, cb, nil, i)
+				c := sv.full[j][cb]
+				if nearJ {
+					c -= sv.pairCost(j, cb, i, ai)
+				}
+				if nbrJ {
+					c -= sv.sideCost(b.cands[cb].dir, a.cands[ai].dir)
+				}
+				cj[cb] = c
+				minJ = math.Min(minJ, c)
 			}
-			nearJ, nbrJ := contains(b.near, i), contains(b.nbrs, i)
 			for ca := range a.cands {
-				ci := sv.cost(i, ca, nil, j)
+				ci := without(ca)
+				if ci+minJ >= best-1e-6 {
+					continue // the pair terms are never negative
+				}
 				for cb := range b.cands {
 					c := ci + cj[cb]
+					if c >= best-1e-6 {
+						continue
+					}
 					if nearJ {
 						c += sv.pairCost(j, cb, i, ca)
 					}
@@ -1124,9 +1542,11 @@ func (sv *solver) pairPass() int {
 					}
 				}
 			}
-			a.cur, b.cur = bestA, bestB
 			if bestA != ai || bestB != bi {
+				sv.setCur(i, bestA)
+				sv.setCur(j, bestB)
 				moves++
+				sv.searchedAt[i] = sv.stamp
 			}
 			if sv.hardConflict(i) == "" {
 				break
@@ -1134,6 +1554,27 @@ func (sv *solver) pairPass() int {
 		}
 	}
 	return moves
+}
+
+// stale reports whether item i's pair search may find something new:
+// whether i, a neighbour of it, or a neighbour of a neighbour (whose
+// place enters the neighbour's cost) moved since it last ran.
+func (sv *solver) stale(i int) bool {
+	since := sv.searchedAt[i]
+	if since == 0 || sv.movedAt[i] > since {
+		return true
+	}
+	for _, j := range sv.items[i].near {
+		if sv.movedAt[j] > since {
+			return true
+		}
+		for _, k := range sv.items[j].near {
+			if sv.movedAt[k] > since {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // moved reports whether item i, a name beside a station with an
@@ -1146,7 +1587,7 @@ func (sv *solver) moved(i int) (string, bool) {
 		return "", false
 	}
 	target := it.ref.AnchorBox().Center().Add(l.Hint.Offset)
-	if it.cands[it.cur].box.Center().Dist(target) <= hintNear {
+	if it.cands[it.cur].drop || it.cands[it.cur].box.Center().Dist(target) <= hintNear {
 		return "", false
 	}
 	hc := -1
@@ -1165,6 +1606,9 @@ func (sv *solver) moved(i int) (string, bool) {
 	}
 	for _, j := range it.near {
 		b := sv.items[j]
+		if b.cands[b.cur].drop {
+			continue
+		}
 		bb := b.cands[b.cur].box
 		if c.box.Overlap(bb) > 0 {
 			return "label " + b.ref.Name(), true
@@ -1184,13 +1628,11 @@ func (sv *solver) moved(i int) (string, bool) {
 // is in the way there.
 func (sv *solver) displaced(i int) (Displaced, bool) {
 	it := sv.items[i]
-	best := 0
-	for ci, c := range it.cands {
-		if c.own < it.cands[best].own-tieEps {
-			best = ci
-		}
-	}
+	best := sv.bestOwn(i)
 	cur := it.cands[it.cur]
+	if cur.drop {
+		return Displaced{}, false
+	}
 	if cur.own <= it.cands[best].own+tieEps || cur.box.Center().Dist(it.cands[best].box.Center()) <= hintNear {
 		return Displaced{}, false
 	}
@@ -1221,6 +1663,9 @@ func (sv *solver) inTheWay(i, ci int) []string {
 	}
 	for _, j := range it.near {
 		b := sv.items[j]
+		if b.cands[b.cur].drop {
+			continue
+		}
 		bb := b.cands[b.cur].box
 		if c.box.Overlap(bb) > 0 || c.box.Gap(bb) < MinGap(math.Min(it.fs, b.fs)) {
 			add("label " + b.ref.Name())
@@ -1244,6 +1689,9 @@ func (sv *solver) inTheWay(i, ci int) []string {
 func (sv *solver) hardConflict(i int) string {
 	it := sv.items[i]
 	c := it.cands[it.cur]
+	if c.drop {
+		return ""
+	}
 	if c.hard != "" {
 		return c.hard
 	}
@@ -1252,6 +1700,9 @@ func (sv *solver) hardConflict(i int) string {
 	}
 	for _, j := range it.near {
 		b := sv.items[j]
+		if b.cands[b.cur].drop {
+			continue
+		}
 		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Max(math.Min(c.box.Area(), b.cands[b.cur].box.Area()), 1) > 0.02 {
 			return "label " + b.ref.Name()
 		}
@@ -1269,8 +1720,14 @@ func (sv *solver) blame(i int) string {
 	if c.hard != "" {
 		return c.hard
 	}
+	if c.drop {
+		return ""
+	}
 	for _, j := range it.near {
 		b := sv.items[j]
+		if b.cands[b.cur].drop {
+			continue
+		}
 		if ov := c.box.Overlap(b.cands[b.cur].box); ov/math.Max(math.Min(c.box.Area(), b.cands[b.cur].box.Area()), 1) > 0.02 {
 			if b.cands[b.cur].hard == "" && (b.free > it.free || (b.free == it.free && j < i)) {
 				return "label " + b.ref.Name()

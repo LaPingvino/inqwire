@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/geom"
@@ -69,11 +70,23 @@ const (
 	CodeLabelMoved       = "label_offset_moved"
 	CodeEdgeTouchesLabel = "edge_touches_label"
 	CodeExpandGrown      = "expand_grown"
+	CodeExpandAuto       = "expand_auto"
+	CodeFit              = "fit"
+	CodeFitFloor         = "fit_floor"
 	CodeLabelAmbiguous   = "label_ambiguous"
 	CodeLowContrast      = "line_low_contrast"
 	CodeLegendOverlap    = "legend_overlap"
 	CodeLegendOverLine   = "legend_over_line"
 	CodeAreaLabelOff     = "area_label_off"
+	CodeLabelDropped     = "label_dropped"
+	CodeTextTooSmall     = "text_too_small"
+	// Input checks on a map's geography (maplang).
+	CodeGeoSwapped         = "geo_swapped"
+	CodeStationFarOut      = "station_far_out"
+	CodeRingDegenerate     = "ring_degenerate"
+	CodeRingSelfTouch      = "ring_self_touch"
+	CodeRingSelfCross      = "ring_self_cross"
+	CodeRingCoversStations = "ring_covers_stations"
 )
 
 // CodeInfo is a problem code: its usual severity and what it means.
@@ -99,8 +112,19 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelAmbiguous, Warning, "a station's name lies as near another station as its own, so it reads as the other's"},
 	{CodeLowContrast, Info, "a line's colour is hard to see on white (contrast under scene.LowContrast) and it has no casing"},
 	{CodeExpandGrown, Info, "the map's enlarged centre was enlarged further, because that leaves fewer problems"},
+	{CodeFit, Info, "a drawing with a target size says how it was fitted: size class, scale, type size, what gave way and every name left out (also when nothing had to give)"},
+	{CodeFitFloor, Warning, "even with everything in the give order given, down to the min-type floor, some names find no place"},
+	{CodeExpandAuto, Info, "a schematic map without expand has its crowded centre enlarged, because that leaves fewer problems"},
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
+	{CodeLabelDropped, Info, "a label of less than major importance was left out for want of room (a minor stop's name on a crowded map); says what took its place"},
+	{CodeTextTooSmall, Warning, "scaled into its target size, the drawing's text prints smaller than the size class allows (scene.ClassSpec.MinFont)"},
+	{CodeGeoSwapped, Warning, "a station lies far from the others, but with its two numbers swapped it would lie among them"},
+	{CodeStationFarOut, Warning, "a station lies far from all the others (maplang.FarOutFactor times their median spread): a digit off, or another place of the same name"},
+	{CodeRingDegenerate, Error, "an area's ring has fewer than three distinct points or encloses no area"},
+	{CodeRingSelfTouch, Warning, "an area's ring has a point on one of its own edges: it comes back along itself and fills a slab or leaves a sliver"},
+	{CodeRingSelfCross, Warning, "an area's ring crosses itself (a figure eight), so part of it is filled inside out"},
+	{CodeRingCoversStations, Warning, "a water ring holds most of the stations: it is likely closed along the wrong shore"},
 	{CodeEdgeThroughNode, Warning, "an edge runs through a node that is not one of its ends"},
 	{CodeNodeOverlap, Warning, "two nodes overlap"},
 	{CodeNodeClipped, Error, "a node lies past the edge of a fixed canvas"},
@@ -136,6 +160,8 @@ type Options struct {
 	// FarFactor: a movable label more than FarFactor font sizes from its
 	// anchor is "far"; default 2.5.
 	FarFactor float64
+	// Dropped is the solver's list of labels left out for want of room.
+	Dropped []label.Unplaced
 	// Extra are problems found before the checks (by a reader), sorted in
 	// with the rest.
 	Extra []Problem
@@ -154,13 +180,24 @@ func Failed(ps []Problem) bool {
 // Run checks a laid-out scene whose labels are placed and returns the
 // problems in a stable order: by code, then subject, then message.
 func Run(s *scene.Scene, opt Options) []Problem {
-	c := &checker{s: s, opt: opt, displaced: map[string][]string{}}
-	for _, d := range opt.Displaced {
-		c.displaced[d.Owner+"\x00"+d.Name] = d.By
-	}
-	if c.opt.FarFactor <= 0 {
-		c.opt.FarFactor = 2.5
-	}
+	ps, _ := Evaluate(s, opt)
+	return ps
+}
+
+// Outcome is how one assertion fared: its source text, whether it
+// holds, and the problems it raised when not (assert_failed,
+// assert_invalid or assert_unknown).
+type Outcome struct {
+	Source   string    `json:"source"`
+	Kind     string    `json:"kind"`
+	OK       bool      `json:"ok"`
+	Problems []Problem `json:"problems,omitempty"`
+}
+
+// Evaluate is Run that also returns every assertion's outcome, in the
+// scene's order.
+func Evaluate(s *scene.Scene, opt Options) ([]Problem, []Outcome) {
+	c := newChecker(s, opt)
 	if s.Laidout() {
 		c.geometry()
 		c.lineShapes()
@@ -177,10 +214,48 @@ func Run(s *scene.Scene, opt Options) []Problem {
 	for _, u := range opt.Unplaced {
 		c.add(Error, CodeLabelUnplaced, u.Name, "no free position (still collides with %s)", u.Reason)
 	}
-	c.assertions()
+	for _, u := range opt.Dropped {
+		why := ""
+		if u.Reason != "" {
+			why = "; its place is taken by " + u.Reason
+		}
+		c.add(Info, CodeLabelDropped, u.Name, "left out for want of room (%s)%s; a larger size, or importance = \"major\", keeps it", u.Owner, why)
+	}
+	c.textSize()
+	outcomes := c.assertList(s.Assertions)
 	c.out = append(c.out, opt.Extra...)
-	sort.SliceStable(c.out, func(i, j int) bool {
-		a, b := c.out[i], c.out[j]
+	sortProblems(c.out)
+	return c.out, outcomes
+}
+
+// Assert runs assertions written in the assertion language ("on:red:
+// Rossio", "terminus:blue:Depot") against a laid-out, labelled scene
+// without touching it or its own assertions: a host's extra tests of a
+// drawing it did not write. opt carries the solver's results as for
+// Run (Displaced, for the "why" in a failed area: or terminus:).
+func Assert(s *scene.Scene, opt Options, assertions ...string) []Outcome {
+	as := make([]scene.Assertion, len(assertions))
+	for i, a := range assertions {
+		as[i] = scene.ParseAssertion(a)
+	}
+	return newChecker(s, opt).assertList(as)
+}
+
+func newChecker(s *scene.Scene, opt Options) *checker {
+	c := &checker{s: s, opt: opt, displaced: map[string][]string{}}
+	for _, d := range opt.Displaced {
+		c.displaced[d.Owner+"\x00"+d.Name] = d.By
+	}
+	if c.opt.FarFactor <= 0 {
+		c.opt.FarFactor = 2.5
+	}
+	return c
+}
+
+// sortProblems orders problems by code, subject, message.
+func sortProblems(ps []Problem) {
+	sort.SliceStable(ps, func(i, j int) bool {
+		a, b := ps[i], ps[j]
 		if a.Code != b.Code {
 			return a.Code < b.Code
 		}
@@ -189,7 +264,6 @@ func Run(s *scene.Scene, opt Options) []Problem {
 		}
 		return a.Message < b.Message
 	})
-	return c.out
 }
 
 type checker struct {
@@ -303,7 +377,7 @@ func (c *checker) geometry() {
 		if s.CanvasFixed && !s.Canvas.ContainsRect(box) {
 			c.add(Error, CodeLabelClipped, l.Name(), "runs %s pt past the canvas edge", f1(outside(s.Canvas, box)))
 		}
-		if l.Kind.Movable() {
+		if l.Kind.Movable() && l.Label.Leader == nil {
 			far := c.opt.FarFactor * label.FontOf(l.Style).Size
 			if l.Kind == scene.AreaName {
 				far *= 2 // an area's anchor is a rough place; its name must find room on the area
@@ -349,6 +423,41 @@ func (c *checker) geometry() {
 	}
 }
 
+// textSize warns when the drawing, scaled into its target, prints text
+// smaller than its size class allows: once, for the smallest text, with
+// how many labels are too small.
+func (c *checker) textSize() {
+	s := c.s
+	if s.Target.IsZero() {
+		return
+	}
+	t, spec := s.ResolveTarget(s.Target)
+	scale := s.Scale
+	if scale <= 0 {
+		scale = 1
+	}
+	small, smallest, name := 0, math.Inf(1), ""
+	for _, l := range s.Labels() {
+		if !l.Label.Placed && l.Kind != scene.NodeInside && l.Kind != scene.GroupTitle && l.Kind != scene.GroupBody {
+			continue
+		}
+		fs := label.FontOf(l.Style).Size
+		if l.Label.SubSize > 0 {
+			fs = math.Min(fs, l.Label.SubSize)
+		}
+		if p := fs * scale; p < spec.MinFont-1e-6 {
+			small++
+			if p < smallest-1e-9 {
+				smallest, name = p, l.Name()
+			}
+		}
+	}
+	if small > 0 {
+		c.add(Warning, CodeTextTooSmall, string(t.Class), "%d labels print smaller than %s pt, the least for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
+			small, f1(spec.MinFont), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))
+	}
+}
+
 // contrast notes lines too light to see on a white page that have no
 // casing.
 func (c *checker) contrast() {
@@ -387,6 +496,9 @@ func (c *checker) ambiguous(placed []scene.LabelRef) {
 			}
 		default:
 			continue
+		}
+		if l.Label.Leader != nil {
+			continue // the leader says whose it is
 		}
 		b := l.Label.Box
 		d := math.Inf(1)
@@ -478,3 +590,24 @@ func outside(r, s geom.Rect) float64 {
 }
 
 func f1(f float64) string { return fmt.Sprintf("%.1f", f) }
+
+// FitProblems are the notes a fitting pass's outcome gives: fit always
+// (success too), and fit_floor when unplaced names still find no place.
+func FitProblems(r *scene.FitReport, unplaced int) []Problem {
+	if r == nil {
+		return nil
+	}
+	out := []Problem{{Severity: Info, Code: CodeFit, Subject: string(r.Class), Message: r.String()}}
+	if !r.Fits && unplaced == 0 {
+		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
+			Message: fmt.Sprintf("scaled %s times to fit, its type prints at %s pt, under the %s pt floor; a larger target or fewer, shorter labels", strconv.FormatFloat(r.Scale, 'f', 2, 64), strconv.FormatFloat(r.Font, 'f', 2, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+	} else if !r.Fits {
+		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
+			Message: fmt.Sprintf("%d names find no place even with everything in give given (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+	}
+	return out
+}
+
+// Sort puts problems in the order Run gives them: by code, subject,
+// message.
+func Sort(ps []Problem) { sortProblems(ps) }

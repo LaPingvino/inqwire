@@ -165,6 +165,11 @@ func (r *renderer) render(opt Options) {
 			}
 		}
 		for _, l := range labels {
+			if l.Layer == layer.Name && l.Label.Placed && len(l.Label.Leader) > 1 {
+				r.leader(l.Label.Leader)
+			}
+		}
+		for _, l := range labels {
 			if l.Layer == layer.Name && l.Label.Placed {
 				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.GroupBody
 				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName
@@ -456,6 +461,22 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 	}
 }
 
+// leader draws a label's leader line: thin and grey, with a white
+// halo so that it reads across the lines it crosses.
+func (r *renderer) leader(pl geom.Polyline) {
+	var d strings.Builder
+	for i, p := range pl {
+		if i == 0 {
+			d.WriteString("M")
+		} else {
+			d.WriteString(" L")
+		}
+		d.WriteString(num(p.X) + " " + num(p.Y))
+	}
+	r.printf(`<path d="%s" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>`+"\n", d.String())
+	r.printf(`<path d="%s" fill="none" stroke="#555555" stroke-width="0.6" stroke-linecap="round"/>`+"\n", d.String())
+}
+
 // badges draws a label's badge row: pills in the line colours with the
 // names in white, aligned as the text is.
 func (r *renderer) badges(l *scene.Label, f text.Font, anchor string, x float64) {
@@ -545,8 +566,15 @@ func (r *renderer) legend() {
 			num(b.Min.X+label.LegendPad), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size), esc(s.Legend.Title))
 		y += row
 	}
-	for _, e := range entries {
+	cols := max(s.Legend.Columns, 1)
+	rows := (len(entries) + cols - 1) / cols
+	y0 := y
+	for i, e := range entries {
 		x := b.Min.X + label.LegendPad
+		if cols > 1 {
+			x += float64(i/rows) * (s.Legend.ColumnWidth + label.LegendColumnGap)
+			y = y0 + float64(i%rows)*row
+		}
 		mid := y + row/2
 		if e.Kind == "line" {
 			if c := r.s.CasingOf(e.Style); c != "" {
@@ -568,6 +596,9 @@ func (r *renderer) legend() {
 			num(x+label.LegendSwatch+label.LegendGap), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size),
 			esc(or(e.Style.FontColor, "black")), esc(e.Text))
 		y += row
+	}
+	if cols > 1 {
+		y = y0 + float64(rows)*row
 	}
 	if len(s.Legend.Notes) > 0 {
 		nf := label.NoteFont(s)

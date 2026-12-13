@@ -36,3 +36,17 @@ first try as a guide author would, then left alone.
 
 `prague-metro` and `toronto-streetcar`: sources and licences are in each
 file's header.
+
+Four more of clearly different shapes and sizes, converted from
+OpenStreetMap route relations (ODbL; source, relation IDs and the
+conversion in each file's header) and likewise left as a first try:
+
+| Map | Shape | Stations, lines |
+|---|---|---|
+| `berlin-ubahn` | a large, dense metro with a crowded core | 170, 9 |
+| `helsinki-tram` | a tram network of loops and shared tracks, every line one colour | 134, 11 |
+| `norway-rail` | long-distance rail, sparse and long (Stavanger to Bodø) | 109, 6 |
+| `lindau-bus` | a small town bus network | 74, 5 |
+
+The DOT diagrams that are judged beside the maps are in
+gv/testdata/diagrams.

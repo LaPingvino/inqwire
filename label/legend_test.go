@@ -33,3 +33,54 @@ func TestPlaceLegend(t *testing.T) {
 		t.Errorf("legend %v covers the line", b)
 	}
 }
+
+// A long legend on a small fixed canvas goes into columns, within the
+// share of the width the style properties allow; a style can turn it
+// off by allowing one column only.
+func TestLegendColumns(t *testing.T) {
+	s := scene.New("c")
+	s.Canvas = geom.R(0, 0, 400, 150)
+	s.CanvasFixed = true
+	s.Default = scene.Style{FontSize: 9}
+	s.Legend = scene.Legend{Show: true}
+	for i := 0; i < 8; i++ {
+		id := string(rune('a' + i))
+		s.Lines = append(s.Lines, &scene.Line{ID: id, Label: "Line " + id, Style: scene.Style{Stroke: []string{"#E2001A", "#0057A8", "#00985F", "#F5A300", "#7B2481", "#00A3E8", "#8B5E3C", "#666666"}[i], StrokeWidth: 3}})
+		s.Edges = append(s.Edges, &scene.Edge{ID: id + ".1", From: id + "1", To: id + "2", Line: id})
+	}
+	w, _, ok := legendSize(s, nil, s.Knob(scene.KnobLegendColumnsShare), s.Knob(scene.KnobLegendTallShare))
+	if !ok || s.Legend.Columns < 2 || w > 0.6*400+2*LegendPad+1e-9 {
+		t.Errorf("columns %d, width %.0f", s.Legend.Columns, w)
+	}
+	s.Knobs = map[string]float64{scene.KnobLegendColumnsMax: 1}
+	if legendSize(s, nil, 0.6, 0.3); s.Legend.Columns != 1 {
+		t.Errorf("columns-max 1: %d columns", s.Legend.Columns)
+	}
+}
+
+// A group's title steps aside from an edge that runs through its middle.
+func TestTitleDodgesEdges(t *testing.T) {
+	build := func() *scene.Scene {
+		s := scene.New("t")
+		s.Default = scene.Style{FontSize: 9}
+		s.Nodes = append(s.Nodes,
+			&scene.Node{ID: "top", Shape: scene.Box, Pos: geom.Pt(100, -60), Size: geom.Pt(40, 20), Positioned: true},
+			&scene.Node{ID: "in", Shape: scene.Box, Pos: geom.Pt(100, 60), Size: geom.Pt(40, 20), Positioned: true})
+		s.Groups = append(s.Groups, &scene.Group{ID: "g", Kind: "cluster", Label: &scene.Label{Text: "Cluster"},
+			Members: []string{"in"}, Bounds: geom.R(0, 0, 200, 100)})
+		s.Edges = append(s.Edges, &scene.Edge{ID: "e", From: "top", To: "in"})
+		Measure(s, nil)
+		PlaceFixed(s)
+		return s
+	}
+	s := build()
+	if b := s.Groups[0].Label.Box; b.Min.X <= 100 && b.Max.X >= 100 {
+		t.Errorf("title %v still on the edge", b)
+	}
+	s2 := build()
+	s2.Knobs = map[string]float64{scene.KnobTitleDodge: 0}
+	PlaceFixed(s2)
+	if b := s2.Groups[0].Label.Box; !(b.Min.X <= 100 && b.Max.X >= 100) {
+		t.Errorf("title-dodge 0: title %v moved", b)
+	}
+}

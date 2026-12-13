@@ -16,7 +16,7 @@ func TestContrast(t *testing.T) {
 			t.Errorf("%s: %.2f %v", c.col, r, ok)
 		}
 	}
-	if _, ok := Contrast("teal", "white"); ok {
+	if _, ok := Contrast("tealish", "white"); ok {
 		t.Error("a name it does not know")
 	}
 	s := New("c")

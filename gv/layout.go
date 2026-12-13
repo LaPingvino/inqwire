@@ -27,6 +27,11 @@ type Options struct {
 	Engine   string        // one of Engines; "" for dot, or the graph's own layout attribute
 	Measurer text.Measurer // nil for text.Default
 	Solve    label.Options // passed to the label solver by Draw
+	// Target is the frame the diagram is drawn for; Draw sets the
+	// scene's Target and the Scale that fits the laid-out diagram into
+	// it, and the checks warn when its text then prints too small
+	// (text_too_small). Graphviz lays the diagram out at its own size.
+	Target scene.Target
 }
 
 // Node padding around an inside label, in points.
@@ -238,6 +243,29 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 	if err := Layout(ctx, s, opt); err != nil {
 		return nil, err
 	}
+	if !opt.Target.IsZero() {
+		s.Target, _ = s.ResolveTarget(opt.Target)
+		s.Target.Height = opt.Target.Height
+	}
 	res := label.Solve(s, opt.Measurer, opt.Solve)
-	return &Drawing{Scene: s, Solve: res, Problems: check.Run(s, check.Options{Unplaced: res.Unplaced, Moved: res.Moved})}, nil
+	if !s.Target.IsZero() {
+		b := s.Bounds()
+		s.Scale = s.Target.Fit(b.W(), b.H())
+	}
+	return &Drawing{Scene: s, Solve: res, Problems: check.Run(s, check.Options{Unplaced: res.Unplaced, Moved: res.Moved, Dropped: res.Dropped, Displaced: res.Displaced})}, nil
+}
+
+// Engine reads and lays out DOT for inqwire.Draw (it satisfies
+// inqwire.DOTEngine): a host that wants DOT passes gv.Engine{} in
+// inqwire.Options.DOT and so links Graphviz; one that does not, links
+// none. Name is the layout engine ("" for dot, or the graph's own
+// layout attribute).
+type Engine struct{ Name string }
+
+// Parse reads DOT source into a scene (see Parse).
+func (e Engine) Parse(ctx context.Context, src []byte) (*scene.Scene, error) { return Parse(ctx, src) }
+
+// Layout lays the scene out with Graphviz, measuring with m (see Layout).
+func (e Engine) Layout(ctx context.Context, s *scene.Scene, m text.Measurer) error {
+	return Layout(ctx, s, Options{Engine: e.Name, Measurer: m})
 }

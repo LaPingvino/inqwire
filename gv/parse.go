@@ -12,6 +12,8 @@
 //	graph:  assert="on:red:Rossio; not-via:blue:Rossio"   assertions
 //	        legend=true | legend="Title"   legendpos=se|sw|ne|nw
 //	node:   labeldir=ne                    preferred side of the xlabel
+//	        importance=minor|normal|major|key  whether the xlabel may give way
+//	edge:   importance=minor|…             the same for the edge's labels
 //	edge:   line=red                       the edge is a piece of line "red"
 package gv
 
@@ -445,8 +447,12 @@ func (r *reader) node(n *cgraph.Node, names []string) error {
 	case text != "":
 		node.Label = &scene.Label{Text: text}
 	}
+	imp, err := importanceOf(a)
+	if err != nil {
+		return fmt.Errorf("node %s: %w", id, err)
+	}
 	if xl != "" {
-		node.XLabel = &scene.Label{Text: unescape(xl, map[byte]string{'N': id, 'G': gname}), Hint: hint}
+		node.XLabel = &scene.Label{Text: unescape(xl, map[byte]string{'N': id, 'G': gname}), Hint: hint, Importance: imp}
 	}
 	node.Style = readStyle(a, "node")
 	if c, ok := a["class"]; ok {
@@ -516,9 +522,13 @@ func (r *reader) edge(e *cgraph.Edge, names []string, seen map[string]int) error
 		}
 	}
 	esc := map[byte]string{'G': r.s.Name, 'T': from, 'H': to, 'E': edge.ID}
+	imp, err := importanceOf(a)
+	if err != nil {
+		return fmt.Errorf("edge %s: %w", edge.ID, err)
+	}
 	for key, dst := range map[string]**scene.Label{"label": &edge.Label, "headlabel": &edge.HeadLabel, "taillabel": &edge.TailLabel} {
 		if v := a[key]; v != "" {
-			*dst = &scene.Label{Text: unescape(v, esc)}
+			*dst = &scene.Label{Text: unescape(v, esc), Importance: imp}
 		}
 		delete(a, key)
 	}
@@ -550,6 +560,16 @@ func (r *reader) edge(e *cgraph.Edge, names []string, seen map[string]int) error
 	}
 	r.s.Edges = append(r.s.Edges, edge)
 	return nil
+}
+
+// importanceOf reads and removes InqWire's importance attribute.
+func importanceOf(a map[string]string) (scene.Importance, error) {
+	v, ok := a["importance"]
+	if !ok {
+		return scene.Normal, nil
+	}
+	delete(a, "importance")
+	return scene.ParseImportance(v)
 }
 
 // addStop records the ends of an edge as stops of its line.

@@ -6,6 +6,50 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- `inqwire.Draw`: one call reads a map or DOT (no files), with the
+  host's Measurer, target size, style properties, give order and extra
+  assertions, and returns a queryable `Result` (nodes, labels placed or
+  left out with what displaced them, lines and stops in drawn order,
+  areas, legend, size, fit report, assertion outcomes with their source
+  text). `gv.Engine` is the DOT engine; the root package links no
+  Graphviz.
+- Drawing for a size: `scene.Target` and size classes (pocket, page,
+  poster); `[map] size`; a DOT diagram is scaled into the target, with
+  `text_too_small` when its text then prints too small.
+- Fitting, one pass: a drawing with a target gives way in the order of
+  `give` (minor-labels, detail, spacing, type), stopping as soon as it
+  fits, type never below `min-type`; the note `fit` always reports the
+  outcome, `fit_floor` when the floor is not enough; every name left out
+  is `label_dropped`. `[map] give`, `[map] min-type`.
+- Importance of names (`minor`, `normal`, `major`, `key`): from a
+  station's role by default, `importance` on a station or a DOT node or
+  edge.
+- Leader lines for major names with no room beside their node.
+- Style properties (`scene.Properties`, `Scene.Knobs`): every new knob
+  named, with a default, for the style layer to come.
+- Source checks: `geo_swapped`, `station_far_out`, `ring_degenerate`,
+  `ring_self_touch`, `ring_self_cross`, `ring_covers_stations`.
+- An automatically enlarged crowded centre for schematic maps without
+  `expand` (`expand_auto`; `expand = false` keeps the map plain).
+- Legend columns for long legends; lines drawn alike share one entry.
+- `check.Evaluate` and `check.Assert`: every assertion's outcome.
+- The set: four OpenStreetMap networks and six DOT diagrams with their
+  own problems.txt.
+
+### Changed
+
+- The legend's place is chosen by what lies under it, not by three
+  whole solves: stable when a station is added far away, and faster.
+- The label search keeps candidate costs incrementally: Berlin labels in
+  seconds instead of over a minute.
+- A group's title steps aside from an edge through its middle.
+- `line_detour` only for edges of a line: a DOT arrow is no route.
+- The contrast check knows every CSS colour name.
+- A position off the globe is an error when reading that says when the
+  swapped numbers would be on it.
+
 ## [0.2.1] - 2026-12-12
 
 ### Added
