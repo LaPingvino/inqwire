@@ -114,14 +114,11 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if opt.DOT == nil {
 			return nil, ErrNoDOT
 		}
-		var (
-			err    error
-			reflow string
-		)
-		if s, res, reflow, err = drawDOT(ctx, src, opt); err != nil {
+		var err error
+		if s, res, _, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
 		}
-		if reflow != "" {
+		if reflow := reflowOf(s); reflow != "" {
 			ps = append(ps, check.Problem{Severity: check.Info, Code: check.CodeReflow, Subject: "layout",
 				Message: fmt.Sprintf("laid out again for its target (%s): its type prints larger so (fit.reflow = 0, or reflow=false on the graph, keeps it as written)", reflow)})
 		}
@@ -172,6 +169,14 @@ func scaleInto(s *scene.Scene) *scene.FitReport {
 		r.Height = r.PrintHeight
 	}
 	return r
+}
+
+// reflowOf is how a DOT diagram was reflowed, "" not.
+func reflowOf(s *scene.Scene) string {
+	if s.FitReport == nil {
+		return ""
+	}
+	return s.FitReport.Reflow
 }
 
 func sources(as []scene.Assertion) []string {

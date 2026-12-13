@@ -247,12 +247,12 @@ func heldScale(s *scene.Scene, k, ordinary float64) (float64, string) {
 
 // drawDOT lays a DOT diagram out for its target, reflowed when that
 // prints it larger, labels it and fits it (minor-labels, then spacing,
-// in the give order). The string says the reflow ("" none).
-func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.Result, string, error) {
+// in the give order). The variant is the layout kept.
+func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.Result, layoutVariant, error) {
 	var none label.Result
 	s, err := dotLayout(ctx, src, opt, layoutVariant{})
 	if err != nil {
-		return nil, none, "", err
+		return nil, none, layoutVariant{}, err
 	}
 	v := layoutVariant{}
 	reflowed := ""
@@ -275,13 +275,13 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 				return nil
 			}
 			if err := try(layoutVariant{rankdir: flip}); err != nil {
-				return nil, none, "", err
+				return nil, none, layoutVariant{}, err
 			}
 			for _, k := range []int{2, 3} {
 				for _, dir := range []string{"", flip} {
 					if staggerable(s, k) {
 						if err := try(layoutVariant{rankdir: dir, stagger: k}); err != nil {
-							return nil, none, "", err
+							return nil, none, layoutVariant{}, err
 						}
 					}
 				}
@@ -293,7 +293,7 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 				v.polyline = true
 				c, err := dotLayout(ctx, src, opt, v)
 				if err != nil {
-					return nil, none, "", err
+					return nil, none, layoutVariant{}, err
 				}
 				s = c
 			}
@@ -308,7 +308,7 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 	res := label.Solve(s, opt.Measurer, opt.Solve)
 	s.Scale = 1
 	if s.Target.IsZero() {
-		return s, res, "", nil
+		return s, res, v, nil
 	}
 	var gave []scene.GiveStep
 	fit := &scene.Fit{}
@@ -326,7 +326,7 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 			tv.tight = true
 			c, err := dotLayout(ctx, src, opt, tv)
 			if err != nil {
-				return nil, none, "", err
+				return nil, none, layoutVariant{}, err
 			}
 			c.Fit = &scene.Fit{Labels: fit.Labels, Spacing: true}
 			cres := label.Solve(c, opt.Measurer, opt.Solve)
@@ -343,7 +343,10 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 		r.Dropped = append(r.Dropped, u.Name)
 	}
 	s.FitReport = r
-	return s, res, reflowed, nil
+	if s.Fit != nil && s.Fit.Spacing {
+		v.tight = true
+	}
+	return s, res, v, nil
 }
 
 // dotScale is the scale a labelled diagram prints at in its target.

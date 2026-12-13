@@ -25,6 +25,12 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   floor and `text_too_small` are judged again as printed.
   `check.TextSize` is that check alone.
 - `FitReport.Smallest`: the printed size of the smallest text.
+- `inqwire.Ask`: what a drawing needs before a host settles its frame:
+  the smallest frame (printed, margin included) it fits in with nothing
+  given, and after each give step, with the type it prints at there
+  (`Needs`, `Need`). A DOT diagram is laid out as Draw would for the
+  target and its needs follow by arithmetic; a map is drawn at a range
+  of widths (`AskWidths`), good to a step of 15%.
 - Reflow: a DOT diagram drawn for a target whose layout as written
   prints its type under the class's size is laid out again in a few
   fixed ways (the other rank direction, the sinks under a node
