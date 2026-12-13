@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-13
+
 ### Changed
 
 - **Steady enlargement choices.** `expand.grow` and the automatic centre score every candidate
