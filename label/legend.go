@@ -59,10 +59,13 @@ func legendPlaces(s *scene.Scene, w, h float64, corner scene.Compass, n int) []g
 	for _, b := range edgePlaces(in, w, h, corner) {
 		c := legendCost(s, b, paths, fs)
 		c += b.Center().Dist(start) / math.Max(fs, 1) * legendStepCost
-		ps = append(ps, place{b, c})
+		ps = append(ps, place{b, Q(c)})
 	}
-	// Stable, with an epsilon: equal costs keep the fixed order.
-	sort.SliceStable(ps, func(i, j int) bool { return ps[i].cost < ps[j].cost-1e-6 })
+	// Costs in whole units of 1/4096 (Q), compared exactly: a strict
+	// order on every platform, equal costs keeping the fixed order (an
+	// epsilon in the comparison is no order at all: a < b and b < c
+	// need not give a < c, and the sort may then pick by its own path).
+	sort.SliceStable(ps, func(i, j int) bool { return ps[i].cost < ps[j].cost })
 	var out []geom.Rect
 	for i, p := range ps {
 		if i > 0 && (len(out) >= n || p.cost >= legendNodeCost) {

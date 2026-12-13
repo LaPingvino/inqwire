@@ -98,9 +98,11 @@ func DrawMapContext(ctx context.Context, m *Map, opt Options) (*Drawing, error) 
 
 // GrowFactors are the expansion factors tried, as multiples of the one
 // given, when a map's centre is enlarged and not fixed (expand.grow):
-// the one leaving the fewest problems is kept (an error counts as ten
-// warnings; notes do not count), the smaller on a tie, so a map that
-// draws cleanly as written is drawn as written.
+// each is scored (choiceScore: an error ten warnings, notes nothing, a
+// name left out one, a crossing of lines ten); the factor as written
+// is kept unless another is better by more than the choice margin, and
+// then the best (steadyChoice), so a map that draws cleanly as written
+// is drawn as written.
 var GrowFactors = []float64{1, 1.25, 1.5, 1.8}
 
 // DrawMap lays out, labels and checks a map already read. When the map
@@ -131,8 +133,8 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 	given := e.Factor
 	full := opt
 	opt.probe = hasTarget(m, opt)
-	var best *Drawing
-	bestG, bestScore := 1.0, math.Inf(1)
+	var tried []*Drawing
+	var scores []float64
 	for i, g := range GrowFactors {
 		try := m
 		if i > 0 {
@@ -146,13 +148,14 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 		if err != nil {
 			return nil, err
 		}
-		if sc := score(d.Problems) + float64(len(d.Solve.Dropped)); sc < bestScore-1e-9 {
-			best, bestG, bestScore = d, g, sc
-		}
-		if bestScore == 0 {
+		sc := choiceScore(d)
+		tried, scores = append(tried, d), append(scores, sc)
+		if sc == 0 {
 			break // nothing left to gain
 		}
 	}
+	k := steadyChoice(scores)
+	best, bestG := tried[k], GrowFactors[k]
 	if opt.probe { // fit the winner
 		try, err := Read(src)
 		if err != nil {
@@ -189,9 +192,8 @@ func setKnobs(s *scene.Scene, k map[string]float64) {
 }
 
 // AutoFactors are the enlargements tried for a crowded centre the map
-// does not enlarge itself (autoCentre); the drawing with the fewest
-// problems wins (as for GrowFactors, a name left out counting as a
-// warning), the plain map on a tie, then the smaller factor.
+// does not enlarge itself (autoCentre); chosen as GrowFactors are, the
+// plain map first, then the smaller factor.
 var AutoFactors = []float64{1.6, 2.2, 3}
 
 // Auto centre: a schematic map without expand whose stations crowd
@@ -265,14 +267,14 @@ func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) 
 	src := Write(m)
 	full := opt
 	opt.probe = hasTarget(m, opt)
-	best, err := drawOnce(m, opt)
+	plain, err := drawOnce(m, opt)
 	if err != nil {
 		return nil, err
 	}
-	bestScore, bestF := score(best.Problems)+float64(len(best.Solve.Dropped)), 1.0
+	tried, scores, factors := []*Drawing{plain}, []float64{choiceScore(plain)}, []float64{1}
 	for _, f := range AutoFactors {
-		if bestScore == 0 {
-			break
+		if scores[len(scores)-1] == 0 {
+			break // nothing left to gain
 		}
 		try, err := Read(src)
 		if err != nil {
@@ -284,10 +286,10 @@ func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) 
 		if err != nil {
 			return nil, err
 		}
-		if sc := score(d.Problems) + float64(len(d.Solve.Dropped)); sc < bestScore-1e-9 {
-			best, bestScore, bestF = d, sc, f
-		}
+		tried, scores, factors = append(tried, d), append(scores, choiceScore(d)), append(factors, f)
 	}
+	k := steadyChoice(scores)
+	best, bestF := tried[k], factors[k]
 	if opt.probe { // fit the winner
 		try, err := Read(src)
 		if err != nil {
@@ -310,6 +312,53 @@ func drawAuto(m *Map, opt Options, c scene.GeoPos, r float64) (*Drawing, error) 
 		sortProblems(best.Problems)
 	}
 	return best, nil
+}
+
+// Choosing an enlargement steadily. The candidates are compared on
+// probe drawings, whose problem counts move with any small change to
+// the solver's costs or to one name: Berlin at 300 pt flipped between
+// 2.2 and 3 (crossings 20 against 66) on a cost change elsewhere.
+// So the choice is made once every candidate is scored, by one rule:
+// the map as written (or plain) stays unless another candidate is
+// better by more than the margin, and then the best wins, the smaller
+// factor on a tie; and the score counts crossings of the lines too, as
+// errors, which the layout alone decides and which set the factors far
+// apart where the noise is large (Berlin).
+
+// The choice margin is how much worse than the best score the map as
+// written (or plain) may be and still be kept: ChoiceSlack, or
+// ChoiceShare of the best score when that is more.
+const (
+	ChoiceSlack = 3
+	ChoiceShare = 0.04
+)
+
+// choiceScore weighs a candidate drawing: problems (an error ten
+// warnings), names left out, and crossings of lines, each as an error.
+// The candidates share the crossings the lines make anyway; what one
+// adds is a knot the layout made, and the layout alone decides it, so
+// no change to the solver's costs or to a name moves it.
+func choiceScore(d *Drawing) float64 {
+	return score(d.Problems) + float64(len(d.Solve.Dropped)) + 10*float64(check.Crossings(d.Scene))
+}
+
+// steadyChoice is the index of the candidate chosen from their scores:
+// the first (the map as written or plain) unless another is better by
+// more than the margin, or draws with nothing to fix while it does not,
+// else the best of the others, the earlier on a tie.
+func steadyChoice(scores []float64) int {
+	low, best := math.Inf(1), 0
+	for i, s := range scores {
+		if s < low {
+			low, best = s, i
+		}
+	}
+	// (a candidate with nothing left to fix is clearly better, by any
+	// margin)
+	if (low > 0 || scores[0] == 0) && scores[0] <= low+math.Max(ChoiceSlack, math.Floor(low*ChoiceShare)) {
+		return 0
+	}
+	return best
 }
 
 // score weighs a drawing's problems for GrowFactors.
