@@ -237,8 +237,16 @@ stations or other names take those places, it moves along its own
 feature, up to four font sizes from the point (`label.AreaReachEm`),
 before it would go off it, and a station's name that took its place is
 asked to step aside if it has room elsewhere. A feature drawn narrower
-than its name is high (a thin river) holds no straight name; there it
-lies half on it at best.
+than its name is high (a thin river) holds no straight name wholly on
+it; its name is also offered places centred across the feature,
+walking along it from `at` in steps of half the name's length, turned
+to follow the feature where it bends (in steps of 5°, never steeper
+than 60°: a river running north–south keeps a level name across it).
+A turned place costs a little more than a straight one of the same
+quality. `label-rule = "horizontal"` in a style sheet (style property
+`label.along = 0`) keeps every name level; `labels:horizontal` fails
+on a turned name. The text is turned as a whole, straight along the
+stretch it lies on, not bent letter by letter round a curve.
 
 Coastlines are moved with the stations near them, clipped to the
 canvas and a margin (a whole estuary behind a town map is fine), then

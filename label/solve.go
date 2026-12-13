@@ -129,6 +129,9 @@ type cand struct {
 	drop bool
 	// leader, when set, is the leader line from the anchor to the box.
 	leader geom.Polyline
+	// angle turns the text about the box's centre (label/along.go);
+	// box is then the turned text's bounding box.
+	angle float64
 }
 
 // variant is one way to set a label's text: as written, or broken over
@@ -155,6 +158,7 @@ type item struct {
 
 type solver struct {
 	s        *scene.Scene
+	along    float64 // style property label.along
 	m        text.Measurer
 	noSlide  bool
 	noLeader bool
@@ -280,6 +284,7 @@ func newSolver(s *scene.Scene, m text.Measurer, opt Options) *solver {
 	sv.w.Leader = s.Knob(scene.KnobLeaderCost)
 	sv.w.DropMinor = s.Knob(scene.KnobDropMinorCost)
 	sv.w.DropNormal = s.Knob(scene.KnobDropNormalCost)
+	sv.along = s.Knob(scene.KnobAlong)
 	if opt.Weights != nil {
 		sv.w = *opt.Weights
 	}
@@ -341,7 +346,7 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 		for _, it := range sv.items {
 			c := it.cands[it.cur]
 			l := it.ref.Label
-			l.Box, l.Dir, l.Placed, l.Dropped, l.Leader = c.box, c.dir, !c.drop, c.drop, c.leader
+			l.Box, l.Dir, l.Placed, l.Dropped, l.Leader, l.Angle = c.box, c.dir, !c.drop, c.drop, c.leader, c.angle
 			v := it.vars[c.wrap]
 			l.Wrap = v.wrap
 			v.set(l)
@@ -436,7 +441,7 @@ func (sv *solver) setup() {
 			}
 			continue
 		}
-		r.Label.Wrap = ""
+		r.Label.Wrap, r.Label.Angle = "", 0
 		it := &item{ref: r, fs: FontOf(r.Style).Size}
 		it.area = math.Max(r.Label.Size.X*r.Label.Size.Y, 1)
 		it.vars = sv.variants(r)
@@ -902,6 +907,10 @@ func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
 		}
 		for rank, t := range ts {
 			pt, d := p.At(t)
+			straight := 0.0
+			if deg, ok := AlongAngle(d); r.Kind == scene.EdgeMiddle && sv.along >= 2 && ok && deg != 0 {
+				straight = 2 * sv.w.Preference // set along the edge here, rather (alongEdge)
+			}
 			n := geom.Pt(-d.Y, d.X)
 			for side, sgn := range []float64{1, -1} {
 				nn := n.Scale(sgn)
@@ -909,13 +918,20 @@ func (sv *solver) candidates(r scene.LabelRef, size geom.Point) []cand {
 				c := pt.Add(nn.Scale(sv.gap + half))
 				box := geom.Centered(c, w, h)
 				out = append(out, cand{box: box, dir: dirOf(pt, c),
-					static: (float64(rank) + 0.25*float64(side)) * sv.w.Preference})
+					static: (float64(rank)+0.25*float64(side))*sv.w.Preference + straight})
 			}
+		}
+		if r.Kind == scene.EdgeMiddle && sv.along >= 2 {
+			out = append(out, sv.alongEdge(p, w, h, ts)...)
 		}
 		if l.Hint.HasOffset {
 			// For edges the hint offset is absolute (Graphviz's lp),
 			// relative to the canvas origin.
-			out = append(out, cand{box: geom.Centered(l.Hint.Offset, w, h), dir: scene.C})
+			hc := cand{box: geom.Centered(l.Hint.Offset, w, h), dir: scene.C}
+			if r.Kind == scene.EdgeMiddle && sv.along >= 2 {
+				hc.static = 2 * sv.w.Preference // the engine's place is straight
+			}
+			out = append(out, hc)
 		}
 	}
 	if l.Hint.HasOffset && r.Kind != scene.AreaName {
@@ -965,7 +981,15 @@ func (sv *solver) areaCandidates(a *scene.Area, w, h, fs float64) []cand {
 			c.static += sv.w.Preference
 			out = append(out, c)
 		}
-		return append(out, sv.onArea(a, at, w, h, fs)...)
+		on := sv.onArea(a, at, w, h, fs)
+		out = append(out, on...)
+		// places centred across its own feature, turned to follow it
+		// where it bends (a river narrower than the name is high holds
+		// no place wholly on it)
+		if home := homeArea(sv.s, scene.LabelRef{Kind: scene.AreaName, Area: a}); home != nil && sv.along >= 1 {
+			out = append(out, sv.alongArea(home, at, w, h, fs)...)
+		}
+		return out
 	}
 	b := a.Bounds()
 	if b.Empty() {
@@ -1095,6 +1119,19 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 	}
 	b := c.box
 	area := math.Max(b.Area(), 1)
+	var corners []geom.Point // the turned text, when turned
+	sz := it.vars[c.wrap].size
+	if c.angle != 0 {
+		corners = turnedCorners(b.Center(), sz.X, sz.Y, c.angle)
+		area = math.Max(float64(sz.X*sz.Y), 1)
+	}
+	overlap := func(o geom.Rect) float64 {
+		ov := o.Overlap(b)
+		if ov > 0 && corners != nil {
+			ov = polyOverlap(corners, rectCorners(o))
+		}
+		return ov
+	}
 	r := it.ref
 	own := -1.0
 	members := map[*scene.Node]bool{}
@@ -1144,7 +1181,7 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 				why("node " + n.ID)
 			}
 		}
-		if ov := n.Bounds().Overlap(b); ov > 0 {
+		if ov := overlap(n.Bounds()); ov > 0 {
 			f := ov / area
 			c.static += f * sv.w.NodeOverlap
 			if f > 0.02 {
@@ -1161,7 +1198,7 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		if g.Kind != "hub" || g.Bounds.Empty() {
 			continue
 		}
-		if ov := g.Bounds.Overlap(b); ov > 0 {
+		if ov := overlap(g.Bounds); ov > 0 {
 			f := ov / area
 			c.static += f * sv.w.NodeOverlap
 			if f > 0.02 {
@@ -1177,7 +1214,11 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 	for _, f := range sv.fixedL {
 		gc := gapCost(f.Label.Box, b, math.Min(it.fs, FontOf(f.Style).Size), sv.w.Clearance)
 		c.static += gc
-		ov := f.Label.Box.Overlap(b)
+		ov := overlap(f.Label.Box)
+		if f.Label.Angle != 0 && ov > 0 {
+			fl := scene.Label{Box: b, Size: sz, Angle: c.angle}
+			ov = Overlap(f.Label, &fl)
+		}
 		fr := ov / math.Min(area, math.Max(f.Label.Box.Area(), 1))
 		if ov > 0 {
 			c.static += fr * sv.w.LabelOverlap
@@ -1196,9 +1237,16 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		lines = strings.Split(v.wrap, "\n")
 	}
 	ink := SnapRect(inkOf(b, v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs))
+	if corners != nil {
+		// in the turned text's own frame
+		ink = SnapRect(inkOf(geom.Centered(b.Center(), sz.X, sz.Y), v.ascent, lines, r.Label.Sub != "" || len(r.Label.Badges) > 0, it.fs))
+	}
 	for k, p := range sv.paths {
-		if !meets(sv.pbounds[k], ink.Inset(-sv.pwidth[k]/2-1)) {
+		if !meets(sv.pbounds[k], b.Inset(-sv.pwidth[k]/2-1)) {
 			continue
+		}
+		if corners != nil {
+			p = turnPath(p, b.Center(), -c.angle)
 		}
 		if l := LineIn(p, 0, ink); l > LineInMin {
 			c.static += sv.w.EdgeCross + l/h*sv.w.EdgeLength
@@ -1226,10 +1274,17 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		if !meets(sv.abounds[a], b) {
 			continue
 		}
-		c.static += math.Min(areaCover(a, b, 4), 1) * cost
+		cover := areaCover(a, b, 4)
+		if corners != nil {
+			cover = turnedCover(a, b.Center(), sz.X, sz.Y, c.angle, 4)
+		}
+		c.static += math.Min(cover, 1) * cost
 	}
 	if home != nil {
 		c.off = offArea(r.Area, home, b)
+		if corners != nil {
+			c.off = offTurned(r.Area, home, b.Center(), sz.X, sz.Y, c.angle)
+		}
 		c.static += c.off * sv.w.AreaOff
 	}
 	if !sv.canvas.Empty() {
@@ -1311,6 +1366,9 @@ func OffArea(s *scene.Scene, a *scene.Area) (float64, bool) {
 	if home == nil {
 		return 0, false
 	}
+	if l := a.Label; l.Angle != 0 {
+		return offTurned(a, home, l.Box.Center(), l.Size.X, l.Size.Y, l.Angle), true
+	}
 	return offArea(a, home, a.Label.Box), true
 }
 
@@ -1338,6 +1396,11 @@ func (sv *solver) pairCost(i, ci, j, cj int) float64 {
 		return Q(cost)
 	}
 	if ov := ba.Overlap(bb); ov > 0 {
+		if ca.angle != 0 || cb.angle != 0 {
+			sa, sb := a.vars[ca.wrap].size, b.vars[cb.wrap].size
+			ov = polyOverlap(turnedCorners(ba.Center(), sa.X, sa.Y, ca.angle), turnedCorners(bb.Center(), sb.X, sb.Y, cb.angle))
+			small = math.Max(math.Min(float64(sa.X*sa.Y), float64(sb.X*sb.Y)), 1)
+		}
 		cost += float64(ov/small) * sv.w.LabelOverlap
 	}
 	// Clearance: labels nearer than the minimum gap read as one ("Boa

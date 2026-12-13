@@ -522,13 +522,12 @@ norway-rail.toml
 porto.toml
   info edge_touches_label Verdes
 prague-metro.toml
-  warning edge_through_label Muzeum
   info edge_touches_label Florenc
-  info edge_touches_label Muzeum
-  info expand_grown expand
-  warning label_ambiguous Muzeum
-  warning label_gap Hloubětín
-  error label_unplaced Muzeum
+  info edge_touches_label Náměstí Míru
+  warning label_ambiguous Budějovická
+  warning label_gap Muzeum
+  warning label_gap Náměstí Míru
+  error label_unplaced Budějovická
   error label_unplaced Českomoravská
   info line_low_contrast b
 toronto-streetcar.toml

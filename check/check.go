@@ -331,7 +331,7 @@ func (c *checker) geometry() {
 	// Labels against labels.
 	for i, a := range placed {
 		for _, b := range placed[i+1:] {
-			ov := a.Label.Box.Overlap(b.Label.Box)
+			ov := label.Overlap(a.Label, b.Label)
 			if ov <= 0 {
 				fs := math.Min(label.FontOf(a.Style).Size, label.FontOf(b.Style).Size)
 				if g := a.Label.Box.Gap(b.Label.Box); g < label.MinGap(fs)-0.05 {
@@ -362,17 +362,17 @@ func (c *checker) geometry() {
 			}
 		} else {
 			for _, n := range s.Nodes {
-				if ov := n.Bounds().Overlap(box); ov > 0 && ov/math.Max(box.Area(), 1) > 0.02 {
+				if ov := label.OverlapRect(l.Label, n.Bounds()); ov > 0 && ov/math.Max(textArea(l.Label), 1) > 0.02 {
 					c.add(Warning, CodeLabelOverNode, l.Name(), "covers node %s", n.ID)
 				}
 			}
 		}
-		ink := label.Ink(l.Label, label.FontOf(l.Style).Size)
+		fs := label.FontOf(l.Style).Size
 		for i, p := range paths {
 			switch {
-			case label.LineIn(p, 0, ink) > label.LineInMin:
+			case label.LineThrough(l.Label, p, 0, fs) > label.LineInMin:
 				c.add(Warning, CodeEdgeThroughLabel, l.Name(), "edge %s runs through it", s.Edges[i].ID)
-			case label.LineIn(p, widths[i], ink) > label.LineInMin:
+			case label.LineThrough(l.Label, p, widths[i], fs) > label.LineInMin:
 				c.add(Info, CodeEdgeTouchesLabel, l.Name(), "edge %s touches its letters", s.Edges[i].ID)
 			}
 		}
@@ -624,3 +624,12 @@ func FitProblems(r *scene.FitReport, unplaced int) []Problem {
 // Sort puts problems in the order Run gives them: by code, subject,
 // message.
 func Sort(ps []Problem) { sortProblems(ps) }
+
+// textArea is the area of a label's text: its box, or for a turned
+// label its text's own size.
+func textArea(l *scene.Label) float64 {
+	if l.Angle != 0 {
+		return float64(l.Size.X * l.Size.Y)
+	}
+	return l.Box.Area()
+}

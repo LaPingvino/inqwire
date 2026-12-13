@@ -15,7 +15,7 @@ import (
 // it ([style.asserts] in docs/STYLES.md), checked like a source's.
 var styleAssertionKinds = []string{
 	"angles-in:SET[:not=A,B] — every straight piece of every edge, and both end directions of every curve, runs at an angle of SET (octilinear: multiples of 45°; orthogonal: of 90°; any); not= leaves out lines and edges of those classes or modes (ferries cross water straight)",
-	"labels:horizontal — every name lies horizontal",
+	"labels:horizontal — every name lies horizontal (none turned along its feature)",
 	"markers:CLASS=MARKER — every drawn node of class CLASS has that marker (circle, dot, tick, box, none)",
 	"min-type:SIZE — every drawn text prints at SIZE points at least (5.5 or 5.5pt)",
 	"label-distance:LENGTH — every name placed beside its node lies within LENGTH of it (points, or em of its own type; a tenth of an em of slack); a name on a leader line is tied to its node by the line",
@@ -34,9 +34,20 @@ func (c *checker) styleAssertion(a scene.Assertion, laid bool, bad, fail func(st
 		c.anglesIn(a, laid, bad, fail)
 	case "labels":
 		if len(a.Args) != 1 || a.Args[0] != "horizontal" {
-			bad("wants labels:horizontal (along-line is not built)")
+			bad("wants labels:horizontal")
+			break
 		}
-		// Every name InqWire places lies horizontal.
+		if laid {
+			var turned []string
+			for _, l := range c.s.Labels() {
+				if l.Label.Placed && l.Label.Angle != 0 {
+					turned = append(turned, fmt.Sprintf("%s turned %g°", l.Name(), l.Label.Angle))
+				}
+			}
+			if len(turned) > 0 {
+				fail("%d names are not horizontal: %s", len(turned), places(turned))
+			}
+		}
 	case "markers":
 		c.markers(a, laid, bad, fail)
 	case "min-type":

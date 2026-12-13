@@ -108,7 +108,7 @@ func layoutOf(r *inqwire.Result) string {
 		b.WriteString("\n")
 	}
 	for _, l := range s.Labels() {
-		fmt.Fprintf(&b, "label %s %v %s %s", l.Name(), l.Label.Placed, rc(l.Label.Box), l.Label.Dir)
+		fmt.Fprintf(&b, "label %s %v %s %s %v", l.Name(), l.Label.Placed, rc(l.Label.Box), l.Label.Dir, l.Label.Angle)
 		for _, p := range l.Label.Leader {
 			b.WriteString(" " + pt(p))
 		}

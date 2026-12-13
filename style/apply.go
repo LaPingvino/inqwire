@@ -240,6 +240,12 @@ func (sh *Sheet) Prepare(s *scene.Scene) {
 			k[name] = v.Num
 		}
 	}
+	switch sh.cascade(element{[]string{EDrawing}, nil, nil}, PhaseLayout)["label-rule"].Str {
+	case "horizontal":
+		k[scene.KnobAlong] = 0
+	case "along":
+		k[scene.KnobAlong] = 2
+	}
 	f := sh.Fit
 	if f.MinType > 0 {
 		k[scene.KnobMinType] = f.MinType

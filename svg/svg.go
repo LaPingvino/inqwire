@@ -491,6 +491,17 @@ func (r *renderer) tick(n *scene.Node, nid string) {
 // are anchored on the side facing their anchor, so a real font that is
 // a little wider or narrower than the measurement grows away from it.
 func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
+	if l.Angle != 0 {
+		// a name set along its feature: the text upright in its own
+		// frame, turned about its centre
+		c := l.Box.Center()
+		r.printf(`<g transform="rotate(%s %s %s)">`+"\n", num(l.Angle), num(c.X), num(c.Y))
+		ll := *l
+		ll.Box, ll.Angle = label.Frame(l), 0
+		r.text(&ll, st, true)
+		r.printf("</g>\n")
+		return
+	}
 	f := label.FontOf(st)
 	anchor, x := "middle", l.Box.Center().X
 	if !centred {

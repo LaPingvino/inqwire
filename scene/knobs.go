@@ -34,6 +34,8 @@ const (
 	KnobDropNormalCost = "label.drop-normal-cost"
 	// label: group titles step aside from edges running through them.
 	KnobTitleDodge = "label.title-dodge"
+	// label: names turned along the feature they name.
+	KnobAlong = "label.along"
 	// label: legend columns.
 	KnobLegendColumnsMin   = "legend.columns-min"
 	KnobLegendColumnsMax   = "legend.columns-max"
@@ -79,6 +81,7 @@ var Properties = func() []Property {
 		{KnobDropMinorCost, 18, "what leaving out a minor name costs"},
 		{KnobDropNormalCost, 28, "what leaving out a normal name costs (only on a drawing with a target size)"},
 		{KnobTitleDodge, 1, "1: a group's title moves to the left or right of its band when edges run through it centred; 0: always centred"},
+		{KnobAlong, 1, "0: every name horizontal; 1: an area's name (a river) that finds no straight place on its own area within reach is turned to follow it; 2: also every edge's name is set along its edge (label-rule = \"along\")"},
 		{KnobLegendColumnsMin, 6, "the fewest legend entries that may go into columns"},
 		{KnobLegendColumnsMax, 3, "the most legend columns"},
 		{KnobLegendTallShare, 0.3, "a legend whose rows take more of the canvas height than this goes into columns"},

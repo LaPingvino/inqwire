@@ -3,20 +3,17 @@ package route
 import (
 	"math"
 	"sort"
-
-	"github.com/LaPingvino/inqwire/geom"
 )
 
 // seg is one straight run of a routed path, for nudging.
 type seg struct {
-	job, i   int     // the run from pts[i] to pts[i+1] of job
-	line     float64 // its y (horizontal) or x (vertical)
-	lo, hi   float64 // its extent along the line
-	fixed    bool    // it ends at a stub: it cannot move
-	key      int     // which way its ends turn, for the order of tracks
-	sub      float64 // tie-break within key
-	offset   float64
-	assigned bool
+	job, i int     // the run from pts[i] to pts[i+1] of job
+	line   float64 // its y (horizontal) or x (vertical)
+	lo, hi float64 // its extent along the line
+	fixed  bool    // it ends at a stub: it cannot move
+	key    int     // which way its ends turn, for the order of tracks
+	sub    float64 // tie-break within key
+	offset float64
 }
 
 // nudge moves apart the runs of different edges that lie on one grid
@@ -224,5 +221,3 @@ func (r *router) tracks(c []*seg, horiz bool) {
 		}
 	}
 }
-
-var _ = geom.Pt

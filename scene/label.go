@@ -42,7 +42,14 @@ type Label struct {
 	Importance Importance
 
 	// Set by placement (the solver, or centring for inside labels).
-	Box    geom.Rect
+	// Box is the box the label takes on the page; for a turned label
+	// (Angle not 0) the bounding box of its turned text.
+	Box geom.Rect
+	// Angle is how far the text is turned about Box's centre, in
+	// degrees clockwise on the page (as SVG's rotate), a multiple of
+	// label.AlongStep; 0 horizontal. Set by the solver for a name set
+	// along its feature. Layout: the label takes its room turned.
+	Angle  float64
 	Dir    Compass // side of the anchor the label sits on; C for centred
 	Placed bool
 	// Dropped says the solver left the label out for want of room (it

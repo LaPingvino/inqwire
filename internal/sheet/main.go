@@ -50,6 +50,7 @@ func main() {
 	router := flag.String("router", "", "edge-router for DOT diagrams: graphviz, inqwire or repair (on top of -style)")
 	routing := flag.String("routing", "", "edge-routing for DOT diagrams: spline, polyline, orthogonal (on top of -style)")
 	bundle := flag.Bool("bundle", false, "edge-bundle for DOT diagrams (on top of -style)")
+	rule := flag.String("rule", "", "a property line for every drawing, e.g. 'label-rule = \"along\"' (on top of -style)")
 	flag.Parse()
 	files := flag.Args()
 	if len(files) == 0 {
@@ -97,8 +98,8 @@ func main() {
 				fail(err)
 			}
 		}
-		if *router != "" || *routing != "" || *bundle {
-			if sh, err = routingSheet(j.sheet, *router, *routing, *bundle); err != nil {
+		if *router != "" || *routing != "" || *bundle || *rule != "" {
+			if sh, err = routingSheet(j.sheet, *router, *routing, *bundle, *rule); err != nil {
 				fail(err)
 			}
 		}
@@ -271,8 +272,8 @@ func prefixIDs(b []byte, p string) []byte {
 }
 
 // routingSheet is a sheet extending base (or the sheet named) with the
-// routing properties given.
-func routingSheet(base, router, routing string, bundle bool) (*style.Sheet, error) {
+// routing properties given and one more property line.
+func routingSheet(base, router, routing string, bundle bool, rule string) (*style.Sheet, error) {
 	if base == "" {
 		base = "base"
 	}
@@ -285,6 +286,9 @@ func routingSheet(base, router, routing string, bundle bool) (*style.Sheet, erro
 	}
 	if bundle {
 		src += "edge-bundle = true\n"
+	}
+	if rule != "" {
+		src += rule + "\n"
 	}
 	return style.Parse([]byte(src), nil)
 }

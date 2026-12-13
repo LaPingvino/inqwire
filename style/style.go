@@ -605,8 +605,8 @@ func parseValue(p Prop, v any) (Value, error) {
 
 // unbuilt names values a property will take but does not yet.
 var unbuilt = map[string]string{
-	"angles":       " (orthogonal, hexalinear and curved are not built; route-shape = \"smooth\" curves the lines)",
-	"label-rule":   " (along-line and any are not built)",
+	"angles":     " (orthogonal, hexalinear and curved are not built; route-shape = \"smooth\" curves the lines)",
+	"label-rule": " (any is not built)",
 }
 
 // flatten turns TOML's dotted keys (label.reach = 1.5 reads as a table

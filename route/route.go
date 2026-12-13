@@ -209,6 +209,9 @@ func (r *router) run() Report {
 		j.tail.side, j.head.side = r.sides(a, b, vertical)
 		r.jobs = append(r.jobs, j)
 	}
+	if len(r.jobs) == 0 {
+		return rep // nothing to route: no grid
+	}
 	r.spread()
 	r.g = newGrid(r)
 	for _, i := range kept {

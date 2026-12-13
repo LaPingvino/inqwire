@@ -88,7 +88,7 @@ So a paint property cannot move anything, and a test holds that (below).
 
 | Kind | Properties |
 |---|---|
-| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`), and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
+| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
 | Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background` |
 
 `inqwire styles` prints the full table with what each property applies to.
@@ -101,8 +101,30 @@ takes no room. A sheet that wants room for halos says so with layout properties 
 the solver's gaps).
 
 Not built: `angles` `orthogonal`, `hexalinear` and `curved` (`route-shape = "smooth"` curves the
-lines), `label-rule` `along-line` and `any`, `edge-routing` `orthogonal`, text `case`, interchange
-shapes `capsule` and `connector`.
+lines), `label-rule` `any`, text `case`, interchange shapes `capsule` and `connector`.
+
+### Edge routing (DOT diagrams)
+
+Graphviz orders the ranks and places the nodes; who draws the edges between them is a style:
+
+| `edge-router` | What |
+|---|---|
+| `repair` (default) | Graphviz's routes, except those that run through a node that is not one of their ends or through a group's title: InqWire reroutes those, around every node box and title, crossing the routes kept as little as it can |
+| `inqwire` | InqWire routes every edge (package `route`): around node boxes and titles, crossing a group's frame only where it must, ports spread along node sides (a crowded side spills onto its neighbours), crossings kept down greedily, routes drawn towards Graphviz's channels on the rank lines, runs sharing a channel moved apart |
+| `graphviz` | Graphviz's routes as they are |
+
+`edge-routing` is the shape: `spline` (curves; InqWire's are its orthogonal routes with rounded
+corners), `polyline` (straight segments; InqWire's pulled taut past the obstacles), `straight`
+(Graphviz's straight lines) or `orthogonal` (horizontal and vertical runs, always InqWire's:
+Graphviz's own orthogonal routes end away from their heads in this build). `edge-bundle = true`
+gives edges with a common source or target one port and a shared trunk, split as late as they
+can be (InqWire's router). In DOT: `router=inqwire|repair|graphviz`, `bundle=true`, and
+`splines=ortho` means InqWire's orthogonal routes.
+
+`label-rule = "along"` (style property `label.along = 2`) sets an edge's name along its edge,
+turned to the direction of the stretch it lies beside, and a river's or other feature's name along
+it; unset (`label.along = 1`) only a feature's name is turned, where it follows the feature;
+`horizontal` (`0`) keeps every name level.
 
 ## Attaching a sheet
 
@@ -158,7 +180,7 @@ A sheet's `[style.asserts] all` uses the assertion language of maps (docs/MAPS.m
 | Assertion | Holds when |
 |---|---|
 | `angles-in:SET[:not=A,B]` | every line's straight runs and curve ends lie in SET (`octilinear`, `orthogonal`), lines A, B (ids or classes) excepted |
-| `labels:horizontal` | every name is set horizontally |
+| `labels:horizontal` | every name is set horizontally (none turned along its feature) |
 | `markers:CLASS=MARKER` | every node of CLASS has that marker |
 | `min-type:SIZE` | no text prints under SIZE (names, sublabels, badges, the legend, notes) |
 | `label-distance:LENGTH` | every name beside its node lies within LENGTH of it (points or em; a name on a leader is tied by its line) |

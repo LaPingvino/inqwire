@@ -184,7 +184,7 @@ type Line struct {
 	Label string // legend text; "" keeps it out of the legend
 	Class string
 	Style Style
-	Sheet Style // the style sheet's layer, as Node.Sheet
+	Sheet Style    // the style sheet's layer, as Node.Sheet
 	Stops []string // node IDs in order
 	// Mode is the kind of service ("rail", "metro", "tram", "ferry",
 	// "bus"); free text. Layouts may route by it (a ferry crosses water
