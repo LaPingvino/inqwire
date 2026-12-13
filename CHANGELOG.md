@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-13
+
 What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round").
 
 ### Added
