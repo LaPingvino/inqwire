@@ -6,6 +6,38 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- Style property `graph.reduce` and sheet property `reduce` (`never`, `needed`, `always`): the
+  edges of a directed diagram that a longer path implies are left out (the transitive reduction,
+  `scene.Reduce`). Edges with a name, a port, a line or a look of their own, self-loops and edges
+  on a cycle stay. DOT: `reduce=true|false` on the graph.
+- Style property `graph.hub` (default 0, off): the edges into a node most others point to are
+  left out and its name says how many (`scene.Hubs`, `Label.Sub` "N more edges in").
+- `Scene.Omitted` (`scene.Omission`: the edge, why, a node on the longer path): edges a drawing
+  leaves out. Layout, routing, labels and geometric checks do not see them; the `connects`
+  assertion does; DOT written back keeps them (`iw_omitted`) and reads them back as left out.
+- Problem code `edges_omitted` (info): how many edges are left out and why, a few by name, and
+  the property that draws them.
+- Shipped sheet `dependencies`: `technical` with `reduce = "always"` and `graph.hub = 0.2`.
+- Diagram fixtures `go-types.dot` (go/types' standard-library graph) and `cmd-go.dot` (the go
+  command's own packages), from `go list -deps`.
+
+### Changed
+
+- `reduce = "needed"` is the default: a directed DOT diagram drawn for a target that prints its
+  type under the size class's size in every layout reflow tries is laid out again with implied
+  edges left out, and kept when that prints it at least 10% larger. At 800 pt net/http prints at
+  10 pt (was 8) with 54 crossings (1439), go/types at 11.6 pt (6.2), cmd/go at 10.5 pt (5.0), the
+  git tree at 5.5 pt (3.5); diagrams that fit as written are unchanged. The fit report's reflow
+  says "implied edges left out".
+
+### Fixed
+
+- A cluster's title is drawn where Graphviz kept room for it (its `lp`): at the foot of the box
+  in a diagram ranked bottom to top, not over its top rank (inqwire-packages: six warnings fewer
+  at 800 pt).
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

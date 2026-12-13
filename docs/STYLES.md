@@ -98,7 +98,7 @@ So a paint property cannot move anything, and a test holds that (below).
 
 | Kind | Properties |
 |---|---|
-| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `orthogonal`, `hexalinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
+| Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `orthogonal`, `hexalinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, `reduce` (`never`, `needed`, `always`), and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
 | Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background` |
 
 `inqwire styles` prints the full table with what each property applies to.
@@ -140,6 +140,22 @@ can be (InqWire's router). In DOT: `router=inqwire|repair|graphviz`, `bundle=tru
 turned to the direction of the stretch it lies beside, and a river's or other feature's name along
 it; unset (`label.along = 1`) only a feature's name is turned, where it follows the feature;
 `horizontal` (`0`) keeps every name level.
+
+### Dense graphs (DOT diagrams)
+
+A dense directed graph (a package import graph, a build or dependency graph) prints tiny and
+tangled when every edge is drawn: its width is the long edges running past whole ranks. Two
+properties leave edges out so that it reads; each says so in a note (`edges_omitted`), never
+silently, and the DOT written back keeps the edges (`iw_omitted`).
+
+| Property | What |
+|---|---|
+| `reduce` (`graph.reduce`) | the edges a longer path implies (A→C beside A→B→C), the transitive reduction: what leads to what still reads, which of those are also direct does not. `needed` (1, the default): only when the layout as written and every reflow of it still print the type under the size class's size and leaving them out prints it at least 10% larger; `always` (2), as in a dependency graph where reachability is the point; `never` (0). An edge with a name, a port, a line or a look of its own (class, colour, width, dash, arrows, layer other than most edges have), a self-loop or an edge on a cycle always stays. On the graph: `reduce=true` (always) or `reduce=false` (never) |
+| `graph.hub` | a share of the nodes (0.2): a node at least that share point to, and at least 6, is a hub (a base library every package uses); the edges into it are left out and its name gets a second line, "N more edges in". An edge that is its tail's only one stays. 0 (the default): no hubs |
+
+On the DOT set at 800 pt, `reduce = "needed"` draws net/http at 10 pt type with 54 crossings
+(8 pt and 1439 before), go/types' graph at 11.6 pt (6.2), cmd/go's packages at 10.5 pt (5.0),
+and leaves the diagrams that read without it as they were (docs/DESIGN.md, "The dense round").
 
 ## Attaching a sheet
 
@@ -205,6 +221,7 @@ names. A test keeps house names and their typefaces out.
 | `gridline` | metro maps | octilinear on a coarse grid, sharp corners, dots | `angles-in:octilinear:not=ferry`, `markers:station=dot` |
 | `mainline` | national and regional rail | geography kept (`angles = "any"`), thin lines, open circles | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
 | `technical` | DOT diagrams | DejaVu Sans, straight segments, boxes, open arrows, black on white | `labels:horizontal`, `legend-clear` |
+| `dependencies` | dependency graphs (imports, packages, build targets) | `technical`, with `reduce = "always"` and `graph.hub = 0.2`: edges implied by longer paths and edges into a base library left out, and noted | `labels:horizontal`, `legend-clear` |
 | `pocket-guide` | pocket transit guides | fitting only: min-type 6 (hard floor), give order `minor-labels, detail, spacing, type`; extends `base`, so combine it by extending it or copying its `[style.fit]` | `min-type:6`, `label-distance:2.4em`, `legend-clear` |
 
 Every shipped sheet's assertions hold on the fixtures it targets (`TestShippedSheetsHold`).

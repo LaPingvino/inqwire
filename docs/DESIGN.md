@@ -1085,6 +1085,113 @@ covers something, not only the cheapest.
 - tomlpos finds keys written on their own line; a key inside a multi-line inline table is placed
   at the line of its table.
 
+## The dense round: what makes a dense directed graph readable
+
+The routing round showed that net/http and the git tree are tiny and tangled because of their
+layout, not their routes: dot's width is long edges' virtual nodes. This round asked what the
+long edges are. Two new real graphs joined the set to judge on more than two (provenance in each
+header): `go-types.dot`, the standard-library packages go/types depends on (38, 180 imports), and
+`cmd-go.dot`, the go command's own packages (47, 246), both from `go list -deps -f`.
+
+### Transitive reduction (graph.reduce, the reduce property)
+
+In an import graph most edges are implied by longer paths: net/http imports errors, and so do
+bufio, io and strconv, which net/http imports too. Of net/http's 194 edges 123 are implied, of
+the git tree's 186 73, of go/types' 180 and cmd/go's 246 most. Those edges are exactly the long
+ones: they run from the top rank to the bottom past everything between. `scene.Reduce` leaves
+them out (the transitive reduction: what reaches what is unchanged), moving them to
+`Scene.Omitted` with the node a longer path runs through. It never leaves out an edge that says
+more than its ends (a name, a port, a line, a look other than most edges have, Extra such as
+minlen), a self-loop, an edge on a cycle (both ends in one strongly connected part), or anything
+in an undirected scene; edges are judged in scene order with bitset reachability, integers only,
+and the outcome does not depend on node order (a test on random graphs holds reachability and
+order independence).
+
+Losing data only when there is no other way decides the default, `needed`: drawDOT first
+searches reflow's layouts with every edge; only when the best still prints its type under the
+size class's size does it search them again reduced, and keeps the reduced layout when it prints
+the type at least `reflowGain` (10%) larger. The variant carries `reduce`, so Ask lays out what
+Draw kept. `always` is for a dependency graph, where reachability is the point; `reduce=true` or
+`false` on the graph override. What is lost is said: `edges_omitted` (info) names how many of how
+many edges, three by example ("net/http → errors via bufio"), and the switch that draws them; the
+fit report's reflow says "implied edges left out"; the DOT written back keeps them as edges with
+`iw_omitted=implied`, read back as left out. The topology an assertion reads (`connects`) still
+sees them.
+
+| Diagram | pocket 300 pt: type, crossings | page 800 pt: type, crossings |
+|---|---|---|
+| go-nethttp | 3.33 → 4.24 pt, 1416 → 47 | 8.01 → 10.01 pt, 1439 → 54 |
+| arch-git-deps | 1.27 → 2.03 pt, 328 → 68 | 3.45 → 5.51 pt, 328 → 68 |
+| go-types | 2.28 → 5.35 pt, 1047 → 39 | 6.19 → 11.57 pt, 1047 → 45 |
+| cmd-go | 1.85 → 4.75 pt, 2307 → 7 | 5.01 → 10.48 pt, 2307 → 12 |
+| inqwire-packages | 5.36 → 6.40 pt, 51 → 4 | 9.19 pt, as written (fits) |
+| tcp-states, un-system, go-timeline | unchanged (nothing implied) | unchanged |
+
+At 800 pt three dense graphs that were under the 6.5 pt floor now print at 10 pt and more. No
+warning was added anywhere; the maps never pass through it (their problems.txt is unchanged).
+
+### Hubs (graph.hub), off by default
+
+After reduction the git tree still has glibc with 19 edges in from every rank. `scene.Hubs`
+treats a node at least `graph.hub` of the nodes point to (and at least `HubMin`, 6) as a hub: the
+edges into it go to Omitted and its name gets a second line ("18 more edges in", `Label.Sub`); an
+edge that is its tail's only one stays, so nothing floats. On the git tree at 0.2: crossings 68 →
+31 (25 in the dependencies sheet), type 5.51 → 6.06 pt at 800. It loses more than reduction
+does (which packages link the hub directly), gains little type and, on inqwire-packages at 0.2,
+takes the edges into geom and scene that are the point of an architecture diagram, so it is no
+default; the dependencies sheet sets it. Stub nodes (a small copy of the hub under each user)
+were tried by rewriting the DOT: 34 crossings but type 5.0 pt at 800 and 19 more boxes; not kept.
+
+### Tried and not kept, with numbers
+
+Each was prototyped by rewriting the reduced DOT before any code, judged at 300 and 800 pt:
+
+- **Folding to the target's aspect** (a width-bounded layering, Coffman–Graham style, given to
+  dot as `rank=same` groups, widths 4, 6, 8): no gain anywhere (git 1.8–1.9 pt against 2.2,
+  go/types 3.9–4.3 against 5.35 at 300). Bounding a rank's nodes does not bound its virtual
+  nodes; after reduction too, width is long edges, and reflow's other rank direction is the fold
+  that works.
+- **Clusters by package path prefix:** net/http 4.72 → 3.50 pt and crossings 47 → 100 at 300,
+  go/types 5.35 → 4.13 pt; clusters constrain dot's ordering. (One cluster round all of cmd/go's
+  internal packages printed it larger, 6.5 pt at 300, an artefact of how dot ranks a cluster,
+  not a rule.)
+- **Rank assignment that shortens long edges:** dot's network simplex already minimises weighted
+  edge length; what makes edges long here is that they are implied, and reduction removes them.
+- **Edge concentration:** InqWire's router (`edge-router = "inqwire"`) on the reduced graphs now
+  beats Graphviz on crossings (net/http 54 → 33, git 68 → 52, go/types 45 → 32 at 800) and
+  bundled more (23, 44, 27), unlike on the full graphs in the routing round; but its orthogonal
+  runs hug node frames on a dense graph and trace worse than dot's curves, and bundles merge
+  edges a reader wants to follow, so both stay options.
+- **Nodes no larger than their labels** (no 54 × 36 pt Graphviz minimum): +2–12 % type, git
+  still under the floor, un-system's crossings 44 → 66.
+
+### Cluster titles where Graphviz kept room
+
+A diagram ranked bottom to top (inqwire-packages) has its cluster titles at the foot of the box,
+where Graphviz kept room; InqWire drew them at the top, over the top rank (six warnings at 800 pt,
+and at 300 pt once reduction let it print as written). gv now reads the cluster's `lp` and puts
+the title in the half Graphviz chose; inqwire-packages draws with no warnings at either size.
+
+### The dependencies sheet
+
+`dependencies` extends `technical` with `reduce = "always"` and `graph.hub = 0.2`. On the set at
+800 pt: git 6.09 pt with 25 crossings, cmd/go 1 crossing, inqwire-packages 12 pt with 5; the
+diagrams without implied edges draw as in `technical`. It earns its place as the one name a host
+gives a `go list` or package-manager graph.
+
+### Not done (limits)
+
+- **Pocket width is still too small for the dense four.** At 300 pt net/http prints at 4.2 pt,
+  go/types 5.35, cmd/go 4.75 and the git tree 2.0–2.2 (floor 5.5); they report `fit_floor`, and
+  Ask says the frame they need. The git tree is a 73-package tree of depth 23 whose breadth is
+  real (seventeen leaves under curl, gnutls, krb5 and pam); no layered drawing found here puts it
+  at the floor in 300 or 800 pt (6.1 pt with hubs, floor 6.5). Ask's needs, everything given:
+  git 798 pt wide at 5.5 pt (942 pt at the page's 6.5), net/http 386, cmd/go 346, go/types 308
+  (was about 1300 pt for git and 490 × 1200 for net/http).
+- go/types at 300 pt misses the floor by 0.15 pt.
+- Hubs on a graph where the hub is not a base library (an architecture diagram's core package)
+  hide what matters; the property is a choice, not a detector.
+
 ## Open for Joop
 
 - Nothing blocking. Muĉjo's Lisbon suburban map is a fixture twice now, as first written
