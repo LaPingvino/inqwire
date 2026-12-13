@@ -588,8 +588,13 @@ minor before normal by cost), `detail` (names of stops up to
 `fit.detail-importance` go wholesale), `spacing` (gap and margin to
 `fit.spacing`), `type` (by `fit.type-step` down to `fit.min-type`, a hard
 floor). Major and key names never go: a leader line first, then an
-error. The outcome is always reported (`scene.FitReport`, the note
-`fit`), success included; `fit_floor` when the floor is not enough. A
+error. The pass keeps the attempt with the fewest names without a
+place, the earlier on a tie: steps after it are undone and reported as
+such (`FitReport.Undone`), so a map that cannot fit does not end with its
+type at the floor for nothing. The outcome is always reported
+(`scene.FitReport`, the note `fit`), success included; `fit_floor` when
+names still have no place, or a DOT diagram's scaled type prints under
+the floor. `gv.Draw` itself does not fit; `inqwire.Draw` does. A
 drawing without a target is not fitted and leaves no name out. A DOT
 diagram is laid out by Graphviz and scaled into the target, so only
 `minor-labels` applies to it; its type size is reported as printed.
@@ -656,8 +661,11 @@ Casing stays `Scene.Casing` and `[map] casing` as before.
   branches do not go: removing stops changes the lines' geometry.
 - Toronto at pocket size: its ten-entry legend finds no free place on a
   300 × 225 pt canvas even in columns; a taller target fixes it.
-- A map that cannot fit (major names with no room) gives every step down
-  to the floor; it is reported, but the type is then at the floor.
+- Fitting a crowded map is slow: every step is a full draw (Berlin at
+  pocket size takes about half a minute).
+- Not style properties yet: the enlargements tried (`AutoFactors`), the
+  automatic centre's 20-station minimum, and the role rules that rank
+  names (`rank` in maplang).
 
 ## Open for Joop
 
