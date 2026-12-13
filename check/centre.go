@@ -68,7 +68,7 @@ func CentreOf(s *scene.Scene, opt Options) Centre {
 	if opt.FarFactor <= 0 {
 		opt.FarFactor = 2.5
 	}
-	in, from := centreNodes(s)
+	in, from := s.CentreNodes()
 	out := Centre{From: from, Gap: -1, Spacing: -1, GapPt: -1, SpacingPt: -1}
 	if from == "" {
 		return out
@@ -179,90 +179,6 @@ func indexOf(ls []scene.LabelRef, l *scene.Label) int {
 		}
 	}
 	return -1
-}
-
-// centreNodes are the IDs of the nodes in the drawing's centre and how
-// it was found.
-func centreNodes(s *scene.Scene) (map[string]bool, string) {
-	reach := s.Knob(scene.KnobCentreReach)
-	var geo, drawn []*scene.Node
-	for _, n := range s.Nodes {
-		if !n.Positioned {
-			continue
-		}
-		drawn = append(drawn, n)
-		if n.Geo != nil {
-			geo = append(geo, n)
-		}
-	}
-	if s.Core != nil && s.Core.Radius > 0 && len(geo) > 0 {
-		cos := math.Cos(s.Core.At.Lat * math.Pi / 180)
-		at := kmOf(s.Core.At, cos)
-		r := float64(s.Core.Radius * reach)
-		in := map[string]bool{}
-		for _, n := range geo {
-			if kmOf(*n.Geo, cos).Dist(at) <= r {
-				in[n.ID] = true
-			}
-		}
-		return in, "expand"
-	}
-	// The densest core, in kilometres when the nodes have geographic
-	// positions (so every sheet measures the same stations), else on
-	// the page.
-	var pts []geom.Point
-	var ids []string
-	if len(geo) >= 3 && len(geo)*2 >= len(drawn) {
-		lat := 0.0
-		for _, n := range geo {
-			lat += n.Geo.Lat
-		}
-		cos := math.Cos(lat / float64(len(geo)) * math.Pi / 180)
-		for _, n := range geo {
-			pts, ids = append(pts, kmOf(*n.Geo, cos)), append(ids, n.ID)
-		}
-	} else {
-		for _, n := range drawn {
-			pts, ids = append(pts, n.Pos), append(ids, n.ID)
-		}
-	}
-	if len(pts) < 3 {
-		return nil, ""
-	}
-	box := geom.Rect{Min: pts[0], Max: pts[0]}
-	for _, p := range pts {
-		box.Min = geom.Pt(math.Min(box.Min.X, p.X), math.Min(box.Min.Y, p.Y))
-		box.Max = geom.Pt(math.Max(box.Max.X, p.X), math.Max(box.Max.Y, p.Y))
-	}
-	r := float64(math.Max(box.W(), box.H())*s.Knob(scene.KnobExpandAutoRadius)) * reach
-	if r <= 0 {
-		return nil, ""
-	}
-	best, bestN := 0, -1
-	for i, p := range pts {
-		k := 0
-		for _, q := range pts {
-			if p.Dist(q) <= r {
-				k++
-			}
-		}
-		if k > bestN {
-			best, bestN = i, k
-		}
-	}
-	in := map[string]bool{}
-	for i, q := range pts {
-		if pts[best].Dist(q) <= r {
-			in[ids[i]] = true
-		}
-	}
-	return in, "densest"
-}
-
-// kmOf is a position in kilometres east and south (equirectangular,
-// cos the cosine of the latitude it is true at).
-func kmOf(g scene.GeoPos, cos float64) geom.Point {
-	return geom.Pt(float64(g.Lon*cos)*math.Pi/180*6371, -g.Lat*math.Pi/180*6371)
 }
 
 // Centre assertions: what a style or a test holds a crowded centre to.

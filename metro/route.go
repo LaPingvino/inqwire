@@ -43,15 +43,44 @@ func (l *layout) route(res *Result) {
 			} else {
 				pts = l.edgePoints(lk, e, slots)
 			}
-			if l.opt.Smooth && lk.context == nil && !lk.ferry && len(pts) >= 2 {
+			switch {
+			case l.smoothLine(lk, e) && lk.context == nil && !lk.ferry && len(pts) >= 2 && l.opt.Schematic:
+				// The schematic gave the lines their tracks and the
+				// centre its room: a smooth line keeps to its track,
+				// every corner rounded as far as its runs allow.
+				e.Route = toBezier(pts, math.Inf(1))
+			case l.smoothLine(lk, e) && lk.context == nil && !lk.ferry && len(pts) >= 2:
 				e.Route = l.smooth(lk, e, pts[0], pts[len(pts)-1])
-			} else {
+			default:
 				e.Route = toBezier(pts, l.opt.cornerRadius())
 			}
 			e.HeadEnd, e.TailEnd = nil, nil
 		}
 	}
 	_ = res
+}
+
+// smoothLine says whether e, on link lk, is drawn as one flowing
+// curve: when its line's route shape (scene.Line.RouteShape, else the
+// drawing's, Options.Smooth) is smooth, and so is every other line
+// drawn beside it on the link, so that lines side by side keep one
+// shape and never part.
+func (l *layout) smoothLine(lk *link, e *scene.Edge) bool {
+	smooth := func(ln *scene.Line) bool {
+		if ln != nil && ln.RouteShape != "" {
+			return ln.RouteShape == "smooth"
+		}
+		return l.opt.Smooth
+	}
+	if !smooth(l.s.Line(e.Line)) {
+		return false
+	}
+	for _, ln := range lk.lines {
+		if !smooth(ln) {
+			return false
+		}
+	}
+	return true
 }
 
 // corners are the two one-corner routes from a to b: diagonal first, or
@@ -486,7 +515,11 @@ func toBezier(p []geom.Point, r float64) geom.Bezier {
 // to its line's slot) whose ends follow the line's direction through
 // its stops: at a stop between two others the mean of the directions
 // in and out, at a terminus the link's own. Neighbouring links of a
-// line so join without a corner.
+// line so join without a corner. Lines drawn side by side on a link
+// share their ends' directions, so they stay side by side and never
+// cross on it: where they part at a stop (or one ends there) the curve
+// leaves the stop in the link's own direction, and they bend apart on
+// the links beyond.
 func (l *layout) smooth(lk *link, e *scene.Edge, p0, p3 geom.Point) geom.Bezier {
 	from, to := l.vertOf[e.From], l.vertOf[e.To]
 	a, b := l.verts[from].pos, l.verts[to].pos
@@ -497,11 +530,17 @@ func (l *layout) smooth(lk *link, e *scene.Edge, p0, p3 geom.Point) geom.Bezier 
 	}
 	u := d.Scale(1 / n)
 	ta, tb := u, u
+	if own, ok := lk.leaving(a); ok && own.Len() > 0 {
+		ta = unit(own)
+	}
+	if own, ok := lk.leaving(b); ok && own.Len() > 0 {
+		tb = unit(own).Scale(-1)
+	}
 	if ln := l.s.Line(e.Line); ln != nil {
-		if prev, ok := l.neighbourDir(ln, from, to); ok && prev.Len() > 0 {
+		if prev, ok := l.sharedDir(lk, ln, from, to); ok {
 			ta = unit(u.Sub(prev.Scale(1 / prev.Len())))
 		}
-		if next, ok := l.neighbourDir(ln, to, from); ok && next.Len() > 0 {
+		if next, ok := l.sharedDir(lk, ln, to, from); ok {
 			tb = unit(u.Add(next.Scale(1 / next.Len())))
 		}
 	}
@@ -513,6 +552,53 @@ func (l *layout) smooth(lk *link, e *scene.Edge, p0, p3 geom.Point) geom.Bezier 
 	}
 	k := p3.Sub(p0).Len() / 3
 	return geom.Bezier{p0, p0.Add(ta.Scale(k)), p3.Sub(tb.Scale(k)), p3}
+}
+
+// sharedDir is the direction line ln goes on in from vertex at, away
+// from other (neighbourDir), when every line drawn on the link lk goes
+// on to the same vertex there; ok is false when ln ends at at or the
+// link's lines part there.
+func (l *layout) sharedDir(lk *link, ln *scene.Line, at, other int) (geom.Point, bool) {
+	o, ok := l.neighbourVert(ln, at, other)
+	if !ok {
+		return geom.Point{}, false
+	}
+	for _, x := range lk.lines {
+		if x == ln {
+			continue
+		}
+		if ox, ok := l.neighbourVert(x, at, other); !ok || ox != o {
+			return geom.Point{}, false
+		}
+	}
+	d, ok := l.neighbourDir(ln, at, other)
+	if !ok || d.Len() == 0 {
+		return geom.Point{}, false
+	}
+	return d, true
+}
+
+// neighbourVert is the vertex line ln goes on to from at, away from
+// other; ok is false where it ends.
+func (l *layout) neighbourVert(ln *scene.Line, at, other int) (int, bool) {
+	var vs []int
+	for _, st := range ln.Stops {
+		v, ok := l.vertOf[st]
+		if ok && (len(vs) == 0 || vs[len(vs)-1] != v) {
+			vs = append(vs, v)
+		}
+	}
+	for i := range vs {
+		if vs[i] != at {
+			continue
+		}
+		for _, j := range []int{i - 1, i + 1} {
+			if j >= 0 && j < len(vs) && vs[j] != other {
+				return vs[j], true
+			}
+		}
+	}
+	return 0, false
 }
 
 func unit(p geom.Point) geom.Point {

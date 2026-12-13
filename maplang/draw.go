@@ -581,6 +581,7 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 		placeBoxes(m, opt.Measurer)
 	}
 	d.Layout = res
+	m.Scene.Core = m.Core()
 	so := opt.Solve
 	so.Done = opt.done()
 	d.Solve = label.Solve(m.Scene, opt.Measurer, so)
@@ -603,7 +604,6 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 			Message: fmt.Sprintf("turns back %.0f° at %s (%s → %s → %s) in the given positions; the schematic moved %s %.0f pt on along the line (check its position or the stop order)",
 				u.Turn, u.Stops[1], u.Stops[0], u.Stops[1], u.Stops[2], u.Stops[1], u.Distance)})
 	}
-	m.Scene.Core = m.Core()
 	d.Problems = check.Run(m.Scene, co)
 	return d, nil
 }
@@ -670,6 +670,7 @@ func (m *Map) scale() float64 {
 func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 	lo := m.Layout
 	if sh == nil {
+		m.defaultLineShapes("")
 		return lo
 	}
 	s := m.Scene
@@ -711,7 +712,27 @@ func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 		lo.LineGap = dp.LineGap
 	}
 	lo.Smooth = dp.RouteShape == "smooth"
+	m.defaultLineShapes(dp.RouteShape)
 	return lo
+}
+
+// RailShape is the route shape of a rail line (mode rail, the default
+// mode) when neither its sheet nor the drawing's says one: train lines
+// flow in curves as a metro in the flowline sheet does (the first
+// user's request, handover 110); style/sheets/base.toml says the same.
+const RailShape = ""
+
+// defaultLineShapes gives rail lines RailShape where the sheet set no
+// route shape on them and the drawing's is drawing (none: "").
+func (m *Map) defaultLineShapes(drawing string) {
+	if drawing != "" {
+		return
+	}
+	for _, l := range m.Scene.Lines {
+		if l.RouteShape == "" && l.Mode == DefaultMode {
+			l.RouteShape = RailShape
+		}
+	}
 }
 
 // sortProblems keeps check.Run's order: by code, subject, message.

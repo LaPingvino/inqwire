@@ -198,7 +198,11 @@ func (sh *Sheet) Apply(s *scene.Scene, ph Phase, c Context) {
 	}
 	for _, l := range s.Lines {
 		el := lineEl(l)
-		l.Sheet = minus(toStyle(sh.cascade(el, ph), lenOf), given(el.classes, l.Style))
+		ps := sh.cascade(el, ph)
+		l.Sheet = minus(toStyle(ps, lenOf), given(el.classes, l.Style))
+		if v, ok := ps["route-shape"]; ok && ph == PhaseLayout {
+			l.RouteShape = v.Str
+		}
 	}
 	for _, e := range s.Edges {
 		el := edgeEl(s, e)

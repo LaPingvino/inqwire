@@ -219,7 +219,12 @@ type Line struct {
 	Context string
 	// Unlisted keeps a drawn line out of the legend on purpose.
 	Unlisted bool
-	Extra    Props
+	// RouteShape is how the line's routes are drawn: "polyline"
+	// (straight runs, rounded corners) or "smooth" (one flowing curve
+	// through its stops); "" the drawing's (the style property
+	// route-shape, set on a line by a style sheet).
+	RouteShape string
+	Extra      Props
 }
 
 // Group gathers nodes: a cluster, swimlane, hub capsule or region.

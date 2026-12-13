@@ -107,7 +107,7 @@ var Props = []Prop{
 		Doc: "an edge's arrowhead in a directed graph (Graphviz shortens edges by it: layout-shaping)"},
 	{Name: "angles", Kind: Layout, Type: TEnum, Values: []string{"octilinear", "orthogonal", "hexalinear", "any"}, On: []string{EDrawing},
 		Doc: "the directions lines take: octilinear (multiples of 45°, a schematic map), orthogonal (horizontal and vertical), hexalinear (horizontal and at 60° to it), any (a map's geography, straight from stop to stop)"},
-	{Name: "route-shape", Kind: Layout, Type: TEnum, Values: []string{"polyline", "smooth"}, On: []string{EDrawing},
+	{Name: "route-shape", Kind: Layout, Type: TEnum, Values: []string{"polyline", "smooth"}, On: []string{EDrawing, ELine},
 		Doc: "polyline: straight runs with rounded corners; smooth: each line one flowing curve through its stops"},
 	{Name: "corner-radius", Kind: Layout, Type: TLength, On: []string{EDrawing}, Doc: "the radius a line's corners are rounded to; 0 sharp"},
 	{Name: "line-gap", Kind: Layout, Type: TLength, On: []string{EDrawing}, Doc: "the gap between lines drawn side by side"},

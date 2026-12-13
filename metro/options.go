@@ -39,7 +39,8 @@ type Options struct {
 	// Smooth draws each line as one flowing curve through its stops
 	// (style property route-shape = "smooth"): every link a cubic whose
 	// ends follow the line's direction through each stop, instead of
-	// straight runs with rounded corners. Positions are the same.
+	// straight runs with rounded corners. Positions are the same. A line's
+	// own scene.Line.RouteShape, when set, wins.
 	Smooth bool
 	// Done, when closed, ends the schematic's optimisation early
 	// (ctx.Done()): the layout is then unfinished, for a caller that
