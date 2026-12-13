@@ -130,9 +130,11 @@ func Source(name string) ([]byte, bool) {
 	return b, err == nil
 }
 
-// Lookup finds a sheet that is not shipped: a name ending in .toml, as
-// a source's [map] style or a sheet's extends gives it. A host passes
-// one over its own files (FSLookup); nil finds shipped sheets only.
+// Lookup finds a file a source names beside it: a sheet that is not
+// shipped (a name ending in .toml, as a source's [map] style or a
+// sheet's extends gives it), or a map's data file (an [areas] geojson).
+// A host passes one over its own files (FSLookup); nil finds shipped
+// sheets only, and a map that names a data file fails to read.
 type Lookup func(name string) ([]byte, error)
 
 // FSLookup looks sheets up in fsys (os.DirFS(dir) for the folder of
@@ -650,6 +652,12 @@ func parseValue(p Prop, v any) (Value, error) {
 			if _, ok := scene.ParseCompass(x); !ok {
 				return Value{}, fmt.Errorf("%q is no side (n, ne, e, … nw)", x)
 			}
+		}
+		return Value{List: xs}, nil
+	case TColours:
+		xs, ok := strList(v)
+		if !ok || len(xs) == 0 {
+			return Value{}, errors.New("wants a list of colours, e.g. [\"#fde0a6\", \"#c3566b\"]")
 		}
 		return Value{List: xs}, nil
 	case TLengths:

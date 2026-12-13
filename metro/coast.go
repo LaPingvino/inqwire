@@ -28,6 +28,13 @@ func (l *layout) areas() {
 	clip := l.s.Canvas.Inset(-3 * l.grid)
 	keep := l.keepDry()
 	for _, a := range l.s.Areas {
+		if a.Region || len(a.Members) > 0 || a.SectorOf != "" {
+			if a.GeoAnchor != nil && a.SectorOf == "" {
+				p := l.warp(l.toPage(*a.GeoAnchor))
+				a.Anchor = &p
+			}
+			continue // regions (regions.go)
+		}
 		a.Rings = nil
 		for _, gr := range a.GeoRings {
 			ring := make([]geom.Point, len(gr))
@@ -50,6 +57,7 @@ func (l *layout) areas() {
 			a.Anchor = &p
 		}
 	}
+	l.regions()
 	l.dryStations()
 }
 

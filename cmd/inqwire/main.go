@@ -191,7 +191,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return 2
 		}
 		// The map as read, not as laid out.
-		m, err := maplang.Read(src)
+		m, err := maplang.ReadWith(src, style.FSLookup(os.DirFS(filepath.Dir(in))))
 		if err != nil {
 			_, _ = fmt.Fprintf(stderr, "inqwire: %s: %v\n", in, err)
 			return 2

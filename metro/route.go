@@ -19,9 +19,12 @@ import (
 func (l *layout) route(res *Result) {
 	for k, lk := range l.links {
 		a, b := l.verts[lk.a].pos, l.verts[lk.b].pos
+		via := l.linkVia(lk)
 		switch {
 		case lk.context != nil:
 			continue // after the corridor
+		case len(via) > 0:
+			lk.route = l.viaRoute(a, b, via)
 		case lk.ferry || !l.opt.Schematic || inSet(b.Sub(a), l.opt.step()):
 			lk.route = []geom.Point{a, b}
 		default:
@@ -44,6 +47,10 @@ func (l *layout) route(res *Result) {
 				pts = l.edgePoints(lk, e, slots)
 			}
 			switch {
+			case len(pts) > 2 && lk.context == nil && (lk.ferry || l.smoothLine(lk, e)) && len(l.linkVia(lk)) > 0:
+				// through shaping points: one flowing curve, every corner
+				// rounded as far as its runs allow (a ferry's arc too)
+				e.Route = toBezier(pts, math.Inf(1))
 			case l.smoothLine(lk, e) && lk.context == nil && !lk.ferry && len(pts) >= 2 && l.opt.Schematic:
 				// The schematic gave the lines their tracks and the
 				// centre its room: a smooth line keeps to its track,
@@ -58,6 +65,47 @@ func (l *layout) route(res *Result) {
 		}
 	}
 	_ = res
+}
+
+// linkVia are the shaping points of link lk (scene.Edge.GeoVia: the
+// first of its edges that has any), on the page, in order from its end
+// a to its end b; the schematic moves them with the stations near them,
+// as it does a shore.
+func (l *layout) linkVia(lk *link) []geom.Point {
+	for _, e := range lk.edges {
+		if len(e.GeoVia) == 0 {
+			continue
+		}
+		out := make([]geom.Point, len(e.GeoVia))
+		for i, g := range e.GeoVia {
+			out[i] = l.warp(l.toPage(g))
+		}
+		if l.vertOf[e.From] != lk.a {
+			reverse(out)
+		}
+		return out
+	}
+	return nil
+}
+
+// viaRoute is a link's route from a to b through its shaping points: on
+// a schematic layout each piece at the angle set or with one corner
+// (diagonal first), so the line keeps its tracks; otherwise straight
+// from point to point.
+func (l *layout) viaRoute(a, b geom.Point, via []geom.Point) []geom.Point {
+	pts := append(append([]geom.Point{a}, via...), b)
+	if !l.opt.Schematic {
+		return pts
+	}
+	out := []geom.Point{a}
+	for i := 1; i < len(pts); i++ {
+		p, q := pts[i-1], pts[i]
+		if !inSet(q.Sub(p), l.opt.step()) {
+			out = append(out, corners(p, q)[0])
+		}
+		out = append(out, q)
+	}
+	return out
 }
 
 // smoothLine says whether e, on link lk, is drawn as one flowing

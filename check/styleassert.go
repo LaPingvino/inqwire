@@ -265,7 +265,7 @@ func (c *checker) minType(a scene.Assertion, laid bool, bad, fail func(string, .
 		if f := float64(label.LegendFont(c.s).Size * scale); f < min-1e-9 {
 			off = append(off, fmt.Sprintf("the legend at %s pt", num(f)))
 		}
-		if len(c.s.Legend.Notes) > 0 {
+		if len(c.s.LegendNotes()) > 0 {
 			if f := float64(label.NoteFont(c.s).Size * scale); f < min-1e-9 {
 				off = append(off, fmt.Sprintf("the notes at %s pt", num(f)))
 			}

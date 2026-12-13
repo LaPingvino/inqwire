@@ -194,6 +194,8 @@ type solver struct {
 	canvas   geom.Rect
 	fixed    bool
 	nodes    []*scene.Node
+	// attribution is the credits line's box, kept clear like a name.
+	attribution geom.Rect
 	paths    []geom.Polyline
 	pedges   []*scene.Edge
 	pwidth   []float64
@@ -460,8 +462,9 @@ func (sv *solver) setup() {
 	s := sv.s
 	sv.fixed = s.CanvasFixed
 	sv.canvas = s.Canvas
+	sv.attribution = AttributionBox(s, sv.m)
 	for _, n := range s.Nodes {
-		if n.Positioned {
+		if n.Positioned && !n.Anchor {
 			sv.nodes = append(sv.nodes, n)
 			if sv.canvas.Empty() {
 				sv.canvas = sv.canvas.Union(n.Bounds())
@@ -722,11 +725,16 @@ func (sv *solver) offerLeaders() bool {
 	}
 	var grown []int
 	for i, it := range sv.items {
-		if it.leadered || !it.ref.Kind.Beside() || sv.hardConflict(i) == "" {
+		if it.leadered || !leaderable(it.ref) || sv.hardConflict(i) == "" {
 			continue
 		}
 		it.leadered = true
 		a := it.ref.AnchorBox()
+		if regionName(it.ref) {
+			// a region's name that has no place on it: a leader from its
+			// pole of inaccessibility (the anchor), inside it
+			a = geom.Centered(*it.ref.Area.Anchor, 1, 1)
+		}
 		if a.Empty() {
 			continue
 		}
@@ -772,6 +780,18 @@ func (sv *solver) offerLeaders() bool {
 		}
 	}
 	return len(grown) > 0
+}
+
+// leaderable reports whether r may be set off on a leader: a name
+// beside a box, or a region's name.
+func leaderable(r scene.LabelRef) bool { return r.Kind.Beside() || regionName(r) }
+
+// regionName reports whether r is the name of a region, a group of
+// regions or a sector with an anchor: such a name that finds no place
+// on its area is offered leader places from the anchor.
+func regionName(r scene.LabelRef) bool {
+	a := r.Area
+	return r.Kind == scene.AreaName && a != nil && a.Anchor != nil && (a.Region || len(a.Members) > 0 || a.SectorOf != "")
 }
 
 // LeaderEm are the distances beyond farEm, in font sizes, at which a
@@ -1328,12 +1348,27 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		}
 		c.static += math.Min(cover, 1) * cost
 	}
-	if home != nil {
+	if home != nil && c.leader == nil { // a leader says whose name it is
 		c.off = offArea(r.Area, home, b)
 		if corners != nil {
 			c.off = offTurned(r.Area, home, b.Center(), sz.X, sz.Y, c.angle)
 		}
 		c.static += c.off * sv.w.AreaOff
+		if c.off > offConflict && regionName(r) {
+			// a region's name mostly off it reads as its neighbour's:
+			// charged a leader's cost, so a leader that says whose it
+			// is wins over it
+			c.static += sv.w.Leader
+		}
+	}
+	if ov := overlap(sv.attribution); ov > 0 {
+		c.static += ov / area * sv.w.LabelOverlap
+		if c.hard == "" {
+			c.hard = "the attribution"
+		}
+		if why != nil {
+			why("the attribution")
+		}
 	}
 	if !sv.canvas.Empty() {
 		if out := sv.canvas.OutsideArea(b); out > OffCanvasSlack {

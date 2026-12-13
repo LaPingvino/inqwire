@@ -36,6 +36,7 @@ var paintValues = map[style.Type]string{
 	style.TLength:  `5`,
 	style.TNumber:  `2`,
 	style.TLengths: `[1, 1]`,
+	style.TColours: `["#ff00ff", "#00ff00"]`,
 }
 
 func paintSheet(t *testing.T, name string) *style.Sheet {
@@ -64,7 +65,7 @@ func paintSheet(t *testing.T, name string) *style.Sheet {
 // synthetic maps, and the DOT diagrams.
 func paintFixtures(t *testing.T) []string {
 	var out []string
-	for _, g := range []string{"maplang/testdata/maps/*.toml", "maplang/testdata/*.toml", "gv/testdata/diagrams/*.dot"} {
+	for _, g := range []string{"maplang/testdata/maps/*.toml", "maplang/testdata/*.toml", "maplang/testdata/areas/*.toml", "gv/testdata/diagrams/*.dot"} {
 		m, err := filepath.Glob(g)
 		if err != nil {
 			t.Fatal(err)
@@ -130,7 +131,7 @@ func drawFixture(t *testing.T, path string, target scene.Target, sh *style.Sheet
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: target, Style: sh})
+	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: target, Style: sh, Lookup: style.FSLookup(os.DirFS(filepath.Dir(path)))})
 	if err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
@@ -247,7 +248,7 @@ func TestPaintInvisibleToLayout(t *testing.T) {
 				}
 				return s
 			}
-			m, err := maplang.Read(src)
+			m, err := maplang.ReadWith(src, style.FSLookup(os.DirFS(filepath.Dir(path))))
 			if err != nil {
 				t.Fatal(err)
 			}

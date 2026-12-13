@@ -174,6 +174,9 @@ func (sh *Sheet) Apply(s *scene.Scene, ph Phase, c Context) {
 		}
 		lg := sh.cascade(element{[]string{ELegend}, nil, nil}, ph)
 		s.Legend.Style = toStyle(lg, lenOf)
+		if v, ok := lg["scale-colours"]; ok && s.ValueScale != nil && len(s.ValueScale.Colours) == 0 {
+			s.ValueScale.SheetColours = v.List
+		}
 	}
 
 	given := func(classes []string, inline ...scene.Style) scene.Style {

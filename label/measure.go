@@ -108,6 +108,14 @@ func (b block) set(l *scene.Label) {
 func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font, floor float64) block {
 	b := text.MeasureLines(m, lines, f)
 	out := block{size: geom.Pt(b.Width, b.Height), ascent: b.Ascent, lineHeight: b.LineHeight}
+	if l.Pill {
+		// a pill round the text: half an em of padding at the ends,
+		// a fifth above and below
+		px, py := PillPadX*f.Size, PillPadY*f.Size
+		out.size = geom.Pt(out.size.X+2*px, out.size.Y+2*py)
+		out.ascent += py
+		return out
+	}
 	if l.Sub != "" {
 		sf := SubFont(f)
 		sf.Size = max(sf.Size, floor)
@@ -136,6 +144,13 @@ func measureBlock(m text.Measurer, lines []string, l *scene.Label, f text.Font, 
 	}
 	return out
 }
+
+// PillPadX and PillPadY are a pill's padding round its text, in font
+// sizes.
+const (
+	PillPadX = 0.45
+	PillPadY = 0.18
+)
 
 // groupTitlePad is the space between a group's top edge and its title.
 const groupTitlePad = 4
@@ -289,6 +304,29 @@ func NoteFont(s *scene.Scene) text.Font {
 	return f
 }
 
+// AttributionFont is the font of the credits line at the foot of the
+// drawing: as small as the footnotes.
+func AttributionFont(s *scene.Scene) text.Font { return NoteFont(s) }
+
+// AttributionPad is the space between the credits line and the edge of
+// the drawing, in points.
+const AttributionPad = 3.0
+
+// AttributionBox is where the credits line goes on the canvas: along
+// its foot, at its left; empty without one.
+func AttributionBox(s *scene.Scene, m text.Measurer) geom.Rect {
+	if s.Attribution == "" || s.AttributionInLegend() {
+		return geom.Rect{} // none, or the legend's last note
+	}
+	if m == nil {
+		m = text.Default
+	}
+	f := AttributionFont(s)
+	b := text.MeasureLines(m, []string{s.Attribution}, f)
+	c := s.Canvas
+	return geom.R(c.Min.X+AttributionPad, c.Max.Y-AttributionPad-b.Height, b.Width, b.Height)
+}
+
 // NoteGap is the space above the footnotes, in their font sizes.
 const NoteGap = 0.6
 
@@ -374,19 +412,20 @@ func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h floa
 	if !s.Legend.Show {
 		entries = nil
 	}
-	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" && len(s.Legend.Notes) == 0 {
+	notes := s.LegendNotes()
+	if len(entries) == 0 && s.Legend.Heading == "" && s.Legend.Subheading == "" && len(notes) == 0 {
 		return 0, 0, false
 	}
 	if m == nil {
 		m = text.Default
 	}
 	f := LegendFont(s)
-	if len(s.Legend.Notes) > 0 {
+	if len(notes) > 0 {
 		nf := NoteFont(s)
 		if len(entries) > 0 || s.Legend.Heading != "" || s.Legend.Subheading != "" {
 			h += NoteGap * nf.Size
 		}
-		for _, n := range s.Legend.Notes {
+		for _, n := range notes {
 			w = max(w, m.Measure(n, nf).Width)
 			h += nf.Size * text.LineGap
 		}

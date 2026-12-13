@@ -112,12 +112,14 @@ func (w *writer) write() {
 	}
 	w.implicit = implicit
 	for _, n := range w.s.Nodes {
-		if _, ok := implicit[n.ID]; !ok {
+		if _, ok := implicit[n.ID]; !ok && !n.Anchor {
 			w.station(n)
 		}
 	}
 	for _, l := range w.s.Lines {
-		w.line(l)
+		if l.Mode != ModeConnection {
+			w.line(l)
+		}
 	}
 	for _, g := range w.s.Groups {
 		if g.Kind == "hub" {
@@ -125,10 +127,24 @@ func (w *writer) write() {
 		}
 	}
 	for _, a := range w.s.Areas {
-		if a.Kind != "note" && (a.Part == "" || w.s.Area(a.Part) == nil) {
+		if a.Kind != "note" && a.Kind != KindGroup && a.Kind != KindSector && (a.Part == "" || w.s.Area(a.Part) == nil) {
 			w.area(a)
 		}
 	}
+	for _, a := range w.s.Areas {
+		if a.Kind == KindGroup {
+			w.group(a)
+		}
+	}
+	for _, a := range w.s.Areas {
+		if a.Kind == KindSector {
+			w.sector(a)
+		}
+	}
+	if w.s.ValueScale != nil {
+		w.scale(w.s.ValueScale)
+	}
+	w.connections()
 	for _, a := range w.s.Areas {
 		if a.Kind == "note" {
 			w.note(a)
@@ -236,6 +252,12 @@ func (w *writer) mapTable() {
 	}
 	if len(s.Legend.Notes) > 0 {
 		w.p("notes = %s\n", strList(s.Legend.Notes))
+	}
+	if s.Attribution != "" {
+		w.p("attribution = %s\n", quote(s.Attribution))
+	}
+	if w.m.Layout.Plane {
+		w.p("projection = \"plane\"\n")
 	}
 	if w.m.Columns != 0 {
 		w.p("columns = %d\n", w.m.Columns)
@@ -549,7 +571,7 @@ func (w *writer) line(l *scene.Line) {
 		}
 		q[i] = quote(st)
 	}
-	w.list("stations", q, 6)
+	w.list("stations", w.stopsWithVias(l, q), 6)
 	w.asserts(w.byLine[l.ID])
 }
 
@@ -594,6 +616,9 @@ func (w *writer) area(a *scene.Area) {
 		w.p("kind = %s\n", quote(a.Kind))
 	}
 	w.areaBody(a)
+	if a.Region {
+		w.regionKeys(a)
+	}
 	for _, f := range w.s.Areas {
 		if f.Part != a.ID {
 			continue

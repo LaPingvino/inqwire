@@ -136,6 +136,7 @@ func (r *renderer) render(opt Options) {
 		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>`+"\n",
 			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()), esc(bg))
 	}
+	r.rangePatterns()
 	labels := s.Labels()
 	// A hub is drawn as one station: its capsule over the lines that
 	// meet in it, without its members' own circles (two rings inside a
@@ -187,10 +188,21 @@ func (r *renderer) render(opt Options) {
 		}
 		for _, l := range labels {
 			if l.Layer == layer.Name && l.Label.Placed {
+				if l.Label.Pill {
+					r.pill(l.Label, or(l.Style.Stroke, "#444444"))
+					st := l.Style
+					st.FontColor = "#ffffff"
+					r.text(l.Label, st, true)
+					continue
+				}
 				fixed := l.Kind == scene.NodeInside || l.Kind == scene.GroupTitle || l.Kind == scene.GroupBody
 				r.halo = !fixed && r.s.CanvasFixed && l.Kind != scene.AreaName && l.Style.Halo != "none"
 				r.haloColour, r.haloWidth = l.Style.Halo, l.Style.HaloWidth
-				r.text(l.Label, l.Style, (fixed && l.Kind != scene.GroupBody) || l.Kind == scene.AreaName)
+				st := l.Style
+				if l.Kind == scene.AreaName {
+					st.FontColor = r.s.NameColour(l.Area, st.FontColor)
+				}
+				r.text(l.Label, st, (fixed && l.Kind != scene.GroupBody) || l.Kind == scene.AreaName)
 				r.halo = false
 			}
 		}
@@ -199,6 +211,7 @@ func (r *renderer) render(opt Options) {
 		}
 	}
 	r.legend()
+	r.attribution()
 	if s.CanvasFixed {
 		r.printf("</g>\n")
 	}
@@ -277,8 +290,81 @@ func areaFill(kind string) string {
 	return "#eeeeee"
 }
 
+// rangePatterns writes a stripe pattern for every range of values the
+// areas use: the two ends' colours in diagonal bands.
+func (r *renderer) rangePatterns() {
+	seen := map[string]bool{}
+	var defs strings.Builder
+	add := func(lo, hi string) {
+		id := scene.RangeID(lo, hi)
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		fmt.Fprintf(&defs, `<pattern id="%s" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="%s"/><rect width="3" height="6" fill="%s"/></pattern>`+"\n", id, esc(lo), esc(hi))
+	}
+	for _, a := range r.s.Areas {
+		if lo, hi, ok := r.s.Fill(a); ok && lo != hi && a.Visible() {
+			add(lo, hi)
+		}
+	}
+	for _, e := range r.s.LegendEntries() {
+		if strings.HasPrefix(e.Style.Fill, "url(#range-") {
+			sc := r.s.ValueScale
+			for _, a := range r.s.Areas {
+				if a.HasValue && a.ValueMax > a.Value {
+					add(sc.Colour(sc.Step(a.Value)), sc.Colour(sc.Step(a.ValueMax)))
+				}
+			}
+			break
+		}
+	}
+	if defs.Len() > 0 {
+		r.printf("<defs>\n%s</defs>\n", defs.String())
+	}
+}
+
+// regionPaint is the default stroke, width and dash of a region, a group
+// of regions or a sector: white borders, a group's heavier, a sector's
+// dashed (its border is not a source border).
+func regionPaint(a *scene.Area) (string, float64, []float64, bool) {
+	switch {
+	case a.Kind == "sector":
+		return "#ffffff", 0.8, []float64{2, 1.5}, true
+	case len(a.Members) > 0:
+		return "#ffffff", 1.4, nil, true
+	case a.Region:
+		return "#ffffff", 0.6, nil, true
+	}
+	return "", 0, nil, false
+}
+
 func (r *renderer) area(a *scene.Area) {
+	if !a.Visible() {
+		return // drawn as its group
+	}
 	st := r.s.AreaStyle(a)
+	if st.Fill == "" {
+		if lo, hi, ok := r.s.Fill(a); ok {
+			st.Fill = lo
+			if lo != hi {
+				st.Fill = "url(#" + scene.RangeID(lo, hi) + ")"
+			}
+		} else if a.Kind == "sector" {
+			st.Fill = "none" // its parent's fill shows through
+		}
+	}
+	if stroke, w, dash, ok := regionPaint(a); ok {
+		if st.Stroke == "" {
+			st.Stroke = stroke
+		}
+		if st.StrokeWidth == 0 {
+			st.StrokeWidth = w
+		}
+		if st.Dash == nil {
+			st.Dash = dash
+		}
+	}
 	var d strings.Builder
 	for _, ring := range a.Rings {
 		for i, p := range ring {
@@ -406,6 +492,9 @@ func (r *renderer) node(n *scene.Node) {
 	b := n.Bounds()
 	c := n.Pos
 	nid := id("node-", n.ID)
+	if n.Anchor {
+		return // a connection's end, not a station
+	}
 	switch n.Shape {
 	case scene.Plain:
 		return
@@ -532,6 +621,25 @@ func (r *renderer) text(l *scene.Label, st scene.Style, centred bool) {
 	}
 }
 
+// attribution draws the credits line small at the foot of the canvas
+// (label.AttributionBox, which the solver keeps clear).
+func (r *renderer) attribution() {
+	b := label.AttributionBox(r.s, nil)
+	if b.Empty() {
+		return
+	}
+	f := label.AttributionFont(r.s)
+	r.textLine(b.Min.X, b.Min.Y+0.77*f.Size, r.s.Attribution, f, "start", "#6b6b6b")
+}
+
+// pill draws the rounded box behind a label set on a pill (a
+// connection's), in colour c.
+func (r *renderer) pill(l *scene.Label, c string) {
+	b := l.Box
+	r.printf(`<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s"/>`+"\n",
+		num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()), num(b.H()/2), esc(c))
+}
+
 // leader draws a label's leader line: thin and grey, with a white
 // halo so that it reads across the lines it crosses.
 func (r *renderer) leader(pl geom.Polyline) {
@@ -652,6 +760,12 @@ func (r *renderer) legend() {
 			y = y0 + float64(i%rows)*row
 		}
 		mid := y + row/2
+		if e.Kind == "heading" {
+			r.printf(`<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="bold" fill="%s">%s</text>`+"\n",
+				num(x), num(y+ascent+(row-f.Size)/2), esc(f.Family), num(f.Size), esc(or(ls.FontColor, "black")), esc(e.Text))
+			y += row
+			continue
+		}
 		if e.Kind == "line" {
 			if c := r.s.CasingOf(e.Style); c != "" {
 				r.printf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(x), num(mid), num(x+label.LegendSwatch), num(mid))
@@ -683,12 +797,12 @@ func (r *renderer) legend() {
 	if cols > 1 {
 		y = y0 + float64(rows)*row
 	}
-	if len(s.Legend.Notes) > 0 {
+	if notes := s.LegendNotes(); len(notes) > 0 {
 		nf := label.NoteFont(s)
 		if len(entries) > 0 || s.Legend.Heading != "" || s.Legend.Subheading != "" {
 			y += label.NoteGap * nf.Size
 		}
-		for _, n := range s.Legend.Notes {
+		for _, n := range notes {
 			r.textLine(b.Min.X+label.LegendPad, y+0.85*nf.Size, n, nf, "start", subColour)
 			y += nf.Size * text.LineGap
 		}

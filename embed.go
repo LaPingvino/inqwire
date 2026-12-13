@@ -112,9 +112,10 @@ type Options struct {
 	Fit string
 	// Ask tunes Ask's search; Draw does not read it.
 	Ask AskOptions
-	// Lookup finds the sheet files a source names (a [map] style or an
-	// extends ending in .toml): style.FSLookup(os.DirFS(dir)) for the
-	// folder of the document. Nil: shipped sheets only.
+	// Lookup finds the files a source names beside it: sheets (a [map]
+	// style or an extends ending in .toml) and a map's data files (an
+	// [areas] geojson): style.FSLookup(os.DirFS(dir)) for the folder of
+	// the document. Nil: shipped sheets only, and no data files.
 	Lookup style.Lookup
 
 	// settled: the sheet is chosen (useSheet), Style is it (nil none)
@@ -223,7 +224,7 @@ func namedSheet(ctx context.Context, src []byte, opt Options) (string, error) {
 	}
 	switch f {
 	case Map:
-		m, err := maplang.Read(src)
+		m, err := maplang.ReadWith(src, opt.Lookup)
 		if err != nil {
 			return "", err
 		}
@@ -320,7 +321,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	)
 	switch f {
 	case Map:
-		m, err := maplang.Read(src)
+		m, err := maplang.ReadWith(src, opt.Lookup)
 		if err != nil {
 			return nil, err
 		}
@@ -503,7 +504,7 @@ func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt 
 		mm := m
 		if mm == nil {
 			var err error
-			if mm, err = maplang.Read(src); err != nil {
+			if mm, err = maplang.ReadWith(src, opt.Lookup); err != nil {
 				return nil, err
 			}
 			if noSheet {

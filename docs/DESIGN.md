@@ -1619,6 +1619,196 @@ offered leaders places it, and Helsinki at 800 pt drops to 0 errors, but it move
 eight names beats the frame with none, by the rule "a legend clear of the map first"). Not kept
 this round; the cap rule needs a look first (Open for Joop).
 
+## The areas round: zone maps, connections, shaping points, sectors (handover 113)
+
+The first user's pocket transit guide needed a fare-zone map: the municipalities of a metro
+area, grouped into zones, coloured by how many zones a ticket from the centre needs, with the
+direct metro connections between zones labelled, and small maps of how a zone splits into its
+numbered sectors. InqWire had no construct for any of it, so he drew it by hand with a script
+(the owner: "good first try but ugly"). What his script had to do by hand, and what this round
+gives instead:
+
+| By hand | Now |
+|---|---|
+| no label solver: names at fixed points, colliding | area and group names through the solver, inside their polygon or on a leader |
+| no fit or min-type | areas take part in the fit like any map (the canvas, the type, giving way) |
+| a hand choropleth: colours picked per polygon, a legend drawn apart | `value` on areas and groups, one `[scale]`, the legend generated from it |
+| polygons drawn one by one, every shared border twice, simplified apart (slivers) | a topology: every shared border one arc, simplified once |
+| groups drawn as their members, the inner borders showing | a group drawn as one outline made of its members' outer arcs |
+| connections as fixed-width pills on straight corridors | `[connection]` edges between areas, groups or stations, routed, their pills sized to the text and placed by the solver |
+| ferry arcs bent by label-less stations with `marker = "none"` | shaping points in a line's stop list |
+| sectors as hand-clipped polygons | `[sector]` seeds that split a parent area, clipped to it, the tiling asserted |
+| panels laid out by hand | not done this round ("Not done") |
+
+### Which layer each piece lives in
+
+Areas are a diagram notion, not a map's: an org chart's departments and a floor plan's rooms are
+areas as much as a municipality is, so the pieces live in geom, scene, label and check, and
+maplang only reads them.
+
+- **geom**: `Topology` (arcs from rings that share vertices, each arc simplified once, the
+  rings rebuilt from the arcs), `Outline` (the arcs of a set of faces that border exactly one of
+  them, joined into rings: a union with no boolean geometry), `PoleOfInaccessibility`, polygon
+  area, half-plane clipping.
+- **scene**: an `Area` gains `Region` (part of a whole), `Value`/`ValueMax`/`HasValue` (a value or
+  a range), `In` (the group it is drawn in: then it is not drawn itself), `Members` (on a group),
+  `SectorOf` (a sector's parent) and `Arcs` (the topology arcs its rings run along, for the
+  checks); the scene gains `ValueScale` and `Attribution`; a `Node` can be an `Anchor` (a
+  connection's hidden end) and an `Edge` carries `GeoVia` (shaping points).
+- **metro** projects area rings with the stations (or alone: a map of areas only has none), and
+  simplifies topology arcs, not rings.
+- **label** places area and group names at their pole of inaccessibility on the area, and offers
+  a name that does not fit inside a leader to that point, as a station's name is offered one.
+- **check** holds the assertions; **svg** paints values, ranges, the scale legend and the
+  attribution; **style** carries the scale's colours as paint.
+
+### Areas from GeoJSON, and the topology
+
+`[areas.ID] geojson = "file.geojson"` reads a FeatureCollection from the map's folder (looked up
+like a sheet file: `inqwire.Options.Lookup`, the command's folder), one area per Polygon or
+MultiPolygon feature: its ID from the property `id` names (default the feature's own id), its name
+from `name` (default the property `name`), its kind `region` unless `kind` says otherwise. Inline
+rings (`[area.ID] ring`/`rings`) are areas as before and may take every new key.
+
+Neighbouring areas from one source share their border vertex for vertex (OpenStreetMap
+boundaries are ways two relations share). Simplified ring by ring, a shared border is simplified
+twice, differently, and leaves slivers and gaps. So the region areas of a map form one topology:
+a vertex is a junction where the set of rings using the segment before it differs from the set
+using the segment after it; rings are cut at junctions into arcs; an arc used twice (in either
+direction) is kept once. After projection each arc is simplified once (Douglas–Peucker within
+`simplify`, its ends fixed), and every ring is rebuilt from its arcs, so both neighbours draw the
+same border. A ring without junctions (an island) is one closed arc, simplified keeping two
+anchors so it cannot collapse.
+
+Region areas keep their geographic shape in every layout: projected, moved with the stations
+near them as shores are (metro "Areas"), simplified, but not set at multiples of 45° (that is
+done ring by ring and would part shared borders). They count in the projection's extent: a map
+of areas only is laid out from its areas.
+
+### Groups
+
+`[group.ID]` gathers areas drawn and named as one: `areas = [...]` (IDs or names) or `prefix =
+"..."` (every region area whose ID begins with it), a `name`, a `value`. The group is a scene area
+of its own whose rings are its members' arcs that border exactly one member, joined into rings
+(`geom.Outline`): no boolean union, so every border it draws is a source border, and members that
+touch only at a point stay separate rings. Its members are not drawn and not named; the group's
+fill, outline and name stand for them.
+
+### Values, the scale, the legend
+
+An area or group takes `value = 3` or a range `value = [3, 4]`. The map's `[scale]` says how
+values are painted: `title`, `steps` (the values in order; default every value used, sorted),
+`labels` (the legend's text per step; default the value), `none` (the legend's text for areas
+without a value). Colours are paint: the scale's `colours` in the map, else the sheet's
+`scale-colours` on `legend` (a list), else a built-in sequential ramp; `none-colour` fills areas
+without one. A range is drawn in stripes of its ends' colours. The legend lists the steps as
+swatches under the scale's title, after the lines.
+
+### Attribution
+
+`[map] attribution` and each source's `attribution` (distinct, in file order, joined by " · ")
+are drawn small as the legend box's last note when there is a legend box (measured and placed
+with it), else at the foot of the canvas, a box the solver keeps names clear of. A first try drew
+it at the canvas foot always; in a pocket frame the legend went into a band over it.
+
+### Names inside, or on a leader
+
+A region area or group without `at` is anchored at the pole of inaccessibility of its largest
+ring (the point inside farthest from the border, found to a quarter point): the existing area-name
+candidates spiral out from it on the area. A name that has no place wholly on its area (a small
+municipality, a narrow one) is offered leader places round that point, as a station's name is:
+the leader starts at the anchor, so it points into the area. A place more than a fifth off its
+region (the solver's conflict line, `offConflict`) is charged a leader's cost on top of the
+off-area cost: without it a small region's name sat beside it, costing less than a leader, and
+read as its neighbour's.
+
+### Assertions
+
+- `groups-complete`: every region area is in exactly one group, and every member a group lists
+  exists.
+- `borders-source`: every border drawn (area or group outline) runs along the topology's arcs,
+  and no arc between two members of one group is drawn as the group's border: no invented
+  borders, none lost.
+- `area-labels`: every region's, group's and sector's name is drawn inside it (its centre, and
+  four fifths of its box, the same fifth the solver counts as a conflict), or on a leader from a
+  point inside it.
+- `sectors-tile:AREA`: the sectors' areas sum to the parent's (to a millionth) and a point inside
+  each lies in no other.
+
+### Connections
+
+`[connection.ID] from = A, to = B` (an area, a group or a station, by ID or name), `label =
+"Z3"`, optional `via` (shaping points, below), `class` and drawing keys. Only the connections
+listed are drawn: a connection is not a shared border. It is a line of mode `connection`
+between two hidden anchor stations (an area's or group's at its pole of inaccessibility, a
+station's at itself), so the existing router draws it (straight, through its shaping points,
+smooth in flowline), and its label is an edge label the solver places along it, drawn on a pill
+sized to its text (`scene.Label.Pill`: padded when measured, white on the line's colour). The
+built-in style `connection` is a thin dark line, and the shipped sheets with wide lines give
+`line.connection` a thin width: a connection is a link, not a track. The hidden anchors are no
+obstacles to names and are not drawn.
+
+### Shaping points
+
+A line's stop list may hold `[lon, lat]` pairs between stations: points the line is drawn
+through that are not stations. They have no marker and no name, are not listed, checked,
+counted or asserted on as stations. They are projected and moved with the stations near them
+like a shore; a schematic link through them bends on its angle set (one corner per piece where a
+piece is off the set), a smooth line or a ferry flows through them in one curve. They replace label-less stations with `marker = "none"`.
+
+### Sectors
+
+`[sector.ID] in = PARENT, at = [lon, lat]` (with `name`, `value`): the sectors of one parent
+(area or group) split it into the Voronoi cells of their `at` points, each clipped to the parent
+(the parent's rings cut by the half-planes of the cell). The cells tile the parent by
+construction; `sectors-tile:PARENT` asserts it (the sectors' areas sum to the parent's, no two
+overlap). Sectors are drawn dashed and unfilled over their parent (filled only with a value of
+their own); their borders are not source borders, so they are outside `borders-source`.
+
+### Paint
+
+Region fills are paint: a value's colour comes from the map's `[scale] colours`, else the sheet's
+`scale-colours` on `legend`, else a built-in sequential ramp (light warm to dark violet, so more
+reads as more and names stay readable); a class's `fill` on an area wins over all of them. Names
+inside a dark fill are drawn white (`Scene.NameColour`, the better contrast of black and white).
+Region borders are white hairlines, a group's heavier, a sector's dashed. `TestPaintMovesNothing`
+and `TestPaintInvisibleToLayout` now run on the area fixtures too, with `scale-colours` among the
+paint properties.
+
+### Fixtures
+
+- `maplang/testdata/areas/aml-zones.toml`: the 18 municipalities of the Lisbon metropolitan area
+  from OpenStreetMap (ODbL; relation IDs and method in the GeoJSON's header members), grouped
+  into seven illustrative zones (not any operator's fares), with values, two ranges, and four
+  connections, one with a shaping point. The GeoJSON was made from the OSM API's relations by
+  simplifying every OSM way once (15 m) before joining rings, so neighbours share borders vertex
+  for vertex (157 KB, 7761 points).
+- `maplang/testdata/areas/office-floor.toml`: a made-up floor plan in plane metres: rooms as
+  regions sharing walls, departments as groups, access level as the value, doors as connections,
+  the open office split into three desk sectors.
+
+Both draw with no errors and every region assertion holding.
+
+### Not done
+
+- **Multi-panel figures** (item 5) and **sectors as insets** (item 4's second half): not built.
+  A sector set is drawn over its parent in the main drawing. What InQuire would need from a
+  multi-panel figure: one `inqwire.Draw` result whose scene holds the main drawing and its panels
+  as separate canvases with their own frames, one fit across all of them (the type floor met on
+  the smallest panel), and one sheet; InQuire places it as one image, so only the API must expose
+  the panels' boxes for captions. Building it means a scene of scenes (or a canvas per layer) and
+  a fit that scales them together: a round of its own.
+- **Land clipping.** OpenStreetMap's Portuguese municipalities reach into the Tagus estuary, so
+  the AML zones cover water. A map can lay `[water]` over them; clipping regions to a coastline
+  needs a coastline source and is not done.
+- **Connections' ends.** A connection between areas runs from pole to pole, where the areas'
+  names also want to be; the solver moves the names aside (within a fifth off their area).
+  Ending connections at the border, or at a shared border's midpoint, would read more like a
+  fare map; not done.
+- **Leaders for region names** are offered only when no place on the area is free of hard
+  conflicts, as for stations; small regions are mostly hidden in their groups in the fixtures, so
+  this is exercised by tests, not the fixtures.
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted

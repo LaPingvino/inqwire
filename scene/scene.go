@@ -54,9 +54,15 @@ type Scene struct {
 	// (contrast under LowContrast) in this colour; see CasingOf.
 	Casing string
 
-	Legend     Legend
-	Assertions []Assertion
-	Extra      Props
+	Legend Legend
+	// ValueScale is how areas' values are painted and listed in the
+	// legend; nil: no area has a value.
+	ValueScale *Scale
+	// Attribution is the line of credits drawn small at the foot of the
+	// drawing (data sources and their licences).
+	Attribution string
+	Assertions  []Assertion
+	Extra       Props
 	// Knobs are the style properties set for this scene by its source
 	// and by the host (see Properties and Knob); one not set has the
 	// style sheet's value (SheetKnobs), else its default.
@@ -146,6 +152,11 @@ type Node struct {
 	// lines that stop there.
 	Modes []string
 
+	// Anchor says the node is not a station but the point a connection
+	// starts or ends at (an area's): it is not drawn, named, listed or
+	// checked as a station.
+	Anchor bool
+
 	Ports []Port
 	Extra Props
 }
@@ -192,7 +203,11 @@ type Edge struct {
 	// the route stops short of the node to leave room for them (as
 	// Graphviz does). Unset, an arrowhead ends at the route's end.
 	HeadEnd, TailEnd *geom.Point
-	Extra            Props
+	// GeoVia are shaping points the edge is drawn through on its way
+	// from From to To, in order: points of the route that are not
+	// stations (a ferry's arc round a headland), input to a map layout.
+	GeoVia []GeoPos
+	Extra  Props
 }
 
 // Line is a named route over several nodes: a metro or bus line, a flow,
@@ -280,8 +295,68 @@ type Area struct {
 	// which projects them into Rings and Anchor.
 	GeoRings  [][]GeoPos
 	GeoAnchor *GeoPos
-	Extra     Props
+
+	// Regions: areas that tile a figure (municipalities, departments,
+	// rooms), drawn with a shared border once (see docs/DESIGN.md, "The
+	// areas round").
+
+	// Region says the area is one of the figure's regions: its rings
+	// join the scene's topology (shared borders are one arc, simplified
+	// once), it counts in the layout's extent, and without an anchor its
+	// name goes at its pole of inaccessibility.
+	Region bool
+	// Value, when HasValue, is what the area is painted by (Scene.ValueScale):
+	// a value, or a range Value…ValueMax when ValueMax > Value.
+	Value, ValueMax float64
+	HasValue        bool
+	// In is the ID of the group area this area is drawn in: it is then
+	// not drawn or named itself; the group stands for it.
+	In string
+	// Members, on a group area, are its member areas' IDs: its rings are
+	// their outline (the arcs only one of them uses).
+	Members []string
+	// SectorOf, on a sector, is the ID of the area it is a part of: its
+	// rings are its cell of the parent (see Sector).
+	SectorOf string
+	// Arcs, set by the layout for a region area or group, are the
+	// topology arcs its drawn rings run along, as page polylines: the
+	// borders it draws (check's borders-source reads them).
+	Arcs  []geom.Polyline
+	Extra Props
 }
+
+// Scale says how areas' values are painted and listed.
+type Scale struct {
+	Title string
+	// Steps are the values in order; Labels their legend text (default
+	// the value); Colours their fills (paint: default a sheet's
+	// scale-colours, else a built-in ramp).
+	Steps   []float64
+	Labels  []string
+	Colours []string
+	// None is the legend's text for areas without a value ("" lists
+	// none); NoneColour their fill.
+	None       string
+	NoneColour string
+	// SheetColours are the style sheet's scale-colours, used when
+	// Colours is empty (paint: set after layout).
+	SheetColours []string
+}
+
+// Step is the index of value v among the steps (the nearest), -1 when
+// there are none.
+func (sc *Scale) Step(v float64) int {
+	best, bd := -1, math.Inf(1)
+	for i, x := range sc.Steps {
+		if d := math.Abs(x - v); d < bd {
+			best, bd = i, d
+		}
+	}
+	return best
+}
+
+// Visible reports whether the area is drawn itself (not inside a group).
+func (a *Area) Visible() bool { return a.In == "" }
 
 // Bounds is the bounding box of all rings.
 func (a *Area) Bounds() geom.Rect {

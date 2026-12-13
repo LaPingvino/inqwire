@@ -1,0 +1,91 @@
+# The municipalities of the Lisbon metropolitan area (AML), grouped
+# into fare-zone-like rings round Lisboa: a zone map of the kind a
+# pocket transit guide needs. The groups, their values and the
+# connections are ILLUSTRATIVE, not any operator's fares (the AML has
+# one flat-fare pass); the boundaries are real.
+# Source: aml-municipalities.geojson, next to this file: OpenStreetMap
+# boundary=administrative admin_level=7 relations (relation IDs in each
+# feature's osm property), fetched from the OSM API on 2026-12-13; each
+# OSM way simplified once (Douglas-Peucker, 15 m) and rounded to 5
+# decimals, so neighbours share their borders vertex for vertex.
+# Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+
+[map]
+title = "Lisbon area: zones from Lisboa"
+subtitle = "illustrative zones, real municipal borders"
+width = 520
+height = 620
+layout = "geographic"
+legend = { corner = "nw" }
+assert = ["groups-complete", "borders-source", "area-labels"]
+
+[areas.aml]
+geojson = "aml-municipalities.geojson"
+id = "name"
+attribution = "Boundaries © OpenStreetMap contributors, ODbL"
+
+[group.lisboa]
+name = "Lisboa"
+areas = ["Lisboa"]
+value = 1
+
+[group.inner]
+name = "Inner ring"
+areas = ["Amadora", "Odivelas", "Oeiras", "Loures"]
+value = 2
+
+[group.south]
+name = "South bank"
+areas = ["Almada", "Seixal", "Barreiro", "Moita"]
+value = [2, 3]
+
+[group.west]
+name = "Sintra and Cascais"
+areas = ["Sintra", "Cascais"]
+value = 3
+
+[group.north]
+name = "North"
+areas = ["Mafra", "Vila Franca de Xira"]
+value = [3, 4]
+
+[group.tagus]
+name = "Tagus east"
+areas = ["Montijo", "Alcochete"]
+value = 4
+
+[group.arrabida]
+name = "Arrábida"
+areas = ["Palmela", "Setúbal", "Sesimbra"]
+value = 4
+
+[scale]
+title = "Zones from Lisboa"
+labels = ["Z1", "Z2", "Z3", "Z4"]
+
+[connection.ferry]
+from = "lisboa"
+to = "south"
+label = "ferry · Z2"
+via = [[-9.14, 38.672]]
+colour = "#2a6f97"
+
+[connection.sintra]
+from = "lisboa"
+to = "west"
+label = "rail · Z3"
+colour = "#3d3d3d"
+
+[connection.azambuja]
+from = "lisboa"
+to = "north"
+label = "rail · Z3"
+colour = "#3d3d3d"
+
+[connection.fertagus]
+from = "lisboa"
+to = "arrabida"
+label = "rail · Z4"
+via = [[-9.17, 38.66]]
+colour = "#3d3d3d"

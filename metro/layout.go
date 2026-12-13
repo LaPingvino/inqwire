@@ -121,6 +121,9 @@ type layout struct {
 // toKm projects a WGS84 position (equirectangular, x scaled by
 // cos(lat0)); y grows southwards.
 func (l *layout) toKm(g scene.GeoPos) geom.Point {
+	if l.opt.Plane {
+		return geom.Pt(g.Lon, -g.Lat)
+	}
 	k := earthKm * math.Pi / 180
 	return geom.Pt(g.Lon*k*math.Cos(l.lat0*math.Pi/180), -g.Lat*k)
 }
@@ -137,7 +140,18 @@ func (l *layout) project() error {
 			lo, hi = math.Min(lo, nd.Geo.Lat), math.Max(hi, nd.Geo.Lat)
 		}
 	}
-	if lo <= hi {
+	if lo > hi { // no stations: the regions' latitudes
+		for _, a := range s.Areas {
+			if a.Region {
+				for _, gr := range a.GeoRings {
+					for _, g := range gr {
+						lo, hi = math.Min(lo, g.Lat), math.Max(hi, g.Lat)
+					}
+				}
+			}
+		}
+	}
+	if lo <= hi && !l.opt.Plane {
 		l.lat0 = (lo + hi) / 2
 	}
 	l.km = map[string]geom.Point{}
@@ -277,6 +291,14 @@ func (l *layout) fit() {
 		} else {
 			b = geom.Rect{Min: geom.Pt(math.Min(b.Min.X, p.X), math.Min(b.Min.Y, p.Y)),
 				Max: geom.Pt(math.Max(b.Max.X, p.X), math.Max(b.Max.Y, p.Y))}
+		}
+	}
+	if rb, ok := l.regionExtent(); ok {
+		if first {
+			b = rb
+		} else {
+			b = geom.Rect{Min: geom.Pt(math.Min(b.Min.X, rb.Min.X), math.Min(b.Min.Y, rb.Min.Y)),
+				Max: geom.Pt(math.Max(b.Max.X, rb.Max.X), math.Max(b.Max.Y, rb.Max.Y))}
 		}
 	}
 	// (a margin wider than half the canvas would turn the box inside

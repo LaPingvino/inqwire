@@ -103,7 +103,9 @@ func (e *Error) Error() string {
 }
 
 // Read parses a map file.
-func Read(src []byte) (*Map, error) {
+func Read(src []byte) (*Map, error) { return read(src, nil) }
+
+func read(src []byte, lookup Lookup) (*Map, error) {
 	var raw map[string]any
 	md, err := toml.Decode(string(src), &raw)
 	if err != nil {
@@ -115,7 +117,7 @@ func Read(src []byte) (*Map, error) {
 		}
 		return nil, &Error{Msg: err.Error()}
 	}
-	r := &reader{md: md, m: &Map{Scene: scene.New("")}}
+	r := &reader{md: md, m: &Map{Scene: scene.New("")}, lookup: lookup}
 	if err := r.read(raw); err != nil {
 		var e *Error
 		if errors.As(err, &e) && e.Line == 0 && e.Where != "" {
@@ -131,6 +133,12 @@ type reader struct {
 	m  *Map
 	// hubOf maps a station ID to its hub, for labels.
 	hubOf map[string]string
+	// lookup finds the files [areas] tables name.
+	lookup Lookup
+	// byGroup are the groups a source's group-by made, and inGroup the
+	// areas that name their group (in), joined once all is read.
+	byGroup []*scene.Area
+	inGroup [][2]string
 }
 
 // table is a TOML table with its path, tracking which keys were used so
@@ -393,7 +401,7 @@ func equalPrefix(k toml.Key, p []string) bool {
 }
 
 // Sections, in the order they are read.
-var sections = []string{"map", "style", "station", "line", "ferry", "hub", "water", "area", "note", "box"}
+var sections = []string{"map", "style", "station", "line", "ferry", "hub", "areas", "water", "area", "group", "sector", "scale", "connection", "note", "box"}
 
 func (r *reader) read(raw map[string]any) error {
 	for k := range raw {
@@ -489,6 +497,17 @@ func (r *reader) read(raw map[string]any) error {
 			}
 		}
 	}
+	if v, ok := raw["areas"]; ok {
+		ids, err := r.order("areas", v)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if err := r.readSource(id, v.(map[string]any)[id]); err != nil {
+				return err
+			}
+		}
+	}
 	for _, section := range []string{"water", "area"} {
 		v, ok := raw[section]
 		if !ok {
@@ -500,6 +519,46 @@ func (r *reader) read(raw map[string]any) error {
 		}
 		for _, id := range ids {
 			if err := r.readArea(section, id, v.(map[string]any)[id]); err != nil {
+				return err
+			}
+		}
+	}
+	for _, section := range []string{"group", "sector"} {
+		v, ok := raw[section]
+		if !ok {
+			continue
+		}
+		ids, err := r.order(section, v)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			var err error
+			if section == "group" {
+				err = r.readGroup(id, v.(map[string]any)[id])
+			} else {
+				err = r.readSector(id, v.(map[string]any)[id])
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
+	if v, ok := raw["scale"]; ok {
+		if err := r.readScale(v); err != nil {
+			return err
+		}
+	}
+	if err := r.resolveRegions(); err != nil {
+		return err
+	}
+	if v, ok := raw["connection"]; ok {
+		ids, err := r.order("connection", v)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if err := r.readConnection(id, v.(map[string]any)[id]); err != nil {
 				return err
 			}
 		}
@@ -697,8 +756,17 @@ func (r *reader) readMap(v any) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	if proj != "" && proj != "equirect" {
-		return nil, &Error{Where: "map.projection", Msg: `only "equirect" is known`}
+	switch proj {
+	case "", "equirect":
+	case "plane":
+		r.m.Layout.Plane = true
+	default:
+		return nil, &Error{Where: "map.projection", Msg: `wants "equirect" (longitude and latitude) or "plane" (x and y in the map's own units)`}
+	}
+	if a, err := t.str("attribution"); err != nil {
+		return nil, err
+	} else {
+		r.addAttribution(a)
 	}
 	layout, err := t.str("layout", "rules")
 	if err != nil {
@@ -1229,7 +1297,7 @@ func (r *reader) readLine(section, id string, v any) error {
 	if l.Style, err = styleOf(t); err != nil {
 		return err
 	}
-	stops, err := t.strs("stations", "route", "stops")
+	stops, vias, err := stopList(t, "stations", "route", "stops")
 	if err != nil {
 		return err
 	}
@@ -1248,7 +1316,7 @@ func (r *reader) readLine(section, id string, v any) error {
 				return &Error{Where: where, Msg: fmt.Sprintf("%s follows itself", ref)}
 			}
 			if l.Context != "badge" { // a badge line is not drawn
-				s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id})
+				s.Edges = append(s.Edges, &scene.Edge{ID: fmt.Sprintf("%s.%d", id, i), From: l.Stops[i-1], To: n.ID, Line: id, GeoVia: vias[i]})
 			}
 		}
 	}
@@ -1361,6 +1429,12 @@ func (r *reader) readArea(section, id string, v any) error {
 	a, err := r.areaBody(where, id, section, t)
 	if err != nil {
 		return err
+	}
+	if section == "area" {
+		a.Region = a.Kind == KindRegion
+		if err := r.regionKeys(where, a, t); err != nil {
+			return err
+		}
 	}
 	var features []*scene.Area
 	if v, _, ok := t.get("feature"); ok {
@@ -1596,6 +1670,7 @@ var Builtin = map[string]scene.Style{
 	"tram":        {StrokeWidth: 3},
 	"bus":         {StrokeWidth: 2},
 	"ferry":       {Stroke: "#1f78b4", StrokeWidth: 1.5, Dash: []float64{5, 3}},
+	"connection":  {Stroke: "#3d3d3d", StrokeWidth: 1.2},
 	"water":       {Fill: "#dceef7", FontColor: "#2b6a94", Italic: true},
 	"land":        {FontColor: "#6b5a3a", Italic: true},
 	"park":        {Fill: "#d8ecd0", FontColor: "#3c6e2f", Italic: true},

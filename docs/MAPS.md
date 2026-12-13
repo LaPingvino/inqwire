@@ -30,7 +30,8 @@ is an error that names it (`station.cacilhas.colur: unknown key`).
 | `margin` | 24 | kept free around the stations |
 | `style` | none | the style sheet the map is drawn in: a shipped sheet (`"schematic"`, `"pocket-guide"`, …) or a sheet file next to the map (`"guide.toml"`); see docs/STYLES.md. The map's own `[style.X]` tables and keys win over it; a host's sheet replaces it |
 | `layout` | `"schematic"` | `"schematic"` (lines at multiples of 45°, or the style sheet's `angles`), `"octilinear"`, `"orthogonal"` (horizontal and vertical), `"hexalinear"` (horizontal and at 60°) or `"geographic"` (projected, straight from stop to stop); `rules = "tfl"` is the same as schematic |
-| `projection` | `"equirect"` | the only one: x = longitude × cos(mean latitude) |
+| `projection` | `"equirect"` | x = longitude × cos(mean latitude); `"plane"`: positions are plane coordinates (x east, y north, any unit), for floor plans and diagrams |
+| `attribution` | none | a credits line drawn small at the foot of the canvas (each `[areas]` source adds its own) |
 | `grid` | chosen | the schematic grid in points: by default half the shorter quartile of link lengths, at least 2.2 × the font size |
 | `simplify` | grid / 3 | coastline tolerance in points |
 | `size` | none | the size the map is drawn for: `"pocket"`, `"page"` or `"poster"`, `[width, height]` in points, or `{ class = "pocket", width = 300, height = 220 }`; see "Size and fitting" below. A host's target overrides it |
@@ -255,6 +256,78 @@ of 45° with rounded corners in a schematic map. Bays and peninsulas
 wider than the tolerance survive, and no simplification moves the shore
 across a station or a feature's place.
 
+### Regions, groups and values: zone maps, floor plans, org charts
+
+A region is an area that is part of a whole: a municipality of a metro area, a room of a floor, a
+department of an organisation. Regions that share borders are drawn from one topology (every
+shared border once, simplified once), can be gathered into groups drawn and named as one, and
+can be coloured by a value with a generated scale in the legend. A map of regions needs no
+stations.
+
+`[areas.ID]` reads regions from a GeoJSON file next to the map:
+
+| Key | Default | |
+|---|---|---|
+| `geojson` | | the file, in the map's folder (a host passes a lookup: `inqwire.Options.Lookup`, the command reads the spec's folder) |
+| `id` | the feature's `id` | the property that gives each area its ID |
+| `name` | `"name"` | the property that gives its name |
+| `kind` | `"region"` | the areas' kind |
+| `group-by` | none | a property: areas alike in it form a group of that name |
+| `attribution` | none | the source's credits, drawn at the foot of the map |
+| `class` | none | named styles for every area read |
+
+Every Polygon and MultiPolygon feature is one area; others are skipped. An inline `[area.ID]`
+with `kind = "region"` is a region too, with `ring` or `rings` (on `projection = "plane"`, in
+plane coordinates). A region or group takes:
+
+| Key | |
+|---|---|
+| `value` | a number, or a range `[lo, hi]` (drawn striped in its ends' colours) |
+| `in` | the group it belongs to (or list it in the group's `areas`) |
+| `at` | where its name belongs; default the pole of inaccessibility (the point inside farthest from its border) |
+
+`[group.ID]` gathers regions drawn as one outline, with one fill and one name:
+
+| Key | |
+|---|---|
+| `areas` | the members, by ID or name |
+| `prefix` | or every region whose ID begins with it |
+| `name`, `value`, `at`, `class`, drawing keys | as a region's |
+
+A region is in one group at most; a name that does not fit inside its region or group is drawn
+on a leader from a point inside it.
+
+`[sector.ID]` splits an area (a region or a group) into named parts: each sector is the part of
+the parent nearer its `at` than any other sector's (`in`, `at`, `name`, `value`). Sectors are
+drawn dashed (the built-in style `sector`) over the parent.
+
+`[scale]` says how values are painted:
+
+| Key | Default | |
+|---|---|---|
+| `title` | none | the heading of the scale in the legend |
+| `steps` | every value used, sorted | the values, in order |
+| `labels` | the values | the legend's text per step |
+| `colours` | the sheet's `scale-colours`, else a sequential ramp | a colour per step |
+| `none`, `none-colour` | none, light grey | the legend's text and the fill for regions without a value |
+
+`[connection.ID]` draws a labelled link between two places, such as the zones a ticket joins:
+`from`, `to` (a region, group, sector or station, by ID or name), `label` (drawn on a pill sized
+to its text, placed by the solver along the link), `via` (shaping points, below), `colour`,
+`class`, `legend`. Only listed connections are drawn: neighbours are not connected by sharing a
+border.
+
+`[map] attribution` adds a credits line of the map's own; `projection = "plane"` reads every
+position as plane coordinates (x east, y north, any unit), for floor plans and diagrams.
+
+**Shaping points.** A line's or connection's stop list may hold `[lon, lat]` pairs between its
+stations: the line is drawn through them, but they are not stations (no marker, no name, not in
+the legend or the assertions). A schematic layout bends at them on its angles; a smooth line
+flows through them. They replace label-less stations with `marker = "none"`.
+
+Assertions for regions: `groups-complete`, `borders-source`, `area-labels`,
+`sectors-tile:AREA` (see "Assertions").
+
 ### `[note.ID]`
 
 Free text on the map, such as a fare-zone boundary: placed by the
@@ -325,6 +398,10 @@ where a line does.
 | `in:THING:PLACE` | THING (an item of a box, a station, a hub or a note) lies in PLACE (a box, by ID or title, or an area, by ID or name): listed in the box, or drawn inside it or inside the area's rings |
 | `legend` | the legend is shown, inside the canvas, covers no station, and lists every drawn line except those with `legend = false` |
 | `legend:LINE` | it lists that line |
+| `groups-complete` | every region is in exactly one group, and every group has members |
+| `borders-source` | every border drawn (a region's or a group's) runs along the source's borders, simplified once; no border between two members of a group is drawn as the group's |
+| `area-labels` | every region's, group's and sector's name is inside it (its centre and four fifths of it), or on a leader from a point inside it |
+| `sectors-tile:AREA` | the sectors of the area cover it, with no gap and no overlap |
 
 A style sheet adds its own assertions (`[style.asserts]`): `angles-in:SET[:not=A,B]`,
 `labels:horizontal`, `markers:CLASS=MARKER`, `min-type:SIZE`, `label-distance:LENGTH` and

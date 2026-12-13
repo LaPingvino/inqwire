@@ -99,7 +99,7 @@ So a paint property cannot move anything, and a test holds that (below).
 | Kind | Properties |
 |---|---|
 | Layout-shaping | `line-width`, `font-family`, `font-size`, `bold`, `italic`, `marker` (`circle`, `dot`, `tick`, `box`, `none`), `marker-size`, `shape`, `label-side`, `arrow`, `angles` (`octilinear`, `orthogonal`, `hexalinear`, `any`), `route-shape` (`polyline`, `smooth`), `corner-radius`, `line-gap`, `grid`, `margin`, `label-rule` (`horizontal`, `along`), `rank-direction`, `node-spacing`, `rank-spacing`, `edge-routing` (`spline`, `polyline`, `straight`, `orthogonal`), `edge-router` (`graphviz`, `inqwire`, `repair`), `edge-bundle`, `reduce` (`never`, `needed`, `always`), and every style property in `scene.Properties` by name (`label.reach`, `fit.min-type`, `legend.columns-max`, …) |
-| Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background` |
+| Paint | `colour` (`color`, `stroke`), `fill`, `text-colour`, `dash`, `casing`, `outline-width`, `halo`, `halo-width`, `background`, `scale-colours` (on `legend`: the colours of a value scale's steps) |
 
 `inqwire styles` prints the full table with what each property applies to.
 

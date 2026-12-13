@@ -29,6 +29,10 @@ line-width = "0.32em"
 line-width = "0.16em"
 dash = ["0.4em", "0.25em"]
 
+# a connection between areas is a link, not a track: thin
+[rule."line.connection"]
+line-width = "0.12em"
+
 [rule.station]
 marker = "circle"
 marker-size = "0.6em"

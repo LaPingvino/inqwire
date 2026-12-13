@@ -6,6 +6,32 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- **Areas as regions: zone maps, floor plans, org charts.** `[areas.ID] geojson = "file"` reads
+  Polygon and MultiPolygon features (through `Options.Lookup`, the command's folder); inline
+  `[area.ID] kind = "region"` too. Regions form one topology: every shared border is one arc,
+  simplified once, so neighbours never part. `[group.ID]` (`areas` or `prefix`, or `group-by` on a
+  source, or `in` on a region) draws members as one outline of their outer arcs, with one fill and
+  one name. `value = N` or `[lo, hi]` and `[scale]` colour regions and groups (ranges striped)
+  and add the scale to the legend; paint `scale-colours` on `legend` gives a sheet's ramp. Names go
+  at the pole of inaccessibility, through the solver, or on a leader from inside a region too
+  small for them; white on dark fills. `attribution` (map and source) is drawn at the foot.
+  `projection = "plane"` reads plane coordinates (floor plans). Assertions `groups-complete`,
+  `borders-source`, `area-labels`, `sectors-tile:AREA` (docs/MAPS.md, "Regions, groups and
+  values"; docs/DESIGN.md, "The areas round").
+- **Connections.** `[connection.ID] from, to, label, via` draws a listed link between areas,
+  groups, sectors or stations, routed like a line, its label on a pill sized to the text and
+  placed by the solver (`scene.Label.Pill`).
+- **Shaping points.** `[lon, lat]` pairs in a line's or connection's stop list bend it without a
+  station: no marker, no name; the schematic bends on its angles there and smooth lines flow
+  through them.
+- **Sectors.** `[sector.ID] in, at` splits an area or group into the parts nearest each sector's
+  point, clipped to it, drawn dashed.
+- Fixtures `maplang/testdata/areas/`: the Lisbon metropolitan area's municipalities from
+  OpenStreetMap (ODbL) in illustrative zones, and a floor plan with sectors; both in the contact
+  sheet and the paint test.
+
 ### Fixed
 
 - **Enlargement choices judged as fitted.** When a fitted map's enlargement choice is close

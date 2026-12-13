@@ -315,7 +315,7 @@ func (s *Scene) legendEntries() []LegendEntry {
 			out = append(out, e)
 		}
 	}
-	return out
+	return append(out, s.scaleEntries()...)
 }
 
 // alike is the index of the line entry drawn exactly like e, -1 for

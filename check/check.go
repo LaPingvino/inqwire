@@ -379,6 +379,9 @@ func (c *checker) geometry() {
 			}
 		} else {
 			for _, n := range s.Nodes {
+				if n.Anchor {
+					continue // a connection's hidden end: not drawn
+				}
 				if ov := label.OverlapRect(l.Label, n.Bounds()); ov > 0 && ov/math.Max(textArea(l.Label), 1) > 0.02 {
 					c.add(Warning, CodeLabelOverNode, l.Name(), "covers node %s", n.ID)
 				}

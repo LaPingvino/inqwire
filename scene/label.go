@@ -52,6 +52,9 @@ type Label struct {
 	Angle  float64
 	Dir    Compass // side of the anchor the label sits on; C for centred
 	Placed bool
+	// Pill draws the label on a rounded box sized to its text, in its
+	// stroke colour, the text white: a connection's label.
+	Pill bool
 	// Dropped says the solver left the label out for want of room (it
 	// is not drawn; the check label_dropped lists it). Placed is false.
 	Dropped bool
@@ -203,6 +206,9 @@ func (s *Scene) Labels() []LabelRef {
 		}
 	}
 	for _, a := range s.Areas {
+		if !a.Visible() {
+			continue // named as its group
+		}
 		add(LabelRef{Label: a.Label, Kind: AreaName, Area: a, Style: s.AreaStyle(a), Layer: a.Layer})
 	}
 	return out

@@ -1,0 +1,103 @@
+# A floor plan with areas: an office floor of 30 × 18 m (made up for
+# InqWire's tests, not a real building). Rooms are regions that share
+# their walls, departments are groups drawn as one, the access level is
+# the value, doors are connections, and the open office is split into
+# desk sectors. Positions are plane coordinates in metres (projection =
+# "plane"), x east, y north.
+
+[map]
+title = "Second floor"
+width = 520
+height = 360
+layout = "geographic"
+projection = "plane"
+legend = { corner = "se" }
+assert = ["groups-complete", "borders-source", "area-labels", "sectors-tile:open-office"]
+
+[area.lobby]
+kind = "region"
+name = "Lobby"
+ring = [[0, 0], [8, 0], [8, 6], [0, 6]]
+in = "visitors"
+
+[area.meeting]
+kind = "region"
+name = "Meeting"
+ring = [[0, 6], [8, 6], [8, 12], [0, 12]]
+in = "visitors"
+
+[area.kitchen]
+kind = "region"
+name = "Kitchen"
+ring = [[0, 12], [8, 12], [8, 18], [0, 18]]
+in = "shared"
+
+[area.corridor]
+kind = "region"
+name = "Corridor"
+ring = [[8, 0], [12, 0], [12, 12], [12, 18], [8, 18], [8, 12], [8, 6]]
+in = "shared"
+
+[area.open-office]
+kind = "region"
+name = "Open office"
+ring = [[12, 0], [30, 0], [30, 12], [21, 12], [12, 12]]
+in = "engineering"
+
+[area.lab-a]
+kind = "region"
+name = "Lab A"
+ring = [[12, 12], [21, 12], [21, 18], [12, 18]]
+in = "engineering"
+
+[area.lab-b]
+kind = "region"
+name = "Lab B"
+ring = [[21, 12], [30, 12], [30, 18], [21, 18]]
+in = "engineering"
+
+[group.visitors]
+name = "Visitors"
+value = 1
+
+[group.shared]
+name = "Staff"
+value = 2
+
+[group.engineering]
+name = "Engineering"
+value = 3
+
+[sector.desks-a]
+in = "open-office"
+name = "Desks A"
+at = [15, 6]
+
+[sector.desks-b]
+in = "open-office"
+name = "Desks B"
+at = [21, 4]
+
+[sector.desks-c]
+in = "open-office"
+name = "Desks C"
+at = [27, 7]
+
+[scale]
+title = "Access"
+labels = ["anyone", "staff", "badge"]
+
+[connection.front]
+from = "lobby"
+to = "corridor"
+label = "door"
+
+[connection.office]
+from = "corridor"
+to = "open-office"
+label = "badge door"
+
+[connection.labs]
+from = "corridor"
+to = "lab-a"
+label = "badge door"

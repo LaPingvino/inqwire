@@ -327,7 +327,7 @@ func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 }
 
 func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
-	m, err := maplang.Read(src)
+	m, err := maplang.ReadWith(src, opt.Lookup)
 	if err != nil {
 		return nil, err
 	}
@@ -444,7 +444,7 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		case aspect > 0:
 			tt.Height = float64(w * aspect)
 		}
-		mm, err := maplang.Read(src)
+		mm, err := maplang.ReadWith(src, opt.Lookup)
 		if err != nil {
 			return sample{}, err
 		}

@@ -205,7 +205,8 @@ func draw(f string, src []byte, t scene.Target, sh *style.Sheet, fit string) (*s
 	if strings.EqualFold(filepath.Ext(f), ".dot") || strings.EqualFold(filepath.Ext(f), ".gv") {
 		format = inqwire.DOT
 	}
-	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}, Style: sh, Fit: fit})
+	r, err := inqwire.Draw(context.Background(), src, inqwire.Options{Format: format, Target: t, DOT: gv.Engine{}, Style: sh, Fit: fit,
+		Lookup: style.FSLookup(os.DirFS(filepath.Dir(f)))})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -214,10 +215,11 @@ func draw(f string, src []byte, t scene.Target, sh *style.Sheet, fit string) (*s
 
 // fixtures are the real fixtures: every map in maplang/testdata/maps
 // and every diagram in gv/testdata/diagrams, then the synthetic maps
-// of maplang/testdata, each folder sorted.
+// of maplang/testdata and the area diagrams of maplang/testdata/areas,
+// each folder sorted.
 func fixtures() []string {
 	var out []string
-	for _, glob := range []string{"maplang/testdata/maps/*.toml", "gv/testdata/diagrams/*.dot", "maplang/testdata/*.toml"} {
+	for _, glob := range []string{"maplang/testdata/maps/*.toml", "gv/testdata/diagrams/*.dot", "maplang/testdata/*.toml", "maplang/testdata/areas/*.toml"} {
 		m, _ := filepath.Glob(glob)
 		sort.Strings(m)
 		out = append(out, m...)

@@ -17,6 +17,10 @@ type Options struct {
 	// degrees: Octilinear (45, also 0), Orthogonal (90) or Hexalinear
 	// (60).
 	Angles float64
+	// Plane reads positions as plane coordinates [x, y] (y up, any
+	// unit: a floor plan in metres, a diagram's own units), not
+	// longitude and latitude.
+	Plane bool
 	// Expand enlarges the centre; nil for none.
 	Expand *Expand
 	// Grid is the spacing of the schematic grid in points; 0 chooses one

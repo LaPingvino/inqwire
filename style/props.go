@@ -41,6 +41,7 @@ const (
 	TSides   Type = "sides"   // a list of compass sides
 	TLengths Type = "lengths" // a list of lengths (a dash pattern)
 	TString  Type = "string"  // free text
+	TColours Type = "colours" // a list of CSS colours
 )
 
 // Element types a selector names. Map kinds are classes of these: a
@@ -87,6 +88,8 @@ var Props = []Prop{
 	{Name: "halo", Kind: Paint, Type: TColour, On: textOwners, Doc: "the colour of the outline under text that keeps it readable across lines, \"none\" for none"},
 	{Name: "halo-width", Kind: Paint, Type: TNumber, On: textOwners,
 		Doc: "the halo's width as a share of the type size; paint only: if a halo needs room, give names room with the label.* properties"},
+	{Name: "scale-colours", Kind: Paint, Type: TColours, On: []string{ELegend},
+		Doc: "the colours of a value scale's steps, in order (a map's [scale] colours win); default a sequential ramp"},
 	{Name: "background", Kind: Paint, Type: TColour, On: []string{EDrawing}, Doc: "the colour the drawing is printed on"},
 
 	// Layout-shaping.
