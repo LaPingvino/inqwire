@@ -3,6 +3,7 @@ package inqwire_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -105,5 +106,24 @@ func TestDrawDOT(t *testing.T) {
 	}
 	if !note {
 		t.Error("no fit note")
+	}
+	// A long chain scaled into a pocket prints its type under the
+	// floor: it does not fit, whatever its names.
+	var b strings.Builder
+	b.WriteString("digraph g { rankdir=LR; ")
+	for i := 0; i < 30; i++ {
+		fmt.Fprintf(&b, "n%d -> n%d; ", i, i+1)
+	}
+	b.WriteString("}")
+	r, err = inqwire.Draw(context.Background(), []byte(b.String()), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Class: scene.Pocket}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	floor := false
+	for _, p := range r.Problems {
+		floor = floor || p.Code == "fit_floor"
+	}
+	if r.Fit == nil || r.Fit.Fits || r.Fit.Font >= r.Fit.MinType || !floor {
+		t.Errorf("long chain: fit %+v, fit_floor %v", r.Fit, floor)
 	}
 }

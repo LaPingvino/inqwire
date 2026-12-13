@@ -78,7 +78,6 @@ func TestFitGivesInOrder(t *testing.T) {
 	if r == nil || len(r.Gave) == 0 || r.Gave[0] != scene.GiveMinorLabels {
 		t.Fatalf("report %+v", r)
 	}
-	t.Log(r)
 	if len(r.Dropped) != len(d.Solve.Dropped) || len(r.Dropped) == 0 {
 		t.Errorf("dropped %v, solver %d", r.Dropped, len(d.Solve.Dropped))
 	}
@@ -111,7 +110,6 @@ func TestFitGivesInOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Log(d.Scene.FitReport)
 	if r := d.Scene.FitReport; len(d.Solve.Dropped) > 0 || r.MinType != 6.5 || r.Font < 6.5-1e-9 || (len(r.Gave) > 0 && r.Gave[0] != scene.GiveType) {
 		t.Errorf("type first: %+v", r)
 	}
@@ -139,7 +137,6 @@ func TestFitImportance(t *testing.T) {
 	if minor == nil || major == nil {
 		t.Fatal("stations missing")
 	}
-	t.Log(d.Scene.FitReport)
 	if major.XLabel.Dropped {
 		t.Error("a major name was left out")
 	}

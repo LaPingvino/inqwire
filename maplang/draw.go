@@ -321,6 +321,15 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	}
 	fits := func(d *Drawing) bool { return len(d.Solve.Unplaced) == 0 }
 	var gave []scene.GiveStep
+	// The best attempt: the fewest names without a place, the earlier on
+	// a tie, so steps that buy nothing are not kept (a map that cannot
+	// fit does not end with its type at the floor for nothing).
+	best, bestSt, bestGave := d, st, []scene.GiveStep(nil)
+	keep := func() {
+		if len(d.Solve.Unplaced) < len(best.Solve.Unplaced) {
+			best, bestSt, bestGave = d, st, append([]scene.GiveStep(nil), gave...)
+		}
+	}
 	for _, g := range give {
 		if fits(d) {
 			break
@@ -357,6 +366,7 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 				if d, err = try(st); err != nil {
 					return nil, err
 				}
+				keep()
 			}
 			continue
 		}
@@ -364,13 +374,16 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 		if d, err = try(st); err != nil {
 			return nil, err
 		}
+		keep()
 	}
+	tried := gave[len(bestGave):]
+	d, st, gave = best, bestSt, bestGave
 	font := spec.Font
 	if st.Font > 0 {
 		font = st.Font
 	}
 	r := &scene.FitReport{Class: t.Class, Width: d.Scene.Canvas.W(), Height: d.Scene.Canvas.H(), Scale: 1,
-		Font: font, MinType: floor, Gave: gave, Fits: fits(d)}
+		Font: font, MinType: floor, Gave: gave, Undone: tried, Fits: fits(d)}
 	for _, u := range d.Solve.Dropped {
 		r.Dropped = append(r.Dropped, u.Name)
 	}

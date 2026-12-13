@@ -104,28 +104,43 @@ type FitReport struct {
 	Font          float64 // printed type size of ordinary labels
 	MinType       float64 // the floor
 	Gave          []GiveStep
-	Dropped       []string // names left out, in drawing order
-	Fits          bool     // false: even at the floor some name has no place
+	// Undone are the steps tried after the last that helped: they left
+	// no fewer names without a place, so the drawing is the one before
+	// them (a map that cannot fit does not end at the floor for nothing).
+	Undone  []GiveStep
+	Dropped []string // names left out, in drawing order
+	Fits    bool     // false: even at the floor some name has no place
 }
 
 // String says the outcome in one line.
 func (r FitReport) String() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s, %s × %s pt, scale %s, type %s pt", r.Class, num(r.Width), num(r.Height), num(r.Scale), num(r.Font))
-	if len(r.Gave) == 0 {
-		b.WriteString(": nothing had to give")
-	} else {
-		gave := make([]string, len(r.Gave))
-		for i, g := range r.Gave {
-			gave[i] = string(g)
+	steps := func(gs []GiveStep) string {
+		out := make([]string, len(gs))
+		for i, g := range gs {
+			out[i] = string(g)
 		}
-		b.WriteString("; gave " + strings.Join(gave, ", "))
+		return strings.Join(out, ", ")
+	}
+	switch {
+	case len(r.Gave) == 0 && len(r.Undone) == 0:
+		b.WriteString(": nothing had to give")
+	case len(r.Gave) == 0:
+		b.WriteString(": nothing given")
+	default:
+		b.WriteString("; gave " + steps(r.Gave))
+	}
+	if len(r.Undone) > 0 {
+		b.WriteString("; " + steps(r.Undone) + " tried and undone (no better)")
 	}
 	if len(r.Dropped) > 0 {
 		fmt.Fprintf(&b, "; %d left out: %s", len(r.Dropped), strings.Join(r.Dropped, ", "))
 	}
-	if !r.Fits {
-		fmt.Fprintf(&b, "; still does not fit with everything in give given (type floor %s pt)", num(r.MinType))
+	if !r.Fits && r.Font < r.MinType-1e-9 {
+		fmt.Fprintf(&b, "; type under the %s pt floor", num(r.MinType))
+	} else if !r.Fits {
+		b.WriteString("; still does not fit")
 	}
 	return b.String()
 }

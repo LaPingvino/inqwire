@@ -73,7 +73,7 @@ func TestGiveAndFit(t *testing.T) {
 	}
 	r.Gave, r.Dropped, r.Font, r.Fits, r.MinType = []GiveStep{GiveMinorLabels, GiveType}, []string{"A", "B"}, 6.5, false, 6
 	got := r.String()
-	for _, w := range []string{"gave minor-labels, type", "2 left out: A, B", "type 6.5 pt", "type floor 6 pt"} {
+	for _, w := range []string{"gave minor-labels, type", "2 left out: A, B", "type 6.5 pt", "still does not fit"} {
 		if !strings.Contains(got, w) {
 			t.Errorf("%q lacks %q", got, w)
 		}

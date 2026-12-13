@@ -176,7 +176,10 @@ func fitDOT(s *scene.Scene, opt Options) label.Result {
 	s.Scale = s.Target.Fit(b.W(), b.H())
 	_, spec := s.ResolveTarget(s.Target)
 	r := &scene.FitReport{Class: s.Target.Class, Width: b.W() * s.Scale, Height: b.H() * s.Scale, Scale: s.Scale,
-		Font: label.FontOf(s.Default).Size * s.Scale, MinType: s.MinType(spec), Gave: gave, Fits: len(res.Unplaced) == 0}
+		Font: label.FontOf(s.Default).Size * s.Scale, MinType: s.MinType(spec), Gave: gave}
+	// Scaled into the target, the type may print under the floor: then
+	// it does not fit, whatever the names.
+	r.Fits = len(res.Unplaced) == 0 && r.Font >= r.MinType-1e-9
 	for _, u := range res.Dropped {
 		r.Dropped = append(r.Dropped, u.Name)
 	}

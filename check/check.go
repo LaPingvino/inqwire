@@ -453,7 +453,7 @@ func (c *checker) textSize() {
 		}
 	}
 	if small > 0 {
-		c.add(Warning, CodeTextTooSmall, "", "%d labels print smaller than %s pt, the least for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
+		c.add(Warning, CodeTextTooSmall, string(t.Class), "%d labels print smaller than %s pt, the least for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
 			small, f1(spec.MinFont), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))
 	}
 }
@@ -598,7 +598,10 @@ func FitProblems(r *scene.FitReport, unplaced int) []Problem {
 		return nil
 	}
 	out := []Problem{{Severity: Info, Code: CodeFit, Subject: string(r.Class), Message: r.String()}}
-	if !r.Fits {
+	if !r.Fits && unplaced == 0 {
+		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
+			Message: fmt.Sprintf("scaled %s times to fit, its type prints at %s pt, under the %s pt floor; a larger target or fewer, shorter labels", strconv.FormatFloat(r.Scale, 'f', 2, 64), strconv.FormatFloat(r.Font, 'f', 2, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+	} else if !r.Fits {
 		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
 			Message: fmt.Sprintf("%d names find no place even with everything in give given (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
 	}

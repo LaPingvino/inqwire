@@ -123,11 +123,12 @@ type Importance int
 
 // Importance levels.
 const (
-	// Minor: may be left out whenever it does not fit (an ordinary stop
-	// between two others on a crowded line).
+	// Minor: given way first when a drawing is fitted to a size (an
+	// ordinary stop between two others on a crowded line): its name by
+	// the step minor-labels, by detail wholesale (see Fit).
 	Minor Importance = -1
-	// Normal: may be left out on a drawing with a target size, when
-	// even a leader line finds it no room.
+	// Normal: may be left out by the step minor-labels where it finds
+	// no room (fit.labels-importance); never without fitting.
 	Normal Importance = 0
 	// Major: never left out (an interchange, a named major station, a
 	// node the reader looks for); a leader line before an error.
