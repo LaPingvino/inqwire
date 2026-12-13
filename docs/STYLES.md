@@ -28,7 +28,7 @@ Two differences from CSS shape the design:
 ```toml
 [style]
 name = "my-metro"
-extends = "schematic"          # a shipped sheet, or another sheet file (my-base.toml)
+extends = "schematic"          # a shipped sheet, or another sheet file (my-base.toml, beside this one)
 description = "…"
 
 [style.fit]                    # fitting defaults (below)
@@ -59,7 +59,17 @@ colour = "#0b7ec2"
 
 Lengths are points (`3`, `"3pt"`) or em of the drawing's type size (`"0.9em"`). An unknown
 table, key or property, a property on an element it does not apply to, or a value that is not
-built is an error naming its place (`rule.station.marker: wants one of …`).
+built is an error naming its place: the key and the line and column it is written at
+(`style guide.toml: line 12, column 3: rule.station.marker: wants one of …`). TOML that does not
+parse says its line and column too. Both are a `*style.Error` (`Where`, `Line`, `Col`, `Msg`); a
+map's are a `*maplang.Error` with the same fields.
+
+**extends** names a shipped sheet, or a sheet file relative to the folder of the sheet that
+extends it: `styles/guide.toml` extending `house.toml` is `styles/house.toml`. When the host's
+files have no such file, the name is looked up from the top of the host's files as well (where
+0.6 and earlier looked), and a name starting with `/` is from the top only. A sheet read from
+bytes with `style.Parse` has no folder: its extends are from the top; `style.ParseFile(src, name,
+lookup)` reads it as the file `name`.
 
 ### Selectors and the cascade
 
@@ -139,7 +149,26 @@ it; unset (`label.along = 1`) only a feature's name is turned, where it follows 
   is untouched.
 - On the command line: `inqwire render --style schematic map.toml` (and `check`), or `--style my.toml`.
 - From a host: `Options.Style`, a `*style.Sheet`, replaces the source's sheet; `Options.Lookup`
-  finds `extends` and sheet files the source names.
+  finds `extends` and sheet files the source names; `Options.DefaultStyle` is a house sheet.
+
+### Which sheet
+
+A drawing is drawn in one sheet, the first of:
+
+1. the host's, `Options.Style`;
+2. the one the source names (`[map] style`, a DOT graph's `style`);
+3. the host's house sheet, `Options.DefaultStyle`, used only when the source names none;
+4. none (InqWire's defaults, the same as `base`).
+
+A sheet the source names that cannot be used (not shipped, a file the Lookup lacks, a sheet that
+does not read) is not replaced by the house sheet: the drawing is drawn in none and carries the
+error `style_unresolved`, naming the sheet and why. `Result.Sheet` says which sheet was used,
+from where (`SheetHost`, `SheetSpec`, `SheetDefault`), the name the source gives and the fit
+taken; `inqwire.SheetFor` says the same without drawing, so a host need not read specs.
+
+The fit the target is taken by is the host's `Options.Fit` (`frame`, `width`, `content`) when it
+gives one, else the sheet's `[style.fit] fit`, else the target as given. A host that has its own
+fit setting passes it and hands over the sheet as it is.
 
 ### For InQuire
 
@@ -157,8 +186,10 @@ needs, err := inqwire.Ask(ctx, diagram, inqwire.Options{Style: sh, Lookup: looku
 
 `sh.Fit` holds the sheet's fitting defaults (`Fit`, `Shrink`, `Grow`, `MinType`, `MaxType`,
 `Aspect`, `Reflow`, `Give`): InQuire reads `sh.Fit.Fit` (`frame`, `content`, `width`, `height`)
-for a block that names no `fit` of its own. InqWire applies the rest itself. Errors are
-`*style.Error` (sheet, place, message); an unknown name is `style.ErrUnknown`.
+for a block that names no `fit` of its own; with `Options.Fit` set to the block's own, InqWire
+takes the host's fit over the sheet's itself. InqWire applies the rest itself. Errors are
+`*style.Error` (sheet, place, line and column, message); an unknown name is `style.ErrUnknown`.
+A document's house sheet goes in `Options.DefaultStyle`; a block's own `style=` in `Options.Style`.
 
 ## Shipped sheets
 
@@ -200,7 +231,7 @@ One fitting vocabulary serves both engines: InqWire for diagrams, InQuire for te
 
 | Hint | Meaning | Built |
 |---|---|---|
-| `fit` | `frame`, `content`, `width`, `height` | the host's (InQuire's `fit=`); a sheet's is a default the host reads; `inqwire.Draw` takes it from `Options.Target` |
+| `fit` | `frame`, `content`, `width`, `height` | the host's (InQuire's `fit=`, `Options.Fit`) over the sheet's; `inqwire.Draw` applies `frame`, `width` and `content` to `Options.Target` |
 | `shrink`, `grow` | `shrink = "70%"`: type no smaller than that share of the class's; `grow = "120%"` | yes (`fit.shrink`, `fit.grow`) |
 | `min-type`, `max-type` | type limits; `min-type` is a **hard floor** | yes (`fit.min-type`, `fit.max-type`) |
 | `aspect` | `keep`: the drawing keeps its proportions in the frame; `free` | yes (`fit.aspect`) |
@@ -226,12 +257,22 @@ Why labels give before spacing: in a real pocket transit guide, tightening spaci
 crowded centres with every label present and none readable.
 
 **Negotiation.** `inqwire.Ask` states the needs before anything is drawn: the smallest frame with
-nothing given and after each give step, with the type it prints at. For a map it draws the target's
-own width and a ladder of widths, and narrows each step's bound by bisection (`AskWidths`,
-`AskRefine`); because the target's width is among those drawn, a frame `Draw` fits with nothing
-given is never smaller than Ask's nothing-given need. `Draw` fits into the frame the document
-settles; `Result.ScaleBy` records a shrink the document makes afterwards. Growing the frame or
-moving the diagram to its own page is InQuire's half.
+nothing given and after each give step, with the type it prints at. For a map it draws widths on a
+grid around the target's own (2% apart, from a quarter to twice the target's; `AskOptions`),
+several at once: when the target's width fits having given a step, that step's need is where the
+run of fitting widths holding the target ends below; else the first width that fits going up.
+Each step's need reads only whether the map fits having given that step's prefix of the give
+order, so `Ask` with a shorter give order (`Give = {}`: nothing given) answers what a longer one
+answers first. Because the target's width is on the grid, a frame `Draw` fits with nothing given
+is never smaller than Ask's nothing-given need; `AskOptions.Prior` hands Ask that `Draw`'s result
+so the target's width is not drawn twice. Ask is cancelled with its context. `Draw` fits into the
+frame the document settles; `Result.ScaleBy` records a shrink the document makes afterwards.
+Growing the frame or moving the diagram to its own page is InQuire's half.
+
+**A legend of its own.** On a map fitted to a width, whose height is therefore free, a legend that
+covers a station, hub or line wherever it goes along the edge gets a band below the map (above for
+a north corner): the canvas grows by its height, as a drawing on a canvas that is not fixed puts
+its legend below the drawing. Style property `legend.band = 0` keeps it on the map.
 
 ## How it is tested
 
@@ -244,9 +285,12 @@ moving the diagram to its own page is InQuire's half.
   move things.
 - **Shipped sheets hold** on their targets (`TestShippedSheetsHold`), and sheets attach every
   way listed (`TestSheetAttaches`).
-- **The pocket guide** (`pocket-guide` on the guide maps at 300 pt), as contact sheets and its
-  asserts in the test above.
-- **Ask agrees with Draw** on the guide map at 306 pt with min-type 7.
+- **The pocket guide** (`pocket-guide` on the guide maps in 252 and 300 pt columns), as contact
+  sheets and its asserts in the test above.
+- **Ask agrees with Draw** on the guide map at 306 pt with min-type 7, and with itself: a shorter
+  give order's needs are a longer one's first, each need is a frame Draw fits in having given no
+  more, at the need's size and type (`TestAskPrefixAgrees`), and neither the number of workers nor
+  a prior Draw changes the answer.
 
 ## Open questions
 

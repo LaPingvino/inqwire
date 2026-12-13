@@ -1,6 +1,7 @@
 package label
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/LaPingvino/inqwire/geom"
@@ -82,5 +83,61 @@ func TestTitleDodgesEdges(t *testing.T) {
 	PlaceFixed(s2)
 	if b := s2.Groups[0].Label.Box; !(b.Min.X <= 100 && b.Max.X >= 100) {
 		t.Errorf("title-dodge 0: title %v moved", b)
+	}
+}
+
+// A legend that covers a station or a line wherever it goes along the
+// edge gets a band of its own when the canvas's height is free (a map
+// fitted to a width): the canvas grows below (above for a north
+// corner) and the legend sits in the band. A target with a height, or
+// legend.band = 0, keeps it on the map.
+func TestLegendBand(t *testing.T) {
+	crowded := func(target scene.Target, knobs map[string]float64) *scene.Scene {
+		s := scene.New("b")
+		s.Canvas = geom.R(0, 0, 200, 100)
+		s.CanvasFixed = true
+		s.Target = target
+		s.Knobs = knobs
+		s.Default = scene.Style{FontSize: 7}
+		s.Legend = scene.Legend{Show: true}
+		// a station every 20 pt over the whole canvas, a line through
+		// each row: no edge place is free
+		for y := 10.0; y < 100; y += 20 {
+			prev := ""
+			for x := 10.0; x < 200; x += 20 {
+				id := fmt.Sprint(x, ",", y)
+				s.Nodes = append(s.Nodes, &scene.Node{ID: id, Shape: scene.Circle, Pos: geom.Pt(x, y), Size: geom.Pt(4, 4), Positioned: true})
+				if prev != "" {
+					s.Edges = append(s.Edges, &scene.Edge{ID: prev + id, From: prev, To: id, Line: "r"})
+				}
+				prev = id
+			}
+		}
+		s.Lines = append(s.Lines, &scene.Line{ID: "r", Label: "Red", Style: scene.Style{Stroke: "#E2001A", StrokeWidth: 2}})
+		return s
+	}
+	s := crowded(scene.Target{Width: 200, Class: scene.Pocket}, nil)
+	Solve(s, nil, Options{})
+	b := s.Legend.Box
+	if s.Canvas.H() <= 100 || b.Min.Y < 100-1e-9 || b.Max.Y > s.Canvas.Max.Y-LegendPad+1e-9 {
+		t.Errorf("free height: canvas %v, legend %v", s.Canvas, b)
+	}
+	if legendCovers(s, b) {
+		t.Errorf("the legend in its band covers something: %v", b)
+	}
+	s = crowded(scene.Target{Width: 200, Class: scene.Pocket}, nil)
+	s.Legend.Corner = scene.NW
+	Solve(s, nil, Options{})
+	if b := s.Legend.Box; s.Canvas.Min.Y >= 0 || b.Max.Y > 1e-9 {
+		t.Errorf("north corner: canvas %v, legend %v", s.Canvas, b)
+	}
+	for _, c := range []*scene.Scene{
+		crowded(scene.Target{Width: 200, Height: 100, Class: scene.Pocket}, nil),
+		crowded(scene.Target{Width: 200, Class: scene.Pocket}, map[string]float64{scene.KnobLegendBand: 0}),
+	} {
+		Solve(c, nil, Options{})
+		if c.Canvas != geom.R(0, 0, 200, 100) {
+			t.Errorf("the canvas grew: %v (target %v, knobs %v)", c.Canvas, c.Target, c.Knobs)
+		}
 	}
 }

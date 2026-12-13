@@ -120,6 +120,56 @@ func edgePlaces(r geom.Rect, w, h float64, corner scene.Compass) []geom.Rect {
 	return out
 }
 
+// legendBand grows a canvas whose height is free (a map fitted to a
+// width: its target gives no height) by a band for the legend, when
+// the legend's best place along the edge still covers a station, a hub
+// or a line (legendCovers) and style property legend.band is on: below
+// the map, or above it for a north corner, at the corner's side. It
+// returns the legend's box in the band; ok false changes nothing.
+func legendBand(s *scene.Scene, best geom.Rect, w, h float64, corner scene.Compass) (geom.Rect, bool) {
+	if !s.KnobOn(scene.KnobLegendBand) || s.Target.Width <= 0 || s.Target.Height > 0 || !legendCovers(s, best) {
+		return geom.Rect{}, false
+	}
+	if s.Canvas.W()-2*LegendPad < w {
+		return geom.Rect{}, false // no wider than the canvas
+	}
+	g := float64(h + LegendPad)
+	_, dy := corner.Vector()
+	c := s.Canvas
+	var band geom.Rect
+	if dy < 0 {
+		c.Min.Y -= g
+		band = geom.R(c.Min.X, c.Min.Y, c.W(), g+LegendPad)
+	} else {
+		c.Max.Y += g
+		band = geom.R(c.Min.X, c.Max.Y-g-LegendPad, c.W(), g+LegendPad)
+	}
+	s.Canvas = c
+	return cornerBox(band.Inset(LegendPad), w, h, corner), true
+}
+
+// legendCovers reports whether a legend at b covers a station, a hub or
+// a line (within legendClearance).
+func legendCovers(s *scene.Scene, b geom.Rect) bool {
+	clear := b.Inset(-legendClearance)
+	for _, n := range s.Nodes {
+		if n.Positioned && n.Bounds().Overlap(clear) > 0 {
+			return true
+		}
+	}
+	for _, g := range s.Groups {
+		if (g.Kind == "hub" || g.Kind == "box") && g.Bounds.Overlap(clear) > 0 {
+			return true
+		}
+	}
+	for _, e := range s.Edges {
+		if p := s.EdgePath(e); len(p) > 1 && p.LengthIn(clear) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // legendCostAt is what the legend at b covers (legendCost).
 func legendCostAt(s *scene.Scene, b geom.Rect) float64 {
 	var paths []geom.Polyline

@@ -48,7 +48,8 @@ func TestFamily(t *testing.T) {
 	}{
 		{"map", smallMap, scene.Target{}, nil},
 		// type so large that fitting gives way: every step a fresh read
-		{"map fitted", smallMap, scene.Target{Width: 90}, map[string]float64{"size.pocket.font": 16}},
+		// (the legend kept on the map, where it crowds the names)
+		{"map fitted", smallMap, scene.Target{Width: 90}, map[string]float64{"size.pocket.font": 16, scene.KnobLegendBand: 0}},
 		{"dot", smallDOT, scene.Target{Width: 300}, nil},
 	} {
 		m := &families{}

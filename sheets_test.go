@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -19,7 +20,9 @@ import (
 // fixture it targets holds every assertion the sheet makes
 // ([style.asserts]). The targets are the kinds of drawing each sheet is
 // written for (docs/STYLES.md, "Shipped sheets"); pocket-guide is drawn
-// at pocket size, the others at the fixture's own.
+// in pocket columns of 252 and 300 pt, as a guide's narrow and wide
+// columns take a map by its width, the others at the fixture's own
+// size.
 
 const (
 	maps = "maplang/testdata/maps/"
@@ -28,8 +31,10 @@ const (
 
 var pocket = scene.Target{Width: 300, Class: scene.Pocket}
 
+var pocketColumns = []scene.Target{{Width: 252, Class: scene.Pocket}, pocket}
+
 var sheetTargets = map[string]struct {
-	target   scene.Target
+	targets  []scene.Target // nil: the fixture's own size
 	fixtures []string
 }{
 	"schematic": {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "mts.toml", maps + "prague-metro.toml", maps + "cp-porto.toml"}},
@@ -37,7 +42,7 @@ var sheetTargets = map[string]struct {
 	"gridline":  {fixtures: []string{maps + "lisbon-metro.toml", maps + "porto.toml", maps + "prague-metro.toml", maps + "mts.toml"}},
 	"mainline":  {fixtures: []string{maps + "cp.toml", maps + "norway-rail.toml", maps + "interurban.toml"}},
 	"technical": {fixtures: []string{dots + "tcp-states.dot", dots + "go-nethttp.dot", dots + "inqwire-packages.dot", dots + "arch-git-deps.dot"}},
-	"pocket-guide": {target: pocket, fixtures: []string{
+	"pocket-guide": {targets: pocketColumns, fixtures: []string{
 		maps + "mts.toml", maps + "lisbon-metro.toml", maps + "porto.toml", maps + "cp.toml",
 		maps + "interurban.toml", maps + "lisbon-suburban.toml", maps + "lisbon-suburban-ferries.toml",
 		maps + "aml.toml", "maplang/testdata/aml-boxes.toml", maps + "amp.toml", maps + "cp-porto.toml"}},
@@ -64,35 +69,45 @@ func TestShippedSheetsHold(t *testing.T) {
 		for _, a := range sh.Asserts {
 			mine[a] = true
 		}
+		targets := tg.targets
+		if targets == nil {
+			targets = []scene.Target{{}}
+		}
 		for _, f := range tg.fixtures {
-			t.Run(name+"/"+filepath.Base(f), func(t *testing.T) {
-				if testing.Short() && heavy(f) {
-					t.Skip("heavy fixture")
+			for _, target := range targets {
+				sub := name + "/" + filepath.Base(f)
+				if target.Width > 0 {
+					sub += "/" + strconv.FormatFloat(target.Width, 'f', -1, 64)
 				}
-				src, err := os.ReadFile(f)
-				if err != nil {
-					t.Fatal(err)
-				}
-				r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: tg.target, Style: sh})
-				if err != nil {
-					t.Fatal(err)
-				}
-				seen := 0
-				for _, o := range r.Assertions {
-					if !mine[o.Source] {
-						continue
+				t.Run(sub, func(t *testing.T) {
+					if testing.Short() && heavy(f) {
+						t.Skip("heavy fixture")
 					}
-					seen++
-					if !o.OK {
-						for _, p := range o.Problems {
-							t.Errorf("%s: %s", o.Source, p.Message)
+					src, err := os.ReadFile(f)
+					if err != nil {
+						t.Fatal(err)
+					}
+					r, err := inqwire.Draw(context.Background(), src, inqwire.Options{DOT: gv.Engine{}, Target: target, Style: sh})
+					if err != nil {
+						t.Fatal(err)
+					}
+					seen := 0
+					for _, o := range r.Assertions {
+						if !mine[o.Source] || o.Origin != scene.OriginSheet {
+							continue
+						}
+						seen++
+						if !o.OK {
+							for _, p := range o.Problems {
+								t.Errorf("%s: %s", o.Source, p.Message)
+							}
 						}
 					}
-				}
-				if seen < len(sh.Asserts) {
-					t.Errorf("only %d of the sheet's %d assertions were checked", seen, len(sh.Asserts))
-				}
-			})
+					if seen < len(sh.Asserts) {
+						t.Errorf("only %d of the sheet's %d assertions were checked", seen, len(sh.Asserts))
+					}
+				})
+			}
 		}
 	}
 }

@@ -31,12 +31,9 @@ func Find(src []byte, path string) (line, col int) {
 	for i, raw := range strings.Split(string(src), "\n") {
 		l := raw
 		if inMulti != "" {
-			k := strings.Index(l, inMulti)
-			if k < 0 {
-				continue
+			if strings.Contains(l, inMulti) {
+				inMulti = "" // (the rest of the closing line is the value's)
 			}
-			inMulti = ""
-			l = l[k+3:]
 			continue
 		}
 		t := strings.TrimLeft(l, " \t")

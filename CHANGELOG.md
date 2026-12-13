@@ -6,6 +6,51 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- `AskOptions` (`Options.Ask`): the search bounds and grid (`Min`, `Max`, `Step`), `Probes` per
+  round and `Workers`, and `Prior`, a `Result` of `Draw` for the same source and options whose
+  drawing at the target's width Ask reuses (kept as drawn, so a later `ScaleBy`/`ShrinkTo` does
+  not matter; one drawn for another source, target or options is ignored).
+- `Options.DefaultStyle`, a house sheet used only when the host gives no sheet and the source
+  names none; `Options.Fit` (`FitFrame`, `FitWidth`, `FitContent`), the host's fit, which wins
+  over the sheet's. `Result.Sheet` (`SheetUse`: the sheet, `From` host/spec/default, the name the
+  source gives, why a named sheet could not be used, the fit taken) and `SheetFor`, the same
+  without drawing.
+- Problem code `style_unresolved` (error): the sheet the source names could not be used; the
+  drawing is drawn without it.
+- `check.Outcome.Origin` and `scene.Assertion.Origin` (`scene.OriginSpec`, `OriginSheet`,
+  `OriginHost`): `Result.Assertions` says whose each outcome is; `check.AssertList`.
+- `style.Error` and `maplang.Error` carry `Line` and `Col`: for TOML that does not parse and for
+  a key the reader rejects (found in the source by `internal/tomlpos`); TOML syntax errors are
+  now such errors, not wrapped decoder errors. `style.ParseFile`.
+- `maplang.DrawContext` and `DrawMapContext`; `label.Options.Done` and `metro.Options.Done` end
+  the label search and the schematic's optimisation early.
+- Style property `legend.band` (on): on a map fitted to a width (its height free), a legend that
+  covers a station, hub or line wherever it goes along the edge gets a band of its own below the
+  map (above for a north corner), the canvas growing by its height.
+
+### Changed
+
+- `Ask` for maps searches a 2% grid of widths from a quarter to twice the target's, in rounds of
+  4 widths drawn in parallel, chosen only from what earlier rounds found, so the answer does not
+  depend on scheduling. Each give step's need depends only on whether the map fits having given
+  that step's prefix of the give order: `Ask` with `Give = {}` gives exactly the nothing-given
+  need of a full `Ask`. Where the target's width fits, a step's need is where the run of fitting
+  widths holding it ends below; else the first width that fits going up, the widest drawn first
+  (a map that fits nowhere is answered after one drawing). Pocket guide (nine maps, 252 pt
+  column, pocket-guide): Ask 39.9 s → 15.9 s in all; Berlin 172.5 s → 27.2 s.
+  `AskWidths` and `AskRefine` are gone.
+- `Ask` and `Draw` are cancelled with their context for maps too (between and inside layouts and
+  label searches), returning its error.
+- `Ask` chooses the sheet and fit as `Draw` does (host fit, then the sheet's; `content`: the
+  drawing's own size).
+- A sheet the source names that cannot be resolved no longer fails `Draw`: the drawing is drawn
+  without it, with `style_unresolved`.
+- `extends` in a sheet file is relative to that sheet's folder, then (as before) from the top of
+  the host's files; `/name` is from the top only. Cycles are told by the files' paths.
+- `pocket-guide`'s assertions are tested in 252 and 300 pt columns.
+
 ### Fixed
 
 - Graphviz is safe to call from any goroutine: package `gv` holds its own lock around every call

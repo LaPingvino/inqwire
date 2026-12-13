@@ -44,6 +44,9 @@ const (
 	// legend.columns-share-crowded: the share a legend may take when
 	// at columns-share it covers stations wherever it goes.
 	KnobLegendColumnsShareCrowded = "legend.columns-share-crowded"
+	// legend.band: a legend that covers something wherever it goes on a
+	// canvas whose height is free gets a band of its own.
+	KnobLegendBand = "legend.band"
 
 	// maplang: the automatic enlargement of a crowded centre.
 	KnobExpandAuto        = "expand.auto"
@@ -87,6 +90,7 @@ var Properties = func() []Property {
 		{KnobLegendTallShare, 0.3, "a legend whose rows take more of the canvas height than this goes into columns"},
 		{KnobLegendColumnsShare, 0.6, "the most of the canvas width legend columns may take"},
 		{KnobLegendColumnsShareCrowded, 1, "the most of the canvas width legend columns may take when at legend.columns-share the legend covers stations wherever it goes"},
+		{KnobLegendBand, 1, "1: on a canvas fitted to a width with its height free, a legend that covers a station, hub or line wherever it goes along the edge gets a band of its own below the map (above for a north corner), the canvas growing by its height; 0: it stays on the map"},
 		{KnobExpandAuto, 1, "1: a schematic map without expand whose stations crowd round one place gets that place enlarged when that leaves fewer problems; 0: never"},
 		{KnobExpandAutoRadius, 1.0 / 8, "the crowded place's radius, as a share of the stations' extent"},
 		{KnobExpandAutoShare, 0.2, "the least share of all stations the crowded place must hold"},

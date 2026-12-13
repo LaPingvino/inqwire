@@ -220,15 +220,14 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 	if m == nil {
 		m = text.Default
 	}
-	sv := newSolver(s, m, opt)
 	if !s.CanvasFixed {
 		defer LayoutLegend(s, m) // outside the drawing, once labels are placed
-		return sv.solve(geom.Rect{}, opt, true)
+		return newSolver(s, m, opt).solve(geom.Rect{}, opt, true)
 	}
 	share := s.Knob(scene.KnobLegendColumnsShare)
 	w, h, ok := legendSize(s, m, share, s.Knob(scene.KnobLegendTallShare))
 	if !ok {
-		return sv.solve(geom.Rect{}, opt, true)
+		return newSolver(s, m, opt).solve(geom.Rect{}, opt, true)
 	}
 	corner := s.Legend.Corner
 	if corner == "" {
@@ -241,11 +240,18 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 		cols, cw := s.Legend.Columns, s.Legend.ColumnWidth
 		w2, h2, _ := legendSize(s, m, wide, 0)
 		if p2 := legendPlaces(s, w2, h2, corner, legendTries); legendCostAt(s, p2[0]) < legendCostAt(s, places[0])-1e-6 {
-			places = p2
+			places, w, h = p2, w2, h2
 		} else {
 			s.Legend.Columns, s.Legend.ColumnWidth = cols, cw
 		}
 	}
+	if band, ok := legendBand(s, places[0], w, h, corner); ok {
+		// the legend's own band: the solver sees the grown canvas
+		sv := newSolver(s, m, opt)
+		s.Legend.Box = band
+		return sv.solve(band, opt, true)
+	}
+	sv := newSolver(s, m, opt)
 	best := sv.legendChoice(places)
 	s.Legend.Box = places[best]
 	return sv.solve(places[best], opt, true)
