@@ -338,6 +338,9 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			if v.polyline {
 				why = append(why, "straight edges drew with no more problems than curves (fit.polyline = 0 keeps curves)")
 			}
+			if v.reduce && reduceMode(s) == scene.ReduceNeeded {
+				why = append(why, "with the edges a longer path implies left out its type prints larger, and every other way under the size class's (edges_omitted)")
+			}
 			ps = append(ps, check.Problem{Severity: check.Info, Code: check.CodeReflow, Subject: "layout",
 				Message: fmt.Sprintf("laid out again for its target (%s): %s; fit.reflow = 0, or reflow=false on the graph, keeps it as written", reflow, strings.Join(why, "; "))})
 		}

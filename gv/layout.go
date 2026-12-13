@@ -281,6 +281,10 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 	if err != nil {
 		return nil, err
 	}
+	if v := s.Extra[dot.Prefix+"reduce"]; v == "true" || v == "1" || v == "yes" || (v == "" && s.Knob(scene.KnobReduce) == scene.ReduceAlways) {
+		// asked for always; when needed is inqwire.Draw's, which fits
+		s.Reduce()
+	}
 	if err := Layout(ctx, s, opt); err != nil {
 		return nil, err
 	}

@@ -245,14 +245,19 @@ func (c *checker) assertion(a scene.Assertion) {
 }
 
 // unjoined returns the members not reachable from the first one over
-// edges whose both ends are members (direction ignored).
+// edges whose both ends are members (direction ignored), the edges the
+// drawing leaves out included: they join what they join.
 func (c *checker) unjoined(members []string) []string {
 	in := map[string]bool{}
 	for _, m := range members {
 		in[m] = true
 	}
 	adj := map[string][]string{}
-	for _, e := range c.s.Edges {
+	edges := c.s.Edges
+	for _, o := range c.s.Omitted { // left out of the drawing, still joined
+		edges = append(edges[:len(edges):len(edges)], o.Edge)
+	}
+	for _, e := range edges {
 		if in[e.From] && in[e.To] {
 			adj[e.From] = append(adj[e.From], e.To)
 			adj[e.To] = append(adj[e.To], e.From)

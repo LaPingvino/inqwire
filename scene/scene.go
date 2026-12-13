@@ -88,6 +88,11 @@ type Scene struct {
 	// fits (nil: nothing gives); FitReport its outcome, once done.
 	Fit       *Fit
 	FitReport *FitReport
+	// Omitted are edges the drawing leaves out, each with why (see
+	// Reduce): layout, routing, labels and the geometric checks never
+	// see them; the topology a check reads and the DOT written back
+	// keep them, and check notes how many and why.
+	Omitted []Omission
 	// Routing is who routes the edges after layout, and how (see
 	// Routing); zero: the layout engine's routes.
 	Routing Routing

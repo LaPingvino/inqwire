@@ -70,6 +70,10 @@ const (
 	KnobAspect     = "fit.aspect"
 	KnobPolyline   = "fit.polyline"
 
+	// graph transforms (graph.go): what a dense graph leaves out or
+	// draws otherwise so that it reads.
+	KnobReduce = "graph.reduce"
+
 	// maplang: input checks.
 	KnobFarOutFactor = "check.far-out-factor"
 	KnobFarOutKm     = "check.far-out-km"
@@ -108,6 +112,7 @@ var Properties = func() []Property {
 		{KnobReflow, 1, "1: a DOT diagram drawn for a target whose layout as written prints its type under the class's size may be laid out again (another rank direction, wide ranks staggered, tighter spacing) when that prints it larger; 0: as written"},
 		{KnobShrink, 0, "the least share of its size class's type the type may shrink to (shrink = \"70%\" is 0.7), a floor beside min-type (the higher holds); 0: none"},
 		{KnobAspect, 0, "1: a drawing keeps its own proportions in its frame (a map's canvas fits inside the target box, a DOT diagram is not reflowed); 0: it may take the frame's"},
+		{KnobReduce, ReduceNeeded, "0: every edge is drawn; 1: a directed diagram drawn for a target whose type, laid out every other way, still prints under the size class's size leaves out the edges a longer path implies (transitive reduction; edges with a name, a port, a line or a look of their own stay), when that prints it larger; 2: always (reduce = \"always\"; reduce=true on the graph). The edges left out are noted (edges_omitted)"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
 		{KnobFarOutKm, 5, "and further than this many kilometres"},
 	}

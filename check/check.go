@@ -81,6 +81,7 @@ const (
 	CodeLabelDropped     = "label_dropped"
 	CodeTextTooSmall     = "text_too_small"
 	CodeReflow           = "reflow"
+	CodeEdgesOmitted     = "edges_omitted"
 	CodeStyleUnresolved  = "style_unresolved"
 	// Input checks on a map's geography (maplang).
 	CodeGeoSwapped         = "geo_swapped"
@@ -122,6 +123,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelDropped, Info, "a label of less than major importance was left out for want of room (a minor stop's name on a crowded map); says what took its place"},
 	{CodeStyleUnresolved, Error, "the style sheet the source names could not be used (not shipped, a file the host lacks, or one that does not read): the drawing is drawn without it"},
 	{CodeReflow, Info, "a DOT diagram was laid out again for its target (another rank direction, wide ranks staggered) because that prints its type larger"},
+	{CodeEdgesOmitted, Info, "edges are left out of the drawing, with why and how many (an edge implied by a longer path, graph.reduce): what they said is still read from the drawing, and the property that draws them is named"},
 	{CodeTextTooSmall, Warning, "as printed, the drawing's text is smaller than its type floor (fit.min-type, else the size class's min-font)"},
 	{CodeGeoSwapped, Warning, "a station lies far from the others, but with its two numbers swapped it would lie among them"},
 	{CodeStationFarOut, Warning, "a station lies far from all the others (maplang.FarOutFactor times their median spread): a digit off, or another place of the same name"},
@@ -230,6 +232,7 @@ func Evaluate(s *scene.Scene, opt Options) ([]Problem, []Outcome) {
 		c.add(Info, CodeLabelDropped, u.Name, "left out for want of room (%s)%s; a larger size, or importance = \"major\", keeps it", u.Owner, why)
 	}
 	c.textSize()
+	c.omitted()
 	outcomes := c.assertList(s.Assertions)
 	c.out = append(c.out, opt.Extra...)
 	sortProblems(c.out)

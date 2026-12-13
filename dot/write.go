@@ -191,7 +191,13 @@ func (w *writer) write() {
 		}
 	}
 	for i, e := range s.Edges {
-		w.edge(i, e)
+		w.edge(i, e, "")
+	}
+	if !w.opt.Layout {
+		// left out of the drawing, kept in the source: read back as left out
+		for _, o := range s.Omitted {
+			w.edge(-1, o.Edge, o.Reason)
+		}
 	}
 	w.printf("}\n")
 }
@@ -380,7 +386,9 @@ func (w *writer) node(n *scene.Node, indent string) {
 	w.printf("%s%s%s;\n", indent, ID(n.ID), a.String())
 }
 
-func (w *writer) edge(i int, e *scene.Edge) {
+// edge writes edge i of the scene; omitted, when not "", is why the
+// drawing leaves it out (Scene.Omitted), written as iw_omitted.
+func (w *writer) edge(i int, e *scene.Edge, omitted string) {
 	op := "--"
 	if w.s.Directed {
 		op = "->"
@@ -424,6 +432,9 @@ func (w *writer) edge(i int, e *scene.Edge) {
 			parts = append(parts, w.pt(p))
 		}
 		a.str("pos", strings.Join(parts, " "))
+	}
+	if omitted != "" {
+		a.str("iw_omitted", omitted)
 	}
 	skip := map[string]bool{"pos": true, "lp": true, "head_lp": true, "tail_lp": true, "id": true}
 	a.extra(e.Extra, skip)

@@ -1,25 +1,34 @@
-arch-git-deps.dot at 300: pocket, 300 × 167.69 pt, scale 0.13, type 1.27 pt, prints 300 × 167.69 pt; reflowed: edges straight; gave spacing; type under the 5.5 pt floor
+arch-git-deps.dot at 300: pocket, 300 × 262.81 pt, scale 0.2, type 2.03 pt, prints 300 × 262.81 pt; reflowed: implied edges left out; gave spacing; type under the 5.5 pt floor
+  info edges_omitted implied
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
-cmd-go.dot at 300: pocket, 300 × 488.79 pt, scale 0.18, type 1.85 pt, prints 300 × 488.79 pt; reflowed: rank direction LR, edges straight, not TB; gave spacing; type under the 5.5 pt floor
+cmd-go.dot at 300: pocket, 300 × 465.7 pt, scale 0.47, type 4.75 pt, prints 300 × 465.7 pt; reflowed: implied edges left out; gave spacing; type under the 5.5 pt floor
+  info edges_omitted implied
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
-go-nethttp.dot at 300: pocket, 300 × 733.39 pt, scale 0.33, type 3.33 pt, prints 300 × 733.39 pt; reflowed: edges straight; gave spacing; type under the 5.5 pt floor
+go-nethttp.dot at 300: pocket, 300 × 220.19 pt, scale 0.42, type 4.24 pt, prints 300 × 220.19 pt; reflowed: rank direction TB, implied edges left out, not LR; gave spacing; type under the 5.5 pt floor
+  info edges_omitted implied
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
 go-timeline.dot at 300: pocket, 300 × 548 pt, scale 1, type 10 pt, prints 203.56 × 548 pt, held at its max-type; reflowed: rank direction TB, not LR: nothing had to give
   info reflow layout
-go-types.dot at 300: pocket, 300 × 436.42 pt, scale 0.23, type 2.28 pt, prints 300 × 436.42 pt; reflowed: rank direction LR, edges straight, not TB; gave spacing; type under the 5.5 pt floor
+go-types.dot at 300: pocket, 300 × 430.48 pt, scale 0.53, type 5.35 pt, prints 300 × 430.48 pt; reflowed: implied edges left out; gave spacing; type under the 5.5 pt floor
+  info edges_omitted implied
   warning fit_floor pocket
   info reflow layout
   warning text_too_small pocket
-inqwire-packages.dot at 300: pocket, 300 × 328.45 pt, scale 0.54, type 5.36 pt, prints 300 × 328.45 pt; reflowed: rank direction RL, not BT; gave spacing; type under the 5.5 pt floor
-  warning fit_floor pocket
+inqwire-packages.dot at 300: pocket, 300 × 274.72 pt, scale 0.64, type 6.4 pt, prints 300 × 274.72 pt; reflowed: implied edges left out: nothing had to give
+  info edges_omitted implied
+  warning label_gap BurntSushi/toml
+  warning label_gap geom
+  warning label_gap go-graphviz
+  warning label_over_node core (standard library only)
+  warning label_over_node outside dependencies
+  warning label_over_node outside dependencies
   info reflow layout
-  warning text_too_small pocket
 tcp-states.dot at 300: pocket, 300 × 342.29 pt, scale 0.62, type 4.99 pt, prints 300 × 342.29 pt; gave spacing; type under the 5.5 pt floor
   warning edge_through_label SEND / snd SYN
   warning edge_through_label active OPEN / snd SYN
@@ -29,22 +38,22 @@ tcp-states.dot at 300: pocket, 300 × 342.29 pt, scale 0.62, type 4.99 pt, print
   warning text_too_small pocket
 un-system.dot at 300: pocket, 300 × 698.71 pt, scale 0.58, type 5.84 pt, prints 300 × 698.71 pt; reflowed: rank direction LR, leaves staggered over 2 ranks, not TB: nothing had to give
   info reflow layout
-arch-git-deps.dot at 800: page, 800 × 441.13 pt, scale 0.35, type 3.45 pt, prints 800 × 441.13 pt; reflowed: edges straight; gave spacing; type under the 6.5 pt floor
+arch-git-deps.dot at 800: page, 800 × 699.14 pt, scale 0.55, type 5.51 pt, prints 800 × 699.14 pt; reflowed: implied edges left out; gave spacing; type under the 6.5 pt floor
+  info edges_omitted implied
   warning fit_floor page
   info reflow layout
   warning text_too_small page
-cmd-go.dot at 800: page, 800 × 1312.05 pt, scale 0.5, type 5.01 pt, prints 800 × 1312.05 pt; reflowed: rank direction LR, edges straight, not TB; gave spacing; type under the 6.5 pt floor
-  warning fit_floor page
+cmd-go.dot at 800: page, 800 × 1252.57 pt, scale 1.05, type 10.48 pt, prints 800 × 1252.57 pt; reflowed: implied edges left out: nothing had to give
+  info edges_omitted implied
   info reflow layout
-  warning text_too_small page
-go-nethttp.dot at 800: page, 800 × 2777.61 pt, scale 0.8, type 8.01 pt, prints 800 × 2777.61 pt; reflowed: edges straight: nothing had to give
+go-nethttp.dot at 800: page, 800 × 620.73 pt, scale 1, type 10.01 pt, prints 800 × 620.73 pt; reflowed: rank direction TB, implied edges left out, not LR: nothing had to give
+  info edges_omitted implied
   info reflow layout
 go-timeline.dot at 800: page, 800 × 656 pt, scale 1.2, type 12 pt, prints 242.68 × 656 pt, held at its max-type; reflowed: rank direction TB, not LR: nothing had to give
   info reflow layout
-go-types.dot at 800: page, 800 × 1170.01 pt, scale 0.62, type 6.19 pt, prints 800 × 1170.01 pt; reflowed: rank direction LR, edges straight, not TB; gave spacing; type under the 6.5 pt floor
-  warning fit_floor page
+go-types.dot at 800: page, 800 × 1132.41 pt, scale 1.16, type 11.57 pt, prints 800 × 1132.41 pt; reflowed: implied edges left out: nothing had to give
+  info edges_omitted implied
   info reflow layout
-  warning text_too_small page
 inqwire-packages.dot at 800: page, 800 × 391.15 pt, scale 0.92, type 9.19 pt, prints 800 × 391.15 pt: nothing had to give
   warning label_gap BurntSushi/toml
   warning label_gap geom

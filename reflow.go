@@ -48,6 +48,7 @@ type layoutVariant struct {
 	stagger  int    // leaves staggered over this many ranks; 0 not
 	tight    bool   // the give step spacing: nodesep and ranksep tightened
 	polyline bool   // edges as straight segments (splines=polyline)
+	reduce   bool   // edges a longer path implies left out (scene.Reduce)
 }
 
 func (v layoutVariant) String() string {
@@ -60,6 +61,9 @@ func (v layoutVariant) String() string {
 	}
 	if v.polyline {
 		out = append(out, "edges straight")
+	}
+	if v.reduce {
+		out = append(out, "implied edges left out")
 	}
 	return strings.Join(out, ", ")
 }
@@ -86,6 +90,9 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 		s.GivenDefault.FontFamily = opt.Family // the host's: over the sheet
 	}
 	styleDOT(s, sh)
+	if v.reduce {
+		s.Reduce()
+	}
 	if v.rankdir != "" {
 		s.Extra[dot.Prefix+"rankdir"] = v.rankdir
 	}
@@ -288,28 +295,63 @@ func heldScale(s *scene.Scene, k, ordinary float64) (float64, string) {
 	return k, held
 }
 
+// reduceMode is a DOT diagram's graph.reduce: reduce=true or false on
+// the graph, else the style property.
+func reduceMode(s *scene.Scene) int {
+	switch v := s.Extra[dot.Prefix+"reduce"]; {
+	case isFalse(v):
+		return scene.ReduceNever
+	case v == "true" || v == "1" || v == "yes":
+		return scene.ReduceAlways
+	}
+	return int(s.Knob(scene.KnobReduce))
+}
+
 // drawDOT lays a DOT diagram out for its target, reflowed when that
 // prints it larger, labels it and fits it (minor-labels, then spacing,
 // in the give order). The variant is the layout kept.
+//
+// The edges a longer path implies are left out (graph.reduce) always
+// when the source or style asks so, else only when the layout as
+// written and every reflow of it still print the type under the size
+// class's size and leaving them out prints it larger by reflowGain:
+// the drawing loses them only when there is no other way, and says so
+// (check's note edges_omitted).
 func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.Result, layoutVariant, error) {
 	var none label.Result
 	s, err := dotLayout(ctx, src, opt, layoutVariant{})
 	if err != nil {
 		return nil, none, layoutVariant{}, err
 	}
+	mode := reduceMode(s)
 	v := layoutVariant{}
+	if mode == scene.ReduceAlways {
+		v.reduce = true
+		if s, err = dotLayout(ctx, src, opt, v); err != nil {
+			return nil, none, layoutVariant{}, err
+		}
+	}
+	asked := v // what the source and style ask for: not a reflow
 	reflowed := ""
-	if !s.Target.IsZero() && s.KnobOn(scene.KnobReflow) && !isFalse(s.Extra[dot.Prefix+"reflow"]) {
+	if !s.Target.IsZero() {
 		_, spec := s.ResolveTarget(s.Target)
 		ordinary, _ := label.TypeSizes(s)
+		under := func(k float64) bool { return float64(ordinary*k) < spec.Font-1e-9 }
+		reflow := s.KnobOn(scene.KnobReflow) && !isFalse(s.Extra[dot.Prefix+"reflow"])
 		best, bestScale := s, judgedScale(s)
-		if float64(ordinary*bestScale) < spec.Font-1e-9 {
-			written := s.Extra[dot.Prefix+"rankdir"]
-			flip := flipDir(written)
+		written := s.Extra[dot.Prefix+"rankdir"]
+		flip := flipDir(written)
+		// search lays the diagram out in each of reflow's ways, edges
+		// reduced or not, keeping one that gains reflowGain over the
+		// best so far
+		search := func(reduce bool, first bool) error {
 			try := func(t layoutVariant) error {
 				c, err := dotLayout(ctx, src, opt, t)
 				if err != nil {
 					return err
+				}
+				if t.reduce && len(c.Omitted) == 0 {
+					return nil // nothing implied: the same as unreduced
 				}
 				k := judgedScale(c)
 				if k >= float64(bestScale*reflowGain) {
@@ -317,19 +359,41 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 				}
 				return nil
 			}
-			if err := try(layoutVariant{rankdir: flip}); err != nil {
-				return nil, none, layoutVariant{}, err
+			if first {
+				if err := try(layoutVariant{reduce: reduce}); err != nil {
+					return err
+				}
+			}
+			if !reflow {
+				return nil
+			}
+			if err := try(layoutVariant{rankdir: flip, reduce: reduce}); err != nil {
+				return err
 			}
 			for _, k := range []int{2, 3} {
 				for _, dir := range []string{"", flip} {
 					if staggerable(s, k) {
-						if err := try(layoutVariant{rankdir: dir, stagger: k}); err != nil {
-							return nil, none, layoutVariant{}, err
+						if err := try(layoutVariant{rankdir: dir, stagger: k, reduce: reduce}); err != nil {
+							return err
 						}
 					}
 				}
 			}
-			s = best
+			return nil
+		}
+		wasUnder := under(bestScale)
+		if wasUnder && reflow {
+			if err := search(asked.reduce, false); err != nil {
+				return nil, none, layoutVariant{}, err
+			}
+		}
+		if mode == scene.ReduceNeeded && under(bestScale) && s.Directed {
+			if err := search(true, true); err != nil {
+				return nil, none, layoutVariant{}, err
+			}
+		}
+		s = best
+		if wasUnder && reflow {
 			if d := s.Knob(scene.KnobPolyline); d > 0 && len(s.Edges) > 0 && float64(len(s.Edges)) >= float64(d*float64(len(s.Nodes))) &&
 				s.Extra[dot.Prefix+"splines"] == "" && s.Routing.Router != scene.RouterOwn {
 				// dense and small: straight segments may read where curves
@@ -344,11 +408,15 @@ func drawDOT(ctx context.Context, src []byte, opt Options) (*scene.Scene, label.
 					s, v = c, pv
 				}
 			}
-			if v != (layoutVariant{}) {
-				reflowed = v.String()
-				if v.rankdir != "" {
-					reflowed += ", not " + orDefault(written, "TB")
-				}
+		}
+		if v != asked {
+			shown := v
+			if asked.reduce {
+				shown.reduce = false // asked for, not a reflow
+			}
+			reflowed = shown.String()
+			if v.rankdir != "" {
+				reflowed += ", not " + orDefault(written, "TB")
 			}
 		}
 	}

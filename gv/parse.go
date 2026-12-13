@@ -597,8 +597,14 @@ func (r *reader) edge(e *cgraph.Edge, names []string, seen map[string]int) error
 	for _, k := range []string{"pos", "lp", "head_lp", "tail_lp", "xlp"} {
 		delete(a, k)
 	}
+	omitted, isOmitted := a["iw_omitted"]
+	delete(a, "iw_omitted")
 	for k, v := range a {
 		edge.Extra[dot.Prefix+k] = v
+	}
+	if isOmitted { // written back as left out of the drawing (dot.Options)
+		r.s.Omitted = append(r.s.Omitted, scene.Omission{Edge: edge, Reason: omitted})
+		return nil
 	}
 	r.s.Edges = append(r.s.Edges, edge)
 	return nil

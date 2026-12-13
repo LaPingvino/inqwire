@@ -235,16 +235,25 @@ func (sh *Sheet) Prepare(s *scene.Scene) {
 		return
 	}
 	k := map[string]float64{}
-	for name, v := range sh.cascade(element{[]string{EDrawing}, nil, nil}, PhaseLayout) {
+	drawing := sh.cascade(element{[]string{EDrawing}, nil, nil}, PhaseLayout)
+	for name, v := range drawing {
 		if isKnob(name) {
 			k[name] = v.Num
 		}
 	}
-	switch sh.cascade(element{[]string{EDrawing}, nil, nil}, PhaseLayout)["label-rule"].Str {
+	switch drawing["label-rule"].Str {
 	case "horizontal":
 		k[scene.KnobAlong] = 0
 	case "along":
 		k[scene.KnobAlong] = 2
+	}
+	switch drawing["reduce"].Str {
+	case "never":
+		k[scene.KnobReduce] = scene.ReduceNever
+	case "needed":
+		k[scene.KnobReduce] = scene.ReduceNeeded
+	case "always":
+		k[scene.KnobReduce] = scene.ReduceAlways
 	}
 	f := sh.Fit
 	if f.MinType > 0 {

@@ -122,6 +122,8 @@ var Props = []Prop{
 		Doc: "how a DOT diagram's edges run: curves, straight segments through the channels between nodes, straight lines (Graphviz only), or horizontal and vertical runs (InqWire's router)"},
 	{Name: "edge-router", Kind: Layout, Type: TEnum, Values: []string{"graphviz", "inqwire", "repair"}, On: []string{EDrawing},
 		Doc: "who routes a DOT diagram's edges once its nodes are placed: Graphviz; InqWire's router (around node boxes and group titles, ports spread, crossings kept down); or Graphviz with only the edges through a node or a title rerouted by InqWire"},
+	{Name: "reduce", Kind: Layout, Type: TEnum, Values: []string{"never", "needed", "always"}, On: []string{EDrawing},
+		Doc: "the edges of a directed diagram that a longer path implies (A→C beside A→B→C): never left out; left out when needed (the type prints under the size class's size every other way; graph.reduce = 1, the default); or always (a dependency graph, where what leads to what is the point). Edges left out are noted (edges_omitted)"},
 	{Name: "edge-bundle", Kind: Layout, Type: TBool, On: []string{EDrawing},
 		Doc: "InqWire's router: edges with a common source or target share a port and a trunk, splitting as late as they can"},
 }
