@@ -14,3 +14,5 @@ draws them beside the maps.
 | `go-timeline.dot` | timeline, one rank per year | 16 boxes |
 | `go-nethttp.dot` | dense dependency graph (DAG) | ~40 packages, ~190 imports |
 | `arch-git-deps.dot` | package dependency tree with shared leaves | ~70 packages, ~190 edges |
+| `go-types.dot` | dense dependency graph with a deep chain of ranks | 38 packages, 180 imports |
+| `cmd-go.dot` | a large program's own package graph, deep paths | 47 packages, 246 imports |

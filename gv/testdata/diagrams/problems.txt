@@ -1,6 +1,8 @@
 arch-git-deps.dot
+cmd-go.dot
 go-nethttp.dot
 go-timeline.dot
+go-types.dot
 inqwire-packages.dot
   warning label_gap BurntSushi/toml
   warning label_gap geom
