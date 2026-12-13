@@ -114,38 +114,26 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if opt.DOT == nil {
 			return nil, ErrNoDOT
 		}
-		var err error
-		if s, err = opt.DOT.Parse(ctx, src); err != nil {
+		var (
+			err    error
+			reflow string
+		)
+		if s, res, reflow, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
 		}
-		if len(opt.Knobs) > 0 {
-			s.Knobs = map[string]float64{}
-			for n, v := range opt.Knobs {
-				s.Knobs[n] = v
-			}
+		if reflow != "" {
+			ps = append(ps, check.Problem{Severity: check.Info, Code: check.CodeReflow, Subject: "layout",
+				Message: fmt.Sprintf("laid out again for its target (%s): its type prints larger so (fit.reflow = 0, or reflow=false on the graph, keeps it as written)", reflow)})
 		}
-		if opt.Family != "" && s.Default.FontFamily == "" {
-			s.Default.FontFamily = opt.Family
-		}
-		if err := opt.DOT.Layout(ctx, s, opt.Measurer); err != nil {
-			return nil, err
-		}
-		if !opt.Target.IsZero() {
-			t, _ := s.ResolveTarget(opt.Target)
-			t.Height = opt.Target.Height
-			s.Target = t
-		}
-		if opt.Give != nil {
-			s.GiveOrder = opt.Give
-		}
-		res = fitDOT(s, opt)
 	default:
 		return nil, fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
 	}
 	co = check.Options{Unplaced: res.Unplaced, Moved: res.Moved, Displaced: res.Displaced, Dropped: res.Dropped}
 	var outcomes []check.Outcome
 	if f == DOT {
-		ps, outcomes = check.Evaluate(s, co)
+		var more []check.Problem
+		more, outcomes = check.Evaluate(s, co)
+		ps = append(more, ps...)
 		ps = append(ps, check.FitProblems(s.FitReport, len(res.Unplaced))...)
 		check.Sort(ps)
 	} else {
@@ -164,60 +152,18 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	return r, nil
 }
 
-// fitDOT labels a DOT diagram and, with a target, fits it: Graphviz
-// has laid it out and it is scaled into the target, so of the give
-// steps only minor-labels applies (spacing and type are Graphviz's);
-// the FitReport says so by what it gave.
-func fitDOT(s *scene.Scene, opt Options) label.Result {
-	res := label.Solve(s, opt.Measurer, opt.Solve)
-	s.Scale = 1
-	if s.Target.IsZero() {
-		return res
-	}
-	var gave []scene.GiveStep
-	for _, g := range s.Give() {
-		if g == scene.GiveMinorLabels && len(res.Unplaced) > 0 {
-			s.Fit = &scene.Fit{Labels: true}
-			res = label.Solve(s, opt.Measurer, opt.Solve)
-			gave = append(gave, g)
-		}
-	}
-	r := scaleInto(s)
-	r.Gave = gave
-	r.Fits = len(res.Unplaced) == 0 && r.Font >= r.MinType-1e-9
-	for _, u := range res.Dropped {
-		r.Dropped = append(r.Dropped, u.Name)
-	}
-	s.FitReport = r
-	return res
-}
-
 // scaleInto scales a laid-out, labelled diagram into its target: the
-// largest scale at which it fits the target less the printed margin,
-// held by fit.grow and fit.max-type. It sets Scene.Scale and returns
-// the report of sizes (what gave, and whether it fits, are the
+// largest scale at which it and its printed margin fit the target (at
+// most fit.tall-aspect times as tall as wide when the target gives no
+// height), held by fit.grow and fit.max-type. It sets Scene.Scale and
+// returns the report of sizes (what gave, and whether it fits, are the
 // caller's).
 func scaleInto(s *scene.Scene) *scene.FitReport {
 	t, spec := s.ResolveTarget(s.Target)
 	t.Height = s.Target.Height
-	m := s.Knob(scene.KnobMargin)
 	b := s.Bounds().Union(s.Canvas)
 	ordinary, smallest := label.TypeSizes(s)
-	scale := 1.0
-	if b.W() > 0 && b.H() > 0 {
-		scale = float64(t.Width-2*m) / b.W()
-		if t.Height > 0 {
-			scale = math.Min(scale, float64(t.Height-2*m)/b.H())
-		}
-	}
-	held := ""
-	if g := s.Knob(scene.KnobGrow); g > 0 && scale > g {
-		scale, held = g, "grow"
-	}
-	if mt := s.Knob(scene.KnobMaxType); mt > 0 && float64(ordinary*scale) > mt {
-		scale, held = mt/ordinary, "max-type"
-	}
-	scale = math.Max(scale, 1e-3)
+	scale, held := heldScale(s, fillScale(s, b.W(), b.H()), ordinary)
 	s.Scale = scale
 	r := &scene.FitReport{Class: t.Class, Width: t.Width, Height: t.Height, Scale: scale,
 		Font: float64(ordinary * scale), Smallest: float64(smallest * scale), MinType: s.MinType(spec), Held: held}
@@ -273,12 +219,12 @@ type Result struct {
 	// Fit is how the drawing was fitted to Options.Target, success
 	// included: size class, scale, type size, the give steps taken and
 	// every name left out; nil without a target.
-	Fit   *scene.FitReport
-	Nodes []Node
-	Edges      []Edge
-	Groups     []Group
-	Lines      []Line
-	Areas      []Area
+	Fit    *scene.FitReport
+	Nodes  []Node
+	Edges  []Edge
+	Groups []Group
+	Lines  []Line
+	Areas  []Area
 	// Labels are every label: names beside nodes and hubs, text inside
 	// nodes, edge labels, area names, group titles.
 	Labels []Label

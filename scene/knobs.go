@@ -23,6 +23,7 @@ const (
 	// scene: size classes (ClassSpec), per class.
 	KnobSizeFont     = "size.%s.font"
 	KnobSizeMinFont  = "size.%s.min-font"
+	KnobSizeMaxFont  = "size.%s.max-font"
 	KnobSizeMaxWidth = "size.%s.max-width"
 
 	// label: the ladder for a name with no room.
@@ -59,6 +60,7 @@ const (
 	KnobMargin     = "fit.margin"
 	KnobTallAspect = "fit.tall-aspect"
 	KnobReflow     = "fit.reflow"
+	KnobPolyline   = "fit.polyline"
 
 	// maplang: input checks.
 	KnobFarOutFactor = "check.far-out-factor"
@@ -88,9 +90,10 @@ var Properties = func() []Property {
 		{KnobSpacing, 0.6, "spacing shrinks the room around names and the margin to this share"},
 		{KnobTypeStep, 0.5, "type shrinks by this many points a step"},
 		{KnobGrow, 0, "the most a diagram scaled into its target may grow past its own size (1: never larger than its source says); 0: no limit"},
-		{KnobMaxType, 0, "the largest the ordinary type may print, in points; 0: no limit. A diagram scaled into its target grows no further; a map's type is no larger"},
+		{KnobMaxType, 0, "the largest the ordinary type may print, in points; 0: the size class's max-font. A diagram scaled into its target grows no further; a map's type is no larger"},
 		{KnobMargin, 4, "the white margin round a drawing whose canvas is not fixed (a DOT diagram), as printed, in points; it is counted inside the target, and 0 is none. A map prints its canvas, its own margin inside it"},
-		{KnobTallAspect, 1.4142, "a target with a width and no height is judged as this many times as tall as wide when a diagram's layouts are compared (reflow), so a long strip does not win by its width alone"},
+		{KnobTallAspect, 1.4142, "a DOT diagram drawn for a target with a width and no height may be at most this many times as tall as wide (its layouts are compared in that box when reflowing); 0: any height. A map keeps its own proportions"},
+		{KnobPolyline, 2, "a DOT diagram with at least this many edges per node whose type prints under the class's size, and whose source names no splines, draws its edges as straight segments (Graphviz splines=polyline) where curves tangle; 0: never"},
 		{KnobReflow, 1, "1: a DOT diagram drawn for a target whose layout as written prints its type under the class's size may be laid out again (another rank direction, wide ranks staggered, tighter spacing) when that prints it larger; 0: as written"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
 		{KnobFarOutKm, 5, "and further than this many kilometres"},
@@ -100,6 +103,7 @@ var Properties = func() []Property {
 		ps = append(ps,
 			Property{fmt.Sprintf(KnobSizeFont, c), k.Spec.Font, "ordinary label size at size class " + c + ", in printed points"},
 			Property{fmt.Sprintf(KnobSizeMinFont, c), k.Spec.MinFont, "smallest printed text that reads at size class " + c},
+			Property{fmt.Sprintf(KnobSizeMaxFont, c), k.Spec.MaxFont, "largest the ordinary type grows to at size class " + c + " when a drawing is scaled into a target larger than it needs (0: no limit)"},
 			Property{fmt.Sprintf(KnobSizeMaxWidth, c), k.Spec.MaxWidth, "widest target that counts as size class " + c + " (0: no limit)"})
 	}
 	sort.Slice(ps, func(i, j int) bool { return ps[i].Name < ps[j].Name })
@@ -135,13 +139,14 @@ func (s *Scene) ClassSpec(c SizeClass) (ClassSpec, bool) {
 	return ClassSpec{
 		Font:     s.Knob(fmt.Sprintf(KnobSizeFont, n)),
 		MinFont:  s.Knob(fmt.Sprintf(KnobSizeMinFont, n)),
+		MaxFont:  s.Knob(fmt.Sprintf(KnobSizeMaxFont, n)),
 		MaxWidth: s.Knob(fmt.Sprintf(KnobSizeMaxWidth, n)),
 	}, true
 }
 
 // ResolveTarget is t.Resolve with the class specs this scene's style
 // properties set: the class from the width by their max widths, the
-// spec of the class, its Font no larger than fit.max-type.
+// spec of the class, its Font no larger than MaxType.
 func (s *Scene) ResolveTarget(t Target) (Target, ClassSpec) {
 	if t.Class == "" {
 		t.Class = Poster
@@ -164,7 +169,7 @@ func (s *Scene) ResolveTarget(t Target) (Target, ClassSpec) {
 			t.Width = 1400
 		}
 	}
-	if mt := s.Knob(KnobMaxType); mt > 0 && spec.Font > mt {
+	if mt := s.MaxType(spec); mt > 0 && spec.Font > mt {
 		spec.Font = mt
 	}
 	return t, spec

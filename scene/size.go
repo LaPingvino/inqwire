@@ -27,6 +27,9 @@ type ClassSpec struct {
 	// MinFont is the smallest text that still reads; smaller printed
 	// text is the warning text_too_small.
 	MinFont float64
+	// MaxFont is the largest the ordinary type grows to when a drawing
+	// is scaled into a target larger than it needs (0: no limit).
+	MaxFont float64
 	// MaxWidth is the widest target that still counts as this class
 	// when a target gives no class (0: no limit).
 	MaxWidth float64
@@ -39,9 +42,9 @@ var Classes = []struct {
 	Class SizeClass
 	Spec  ClassSpec
 }{
-	{Pocket, ClassSpec{Font: 7, MinFont: 5.5, MaxWidth: 400}},
-	{Page, ClassSpec{Font: 8.5, MinFont: 6.5, MaxWidth: 1000}},
-	{Poster, ClassSpec{Font: 14, MinFont: 10}},
+	{Pocket, ClassSpec{Font: 7, MinFont: 5.5, MaxFont: 10, MaxWidth: 400}},
+	{Page, ClassSpec{Font: 8.5, MinFont: 6.5, MaxFont: 12, MaxWidth: 1000}},
+	{Poster, ClassSpec{Font: 14, MinFont: 10, MaxFont: 20}},
 }
 
 // Spec is the class's spec; ok is false for an unknown class.

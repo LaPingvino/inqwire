@@ -251,7 +251,6 @@ const (
 	LegendColumnGap = 10
 )
 
-
 // LegendFont is the font of legend rows: the scene default, a little
 // smaller.
 func LegendFont(s *scene.Scene) text.Font {

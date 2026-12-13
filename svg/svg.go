@@ -24,7 +24,7 @@ type Options struct {
 	// printed points, over the scene's own (style property fit.margin,
 	// default 4, which may be 0); 0 keeps the scene's.
 	Margin     float64
-	Background string  // CSS colour of a full-size background rectangle; "" none
+	Background string // CSS colour of a full-size background rectangle; "" none
 }
 
 // Render writes s as an SVG document. Labels must have been measured and

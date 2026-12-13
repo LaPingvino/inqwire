@@ -80,6 +80,7 @@ const (
 	CodeAreaLabelOff     = "area_label_off"
 	CodeLabelDropped     = "label_dropped"
 	CodeTextTooSmall     = "text_too_small"
+	CodeReflow           = "reflow"
 	// Input checks on a map's geography (maplang).
 	CodeGeoSwapped         = "geo_swapped"
 	CodeStationFarOut      = "station_far_out"
@@ -118,6 +119,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
 	{CodeLabelDropped, Info, "a label of less than major importance was left out for want of room (a minor stop's name on a crowded map); says what took its place"},
+	{CodeReflow, Info, "a DOT diagram was laid out again for its target (another rank direction, wide ranks staggered) because that prints its type larger"},
 	{CodeTextTooSmall, Warning, "as printed, the drawing's text is smaller than its type floor (fit.min-type, else the size class's min-font)"},
 	{CodeGeoSwapped, Warning, "a station lies far from the others, but with its two numbers swapped it would lie among them"},
 	{CodeStationFarOut, Warning, "a station lies far from all the others (maplang.FarOutFactor times their median spread): a digit off, or another place of the same name"},

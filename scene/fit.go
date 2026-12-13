@@ -81,6 +81,16 @@ func (s *Scene) MinType(spec ClassSpec) float64 {
 	return spec.MinFont
 }
 
+// MaxType is the type size ceiling for size class spec: style
+// property fit.max-type, or the class's MaxFont when that is 0; 0 is
+// no ceiling.
+func (s *Scene) MaxType(spec ClassSpec) float64 {
+	if v := s.Knob(KnobMaxType); v > 0 {
+		return v
+	}
+	return spec.MaxFont
+}
+
 // MayDrop reports whether a label of importance imp may be left out
 // under the scene's fit; forced is true when it must be (detail).
 func (s *Scene) MayDrop(imp Importance, stop bool) (may, forced bool) {

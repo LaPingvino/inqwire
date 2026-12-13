@@ -13,8 +13,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   through every fitting step.
 - Growth limits: style properties `fit.grow` (the most a diagram
   scaled into its target grows past its own size) and `fit.max-type`
-  (the largest ordinary type, for maps too); `FitReport.Held` says which
-  held it.
+  (the largest ordinary type, for maps too; 0 is the class's
+  `max-font`); `FitReport.Held` says which held it.
 - The printed size: `Size.PrintWidth`/`PrintHeight` and the same in
   `FitReport`, the margin included: the SVG's size. The margin is the
   style property `fit.margin` (default 4 pt, 0 for none), in printed
@@ -25,6 +25,27 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   floor and `text_too_small` are judged again as printed.
   `check.TextSize` is that check alone.
 - `FitReport.Smallest`: the printed size of the smallest text.
+- Reflow: a DOT diagram drawn for a target whose layout as written
+  prints its type under the class's size is laid out again in a few
+  fixed ways (the other rank direction, the sinks under a node
+  staggered over two or three ranks, both) and the one that prints
+  largest in the target's box is kept, the layout as written unless
+  another gains a tenth; the note `reflow` and `FitReport.Reflow` say
+  so. `fit.reflow = 0` or `reflow=false` on the graph keep it as
+  written. The timeline now prints at 7.7 pt in a pocket target, not
+  2.7; the UN chart at 4.2, not 1.6.
+- Dense diagrams (`fit.polyline`, default 2 edges per node) printed
+  under the class's size draw their edges as straight segments when the
+  source names no `splines`.
+- DOT fitting gives `spacing`: Graphviz lays the diagram out again with
+  `nodesep` and `ranksep` at `fit.spacing` of theirs, kept when it
+  prints larger.
+- A target with a width and no height lets a DOT diagram be at most
+  `fit.tall-aspect` (√2) times as tall as wide, so a long chain is not
+  scaled to a strip a page tall.
+- Size classes have a `max-font` (pocket 10, page 12, poster 20 pt):
+  by default a small diagram in a large target grows no larger.
+- The contact sheet shows each drawing at the size it prints.
 
 ### Changed
 

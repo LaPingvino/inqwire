@@ -77,6 +77,19 @@ func TestFamily(t *testing.T) {
 	}
 }
 
+// unlimited lifts every limit on a diagram's size: no max-font in any
+// class, any height.
+var unlimited = map[string]float64{"size.pocket.max-font": 0, "size.page.max-font": 0, "size.poster.max-font": 0, scene.KnobTallAspect: 0}
+
+// with is k and one more property.
+func with(k map[string]float64, name string, v float64) map[string]float64 {
+	out := map[string]float64{name: v}
+	for n, x := range k {
+		out[n] = x
+	}
+	return out
+}
+
 // A small diagram in a wide target grows no further than fit.grow and
 // fit.max-type allow, and says so.
 func TestGrowLimit(t *testing.T) {
@@ -88,20 +101,25 @@ func TestGrowLimit(t *testing.T) {
 		}
 		return r
 	}
-	free := draw(nil)
+	// By default the type grows to the class's max-font, no further.
+	def := draw(nil)
+	if def.Fit.Held != "max-type" || math.Abs(def.Fit.Font-12) > 1e-9 {
+		t.Errorf("default: %+v, want type held at the page class's 12 pt", def.Fit)
+	}
+	free := draw(unlimited)
 	if free.Fit.Scale <= 1.5 || free.Fit.Held != "" {
 		t.Fatalf("unlimited: %+v; the case tests nothing", free.Fit)
 	}
 	if math.Abs(free.Fit.PrintWidth-800) > 0.01 {
 		t.Errorf("unlimited: prints %v wide, want the target's 800", free.Fit.PrintWidth)
 	}
-	g := draw(map[string]float64{scene.KnobGrow: 1})
+	g := draw(with(unlimited, scene.KnobGrow, 1))
 	if g.Fit.Scale != 1 || g.Fit.Held != "grow" || g.Fit.PrintWidth >= 800 || !strings.Contains(g.Fit.String(), "grow limit") {
 		t.Errorf("grow 1: %+v", g.Fit)
 	}
-	mt := draw(map[string]float64{scene.KnobMaxType: 12})
-	if math.Abs(mt.Fit.Font-12) > 1e-9 || mt.Fit.Held != "max-type" || math.Abs(mt.Size.Font-12) > 1e-9 {
-		t.Errorf("max-type 12: fit %+v, size %+v", mt.Fit, mt.Size)
+	mt := draw(with(unlimited, scene.KnobMaxType, 16))
+	if math.Abs(mt.Fit.Font-16) > 1e-9 || mt.Fit.Held != "max-type" || math.Abs(mt.Size.Font-16) > 1e-9 {
+		t.Errorf("max-type 16: fit %+v, size %+v", mt.Fit, mt.Size)
 	}
 	// A map's type is no larger than max-type either.
 	r, err := inqwire.Draw(ctx, []byte(smallMap), inqwire.Options{Target: scene.Target{Width: 800}, Knobs: map[string]float64{scene.KnobMaxType: 7}})
@@ -130,9 +148,9 @@ func root(t *testing.T, b []byte) (w, h, vw, vh float64) {
 func TestPrintSize(t *testing.T) {
 	ctx := context.Background()
 	for _, margin := range []float64{-1, 0, 10} {
-		var k map[string]float64
+		k := unlimited
 		if margin >= 0 {
-			k = map[string]float64{scene.KnobMargin: margin}
+			k = with(unlimited, scene.KnobMargin, margin)
 		}
 		r, err := inqwire.Draw(ctx, []byte(smallDOT), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Width: 300, Height: 120}, Knobs: k})
 		if err != nil {
@@ -167,7 +185,7 @@ func TestPrintSize(t *testing.T) {
 // A host that shrinks the drawing afterwards records it; the report and
 // the problems then speak of the drawing as printed.
 func TestScaleBy(t *testing.T) {
-	r, err := inqwire.Draw(context.Background(), []byte(smallDOT), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Width: 300}})
+	r, err := inqwire.Draw(context.Background(), []byte(smallDOT), inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Width: 300}, Knobs: unlimited})
 	if err != nil {
 		t.Fatal(err)
 	}

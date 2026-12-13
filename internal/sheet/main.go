@@ -9,7 +9,8 @@
 //
 // Each drawing is made for its cell (inqwire.Options.Target, width -w
 // and class -size): a map is laid out at that size with the class's
-// type, a diagram scaled into it.
+// type, a diagram scaled into it; it is shown at the size it prints,
+// in a dashed cell.
 //
 // It also prints each map's problems (code and subject), the same list
 // the set test keeps in maplang/testdata/maps/problems.txt.
@@ -51,6 +52,7 @@ func main() {
 		name  string
 		inner []byte
 		vb    [4]float64
+		w, h  float64 // as shown
 		probs []check.Problem
 	}
 	var cells []cell
@@ -78,7 +80,11 @@ func main() {
 			fail(err)
 		}
 		vb := size(b)
-		cells = append(cells, cell{name, b, vb, probs})
+		pw, ph := printed(b)
+		if pw <= 0 || pw > *width {
+			pw, ph = *width, vb[3]**width/vb[2]
+		}
+		cells = append(cells, cell{name, b, vb, pw, ph, probs})
 		fmt.Printf("== %s\n", name)
 		for _, p := range probs {
 			if p.Code == check.CodeFit {
@@ -88,13 +94,15 @@ func main() {
 			fmt.Printf("  %s %s %s\n", p.Severity, p.Code, p.Subject)
 		}
 	}
-	// The sheet: each map scaled to the cell width, a caption under it.
+	// The sheet: each drawing at its printed size (the SVG's root width
+	// and height), scaled down to the cell when larger, a caption under
+	// it.
 	const gap, capH = 12.0, 16.0
 	var buf bytes.Buffer
 	rowH := map[int]float64{}
 	for i, c := range cells {
 		r := i / *cols
-		rowH[r] = max(rowH[r], c.vb[3]**width/c.vb[2])
+		rowH[r] = max(rowH[r], c.h)
 	}
 	totalH := gap
 	rows := (len(cells) + *cols - 1) / *cols
@@ -113,8 +121,8 @@ func main() {
 			}
 			c := cells[i]
 			x := gap + float64(k)*(*width+gap)
-			h := c.vb[3] * *width / c.vb[2]
-			fmt.Fprintf(&buf, `<svg x="%.1f" y="%.1f" width="%.1f" height="%.1f" viewBox="%g %g %g %g">`, x, y, *width, h, c.vb[0], c.vb[1], c.vb[2], c.vb[3])
+			fmt.Fprintf(&buf, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="#bbb" stroke-dasharray="2 2"/>`, x, y, *width, rowH[r])
+			fmt.Fprintf(&buf, `<svg x="%.1f" y="%.1f" width="%.1f" height="%.1f" viewBox="%g %g %g %g">`, x, y, c.w, c.h, c.vb[0], c.vb[1], c.vb[2], c.vb[3])
 			buf.Write(prefixIDs(body(c.inner), c.name+"-"))
 			buf.WriteString("</svg>\n")
 			warn, errs := 0, 0
@@ -177,6 +185,19 @@ func size(b []byte) [4]float64 {
 		vb[i], _ = strconv.ParseFloat(string(m[i+1]), 64)
 	}
 	return vb
+}
+
+var rootWH = regexp.MustCompile(`<svg[^>]* width="([0-9.]+)" height="([0-9.]+)"`)
+
+// printed is a drawing's printed size: its root width and height.
+func printed(b []byte) (w, h float64) {
+	m := rootWH.FindSubmatch(b)
+	if m == nil {
+		return 0, 0
+	}
+	w, _ = strconv.ParseFloat(string(m[1]), 64)
+	h, _ = strconv.ParseFloat(string(m[2]), 64)
+	return w, h
 }
 
 // body is what lies inside a drawing's outer <svg> element.
