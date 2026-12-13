@@ -859,10 +859,11 @@ reference, this the reasoning.
   of the layout; `TestPaintInvisibleToLayout` holds that the layout phase writes nothing paint.
   Graphviz's WebAssembly module is not safe for concurrent layouts, so DOT draws in tests are
   serialised.
-- **min-type as a hard floor.** With a floor set (`fit.min-type` or `fit.shrink`, from a sheet or
-  the host) on a fitted drawing, `Scene.TypeFloor` holds every text at or above it: label styles in
-  `Scene.Labels`, sublabels and badges in `label.measureBlock`, legend and note fonts. Without a
-  floor set nothing changes, so the goldens did not move. The first user's probe ("type 7 pt
+- **min-type as a hard floor.** On a map fitted to its target, `Scene.TypeFloor` (fit.min-type or
+  fit.shrink, else the class's min-font) holds every text at or above it: label styles in
+  `Scene.Labels`, sublabels and badges in `label.measureBlock`, legend and note fonts. A scaled DOT
+  diagram is judged after scaling as before. At pocket the crowded maps pay for it (Berlin,
+  Helsinki, Toronto: 17 errors more, their sublabels larger); the guide maps do not. The first user's probe ("type 7 pt
   (smallest 5.95 pt) … nothing had to give") is a test now.
 - **Ask agrees with Draw by construction.** A map's Ask drew a 15% ladder, so its nothing-given
   need could sit a step above a frame Draw fitted (319 against 306 pt). It now draws the target's

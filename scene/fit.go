@@ -91,17 +91,14 @@ func (s *Scene) MinType(spec ClassSpec) float64 {
 }
 
 // TypeFloor is the size no text of a map fitted to its target may
-// print under, when a floor is set (fit.min-type or fit.shrink, by the
-// source, a style sheet or the host): the hard floor of min-type, held
-// by every text, a station's second line, a badge and the legend's
-// rows included. 0 for none: a drawing that is not fitted, a diagram
-// that is scaled (its printed type is judged after scaling), or no
-// floor set, where the size class's min-font is a warning only.
+// print under: the hard floor of min-type (MinType: fit.min-type or
+// fit.shrink, by the source, a style sheet or the host, else the size
+// class's min-font), held by every text, a station's second line, a
+// badge and the legend's rows included. 0 for none: a drawing that is
+// not fitted, or a diagram that is scaled (its printed type is judged
+// after scaling).
 func (s *Scene) TypeFloor() float64 {
 	if s == nil || s.Fit == nil || !s.CanvasFixed || s.Target.IsZero() {
-		return 0
-	}
-	if s.Knob(KnobMinType) <= 0 && s.Knob(KnobShrink) <= 0 {
 		return 0
 	}
 	_, spec := s.ResolveTarget(s.Target)

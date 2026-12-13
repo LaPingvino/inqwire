@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/LaPingvino/inqwire"
 	"github.com/LaPingvino/inqwire/check"
@@ -165,6 +166,12 @@ at = [2, 1]
 	}
 	if r := draw(dotSrc, inqwire.Options{Style: own}); !has(r, "labels:horizontal") {
 		t.Errorf("Options.Style: the sheet's assertion not checked")
+	}
+	// A sheet file the map names, found through the host's Lookup.
+	fsys := fstest.MapFS{"mine.toml": {Data: []byte("[style]\nextends = \"gridline\"\n[style.asserts]\nall = [\"labels:horizontal\"]\n")}}
+	fileSrc := strings.Replace(mapSrc, `style = "gridline"`, `style = "mine.toml"`, 1)
+	if r := draw(fileSrc, inqwire.Options{Lookup: style.FSLookup(fsys)}); !has(r, "labels:horizontal") || !has(r, "markers:station=dot") {
+		t.Errorf("[map] style file: its and gridline's assertions not checked: %v", r.Assertions)
 	}
 	// A host's sheet wins over the source's.
 	if r := draw(mapSrc, inqwire.Options{Style: own}); has(r, "markers:station=dot") || !has(r, "labels:horizontal") {

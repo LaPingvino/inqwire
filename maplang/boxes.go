@@ -87,17 +87,17 @@ func placeBoxes(m *Map, meas text.Measurer) {
 		sum += heights[i]
 	}
 	gap := BoxGap
-	total := sum + gap*float64(len(order)-1)
+	total := sum + float64(gap*float64(len(order)-1))
 	area := inner
 	if _, lh, ok := label.LegendSize(s, meas); ok && (inner.H()-total)/2 < lh+gap {
 		// The centred block leaves the legend no room at its side: make
 		// it room there, the gaps between rows closing to half if need be.
 		g := gap
-		if sum+lh+g*float64(len(order)) > inner.H()+1e-9 {
+		if sum+lh+float64(g*float64(len(order))) > inner.H()+1e-9 {
 			g = (inner.H() - sum - lh) / float64(len(order))
 		}
 		if g >= BoxGap/2-1e-9 {
-			gap, total = g, sum+g*float64(len(order)-1)
+			gap, total = g, sum+float64(g*float64(len(order)-1))
 			corner := s.Legend.Corner
 			if corner == "" {
 				corner = scene.SE

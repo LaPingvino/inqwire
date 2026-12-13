@@ -65,7 +65,7 @@ built is an error naming its place (`rule.station.marker: wants one of …`).
 
 A selector is a type, classes and an id, as in CSS: `node`, `edge`, `line`, `group`, `area`,
 `legend`, `drawing` or `*`; then `.class` and `#id` parts (`station.interchange`, `line.river`,
-`#azul`, `.minor`). A bare word that is not a type is a class: `station` selects nodes of class
+`#azul`, `.ferry`). A bare word that is not a type is a class: `station` selects nodes of class
 `station` (a map's stations), `hub`/`box` groups of that kind. Classes come from the source: a
 map station's role (`station`, `interchange`, `terminus`), a line's mode and class (`ferry`,
 `river`), a box's class, a DOT element's `class` attribute.
@@ -110,7 +110,7 @@ shapes `capsule` and `connector`.
 - In DOT: `graph [style="technical"]` (or `style = "technical"` at the top of the graph). Graphviz's
   own style words (`filled`, `dashed`, `rounded`, …) stay Graphviz's; a cluster's `style=filled`
   is untouched.
-- On the command line: `inqwire draw --style schematic map.toml` or `--style my.toml`.
+- On the command line: `inqwire render --style schematic map.toml` (and `check`), or `--style my.toml`.
 - From a host: `Options.Style`, a `*style.Sheet`, replaces the source's sheet; `Options.Lookup`
   finds `extends` and sheet files the source names.
 
@@ -145,8 +145,8 @@ names. A test keeps house names and their typefaces out.
 | `schematic` | metro maps | octilinear, corners 0.9em, ticks for stops, rings for interchanges, heavy lines | `angles-in:octilinear:not=ferry`, `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
 | `flowline` | metro and tram maps | each line one flowing curve (`route-shape = "smooth"`), dots, warm paper | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
 | `gridline` | metro maps | octilinear on a coarse grid, sharp corners, dots | `angles-in:octilinear:not=ferry`, `markers:station=dot` |
-| `mainline` | national and regional rail | geography kept (`angles = "any"`), thin lines, open circles | its own |
-| `technical` | DOT diagrams | DejaVu Sans, straight segments, boxes, open arrows, black on white | its own |
+| `mainline` | national and regional rail | geography kept (`angles = "any"`), thin lines, open circles | `labels:horizontal`, `markers:interchange=circle`, `legend-clear` |
+| `technical` | DOT diagrams | DejaVu Sans, straight segments, boxes, open arrows, black on white | `labels:horizontal`, `legend-clear` |
 | `pocket-guide` | pocket transit guides | fitting only: min-type 6 (hard floor), give order `minor-labels, detail, spacing, type`; extends `base`, so combine it by extending it or copying its `[style.fit]` | `min-type:6`, `label-distance:2.4em`, `legend-clear` |
 
 Every shipped sheet's assertions hold on the fixtures it targets (`TestShippedSheetsHold`).
@@ -180,8 +180,9 @@ One fitting vocabulary serves both engines: InqWire for diagrams, InQuire for te
 | `reflow` | diagrams: change direction, stagger wide ranks | the switch (`fit.reflow`); folding long chains **(not built)** |
 | `give` | the order things give way | yes (`[map] give`, a sheet's, `Options.Give`) |
 
-**min-type is a hard floor.** When a fitted drawing has a floor set (`min-type` or `shrink`, from
-the sheet or the host), every text is held at or above it: names, sublabels, badges, the legend
+**min-type is a hard floor.** On a map fitted to its target, every text is held at or above the
+floor (`min-type` or `shrink` from the source, the sheet or the host, else the size class's
+`min-font`): names, sublabels, badges, the legend
 and notes. Sublabels are sized from the name's type but never under the floor. A name that
 cannot then find room gives way by the give order (dropped or leader-lined, and named); if
 nothing works the outcome is `fit_floor`, never a quietly smaller render. A fit report never says

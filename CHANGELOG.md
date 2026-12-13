@@ -25,8 +25,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ### Changed
 
-- A set min-type (or shrink) is a hard floor for every text of a fitted drawing: sublabels,
-  badges, the legend and notes included.
+- min-type (set, or the size class's min-font) is a hard floor for every text of a fitted map:
+  sublabels, badges, the legend and notes included.
 - `Ask` for maps draws the target's own width and refines each step by bisection
   (`AskRefine`), so a frame `Draw` fits with nothing given never needs more by Ask.
 - A name at the rim of a fixed canvas may slide back onto it; boxes leave the legend room when

@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/LaPingvino/inqwire"
@@ -96,6 +97,15 @@ func TestAskAgreesWithDrawMTS(t *testing.T) {
 		if p.Code == check.CodeTextTooSmall {
 			t.Errorf("%s %s", p.Code, p.Message)
 		}
+	}
+	// The same floor written in the map.
+	written := strings.Replace(string(src), "[map]\n", "[map]\nmin-type = 7\n", 1)
+	rw, err := inqwire.Draw(ctx, []byte(written), inqwire.Options{Target: opt.Target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rw.Fit == nil || rw.Fit.MinType != 7 || rw.Fit.Smallest < 7-1e-9 {
+		t.Errorf("[map] min-type = 7: %v", rw.Fit)
 	}
 	n, err := inqwire.Ask(ctx, src, opt)
 	if err != nil {

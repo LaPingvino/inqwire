@@ -73,7 +73,7 @@ func angleIn(set string, d geom.Point) bool {
 	case "orthogonal":
 		return ax <= eps || ay <= eps
 	case "octilinear":
-		return ax <= eps || ay <= eps || math.Abs(ax-ay) <= eps*math.Sqrt2
+		return ax <= eps || ay <= eps || math.Abs(ax-ay) <= float64(eps*math.Sqrt2)
 	}
 	return true
 }
@@ -132,8 +132,8 @@ func (c *checker) anglesIn(a scene.Assertion, laid bool, bad, fail func(string, 
 				continue
 			}
 			// A straight piece has its controls on the chord.
-			straight := math.Abs(cross(chord, p1.Sub(p0))) <= 1e-3*chord.Len()*chord.Len() &&
-				math.Abs(cross(chord, p2.Sub(p0))) <= 1e-3*chord.Len()*chord.Len()
+			straight := math.Abs(cross(chord, p1.Sub(p0))) <= float64(1e-3*chord.Len()*chord.Len()) &&
+				math.Abs(cross(chord, p2.Sub(p0))) <= float64(1e-3*chord.Len()*chord.Len())
 			var dirs []geom.Point
 			if straight {
 				dirs = []geom.Point{chord}
@@ -243,6 +243,19 @@ func (c *checker) minType(a scene.Assertion, laid bool, bad, fail func(string, .
 		if l.Label.Sub != "" && l.Label.SubSize > 0 && float64(l.Label.SubSize*scale) < min-1e-9 {
 			off = append(off, fmt.Sprintf("%s's second line at %s pt", l.Name(), num(float64(l.Label.SubSize*scale))))
 		}
+		if len(l.Label.Badges) > 0 && l.Label.BadgeSize > 0 && float64(l.Label.BadgeSize*scale) < min-1e-9 {
+			off = append(off, fmt.Sprintf("%s's badges at %s pt", l.Name(), num(float64(l.Label.BadgeSize*scale))))
+		}
+	}
+	if !c.s.Legend.Box.Empty() {
+		if f := float64(label.LegendFont(c.s).Size * scale); f < min-1e-9 {
+			off = append(off, fmt.Sprintf("the legend at %s pt", num(f)))
+		}
+		if len(c.s.Legend.Notes) > 0 {
+			if f := float64(label.NoteFont(c.s).Size * scale); f < min-1e-9 {
+				off = append(off, fmt.Sprintf("the notes at %s pt", num(f)))
+			}
+		}
 	}
 	if len(off) > 0 {
 		fail("%d texts print under %s pt: %s", len(off), num(min), places(off))
@@ -275,7 +288,7 @@ func (c *checker) labelDistance(a scene.Assertion, laid bool, bad, fail func(str
 		}
 		// A tenth of a font size of slack, as label_far has: the solver
 		// measures from the marker, the check from the node's drawn edge.
-		if g := c.anchorDist(l); g > max+0.1*label.FontOf(l.Style).Size {
+		if g := c.anchorDist(l); g > max+float64(0.1*label.FontOf(l.Style).Size) {
 			off = append(off, fmt.Sprintf("%s %s pt from it", l.Name(), num(g)))
 		}
 	}

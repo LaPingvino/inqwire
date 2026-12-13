@@ -147,6 +147,7 @@ give = ["detail", "type"]
 aspect = "keep"
 [rule."*"]
 "label.leader-cost" = 40
+label.reach = 2
 grid = "2em"
 corner-radius = 3
 `), nil)
@@ -161,8 +162,15 @@ corner-radius = 3
 	if s.KnobOn(scene.KnobReflow) {
 		t.Error("aspect = keep should keep a diagram as written")
 	}
-	if len(s.Give()) != 2 {
-		t.Errorf("give %v", s.Give())
+	if s.Knob(scene.KnobReach) != 2 {
+		t.Errorf("an unquoted dotted knob (label.reach = 2) should set it: %v", s.SheetKnobs)
+	}
+	if g := s.Give(); len(g) != 2 || g[0] != scene.GiveDetail {
+		t.Errorf("the sheet's give should beat the default: %v", g)
+	}
+	s.GiveOrder = []scene.GiveStep{scene.GiveType}
+	if g := s.Give(); len(g) != 1 {
+		t.Errorf("the source's or host's give should beat the sheet's: %v", g)
 	}
 	s.Knobs = map[string]float64{scene.KnobLeaderCost: 50}
 	if s.Knob(scene.KnobLeaderCost) != 50 {

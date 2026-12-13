@@ -244,7 +244,7 @@ func (l *layout) bundle() map[slotKey]float64 {
 			total += widths[i]
 		}
 		gap := l.opt.lineGap()
-		total += gap * float64(len(lines)-1)
+		total += float64(gap * float64(len(lines)-1))
 		x := -total / 2
 		for i, ln := range lines {
 			slots[slotKey{k, ln}] = x + widths[i]/2
@@ -295,7 +295,7 @@ func (l *layout) sizeStations(slots map[slotKey]float64) {
 		if nd.Shape == scene.Tick {
 			// A tick reaches its marker size past the lines, on the side
 			// of its name; the box covers either side.
-			d := 2*reach[v] + 2*nd.Size.X
+			d := float64(2*reach[v]) + float64(2*nd.Size.X)
 			nd.Size = geom.Pt(d, d)
 			continue
 		}

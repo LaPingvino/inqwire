@@ -478,7 +478,7 @@ func (r *renderer) tick(n *scene.Node, nid string) {
 	}
 	nrm := geom.Pt(dir.Y, -dir.X)
 	if l := n.XLabel; l != nil && l.Placed {
-		if c := l.Box.Center().Sub(n.Pos); c.X*nrm.X+c.Y*nrm.Y < 0 {
+		if c := l.Box.Center().Sub(n.Pos); float64(c.X*nrm.X)+float64(c.Y*nrm.Y) < 0 {
 			nrm = nrm.Scale(-1)
 		}
 	}
