@@ -307,14 +307,16 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	}
 	key := keyOf(f, src, opt)
 	var (
-		s      *scene.Scene
-		res    label.Result
-		ps     []check.Problem
-		co     check.Options
-		use    SheetUse
-		v      layoutVariant
-		height float64 // the target's height as drawn for
-		cap    float64 // a width fit's height cap, 0 none
+		s       *scene.Scene
+		res     label.Result
+		ps      []check.Problem
+		co      check.Options
+		use     SheetUse
+		v       layoutVariant
+		height  float64 // the target's height as drawn for
+		cap     float64 // a width fit's height cap, 0 none
+		samples *Samples
+		asked   = opt
 	)
 	switch f {
 	case Map:
@@ -337,9 +339,20 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			height = m.Target.Height
 		}
 		width := opt.Target.Width
-		d, err := drawMap(ctx, src, m, noSheet, opt, opt.Give, cap)
+		free := map[float64]freeSample{}
+		d, err := drawMap(ctx, src, m, noSheet, opt, opt.Give, cap, func(w float64, d *maplang.Drawing) { free[w] = freeOf(d) })
 		if err != nil {
 			return nil, err
+		}
+		if r := d.Scene.FitReport; r != nil && use.Fit != FitContent {
+			aspect := 0.0
+			if cap == 0 && height > 0 {
+				aspect = height / r.Width
+			}
+			if cap == 0 {
+				free[r.Width] = freeOf(d) // drawn for its target, free of a cap
+			}
+			samples = &Samples{key: keyOfSamples(src, asked, r.Class, aspect), at: free}
 		}
 		s, res, ps = d.Scene, d.Solve, append(d.Problems, unresolved(use)...)
 		if use.Err != nil {
@@ -418,7 +431,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	r := build(f, s, res, ps, outcomes)
 	r.check = co
 	r.Sheet = use
-	r.drawn = &drawnFor{key: key, size: r.Size, height: height, cap: cap, shrunk: 1}
+	r.drawn = &drawnFor{key: key, size: r.Size, height: height, cap: cap, shrunk: 1, samples: samples}
 	if s.FitReport != nil {
 		fr := *s.FitReport
 		fr.Gave = append([]scene.GiveStep(nil), fr.Gave...)
@@ -480,7 +493,7 @@ const (
 // says so. Each drawing is fitted afresh (its give order, its type),
 // at the target's size class. FitReport.FreeHeight is the height at
 // the target's width.
-func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt Options, give []scene.GiveStep, cap float64) (*maplang.Drawing, error) {
+func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt Options, give []scene.GiveStep, cap float64, seen func(float64, *maplang.Drawing)) (*maplang.Drawing, error) {
 	if cap <= 0 || opt.Target.IsZero() {
 		return maplang.DrawMapContext(ctx, m, opt.mapOptions(give))
 	}
@@ -510,6 +523,9 @@ func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt 
 		d, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
 		if err != nil {
 			return nil, 0, err
+		}
+		if seen != nil {
+			seen(w, d) // drawn free at w
 		}
 		_, ph := d.Scene.PrintSize()
 		return d, ph, nil
@@ -718,6 +734,9 @@ type drawnFor struct {
 	height float64 // the target's height drawn for, the fit applied
 	cap    float64 // a width fit's height cap, 0 none
 	shrunk float64 // the scale ShrinkTo brought it to its cap by, 1 none
+	// samples are a map's drawings free of a cap (its own, the cap
+	// search's), for Ask
+	samples *Samples
 	// a DOT diagram's laid-out scene and layout
 	scene   *scene.Scene
 	variant layoutVariant

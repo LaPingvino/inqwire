@@ -229,7 +229,7 @@ func TestAskWorkersAndPrior(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(one) != fmt.Sprint(many) {
+	if needsText(one) != needsText(many) {
 		t.Errorf("one at a time %v, eight %v", one.Steps, many.Steps)
 	}
 	r, err := inqwire.Draw(ctx, src, opt)
@@ -244,7 +244,7 @@ func TestAskWorkersAndPrior(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(withPrior) != fmt.Sprint(many) {
+	if needsText(withPrior) != needsText(many) {
 		t.Errorf("with a prior %v, without %v", withPrior.Steps, many.Steps)
 	}
 	used := inqwire.AskDraws() - before
@@ -262,7 +262,7 @@ func TestAskWorkersAndPrior(t *testing.T) {
 		t.Fatal(err)
 	}
 	opt.Ask.Prior = other
-	if n, err := inqwire.Ask(ctx, src, opt); err != nil || fmt.Sprint(n) != fmt.Sprint(many) {
+	if n, err := inqwire.Ask(ctx, src, opt); err != nil || needsText(n) != needsText(many) {
 		t.Errorf("with another target's prior %v (%v), without %v", n, err, many.Steps)
 	}
 }

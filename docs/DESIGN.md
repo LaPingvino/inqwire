@@ -1387,6 +1387,92 @@ Measured on the whole set (both changes): 252 and 800 pt unchanged; 300 pt error
 294.48 column 411 → 371 (porto 4 → 1, berlin 83 → 58), at 252 × 391 195 → 157 (norway-rail 62 →
 24, legend problems 57 → 22). No map gained errors.
 
+### Choices that hold still
+
+A map's enlargement of a crowded centre (`expand.grow`'s `GrowFactors`, the automatic centre's
+`AutoFactors`) is chosen on probe drawings, each with nothing given. Their problem counts move with
+any small change to the solver's costs: Berlin at 300 pt flipped from 3 to 2.2 (crossings 20 →
+66) on a cost change elsewhere last round. Dumped per factor, the probes' scores move by 2% for
+one name a letter longer (Berlin at 252 pt: 2.2 from 5509 to 5624, its rival 3 at 5388), and on a
+small map by two errors (lisbon-suburban at 300 pt: factor 1.25 from 53 to 74 for a 5% change to
+the consistency weight, the plain map at 75). Comparing each candidate with a running best decided
+by whichever noise came last.
+
+Now:
+
+- **Every candidate is scored, then one rule picks** (`steadyChoice`): the map as written (the
+  plain map for the automatic centre) is kept unless another candidate is better by more than
+  `ChoiceSlack` (3) or `ChoiceShare` (4%) of the best score, whichever is more, or draws with
+  nothing left to fix while it does not; then the best wins, the smaller factor on a tie. The
+  comparison no longer depends on the order the candidates came in.
+- **Crossings count, as errors** (`choiceScore`: an error 10, a warning 1, a name left out 1, a
+  crossing of lines 10). The candidates share the crossings the network makes anyway; what one adds
+  is a knot of the layout, which no label cost or name moves. On Berlin they set the factors far
+  apart, beyond the noise (at 300 pt crossings 264, 271, 129, 70 for 1, 1.6, 2.2, 3).
+- **The legend's places are ordered strictly**: costs quantised (`Q`) and compared exactly, the
+  fixed order on a tie, where an epsilon in the comparison was no order at all.
+- `TestChoicesSteady` draws every map of the set as is, with the preference and consistency
+  weights 5% off, and with one name a letter longer, at 300 pt (`INQWIRE_STABILITY=full`: 252, 300
+  and 800 pt), and fails on any choice that differs.
+
+Measured with the full test: the old rule flipped three choices (berlin at 300, lindau at 800,
+toronto at 252). Tried: a margin alone (first within 4% of the best) flipped six, since it moves the
+cliff and the noise is larger; with crossings counted one; with a slack of 25 none, but that kept
+small maps plain whose growth is clearly better at their own size (lisbon-suburban 16 against 10,
+lisbon 23 against 10: goldens and Muĉjo's clean maps broke), and cost 7 errors at 252 pt. Kept:
+the rule above, which flips two, both small maps at 300 pt between the map as written and a grown
+centre (lisbon-suburban, porto). Their probes move by two errors on these changes (lisbon-suburban's
+factor 1.25 from 53 to 74 with the consistency weight 5% off, the map as written at 75); no margin
+that lets a small map's clearly better factor win holds that. The test logs them as known.
+
+On the whole set (against the drawings after the cap and give changes above): 300 pt errors 69 →
+63, warnings 429 → 367, crossings 335 → 276 (Berlin 66 → 20, Helsinki 38 → 30); 800 pt errors 3 →
+3, warnings 59 → 67 (three maps keep their factor as written, a warning or two each); 252 pt errors
+99 → 106, all but one from toronto (grown → as written, 12 → 20; one of the old rule's flips, its
+probes 46, 33, 41, 17 at its own size); 150–190 pt errors 1421 → 1413; the guide sheet 371 → 368 and
+157 → 159. Goldens: every map at its own size draws as before (problems.txt unchanged; lisbon's
+golden SVG unchanged).
+
+### Ask resumes### Ask resumes
+
+Ask's grid was anchored at each target's width (index 0), so two targets shared no widths and no
+drawing could be handed on. Now the widths other than the target's are the rungs of one ladder,
+(1 + `Step`)^k pt rounded to 1/100 pt (made by repeated products, each rounded on its own and none
+added: identical on every platform), from `Min` to `Max` times the target's; the target's own
+width stays index 0, so a Draw at the target still agrees with the need. `Needs.Samples` carries
+every width drawn free of a cap (whether it fits having given what, its printed size and type)
+and those it was handed; `AskOptions.Samples` takes them back, `MergeSamples` joins several. They
+are keyed by Draw's key without the target's width and height, with the size class and the
+frame's proportions, so samples of other knobs, sheets, give orders or sources are ignored. A
+Draw's own drawings free of a cap (the target's, the cap search's) come along with a Prior.
+
+The samples are a cache, not knowledge: the search reads only what it asked for in its own
+rounds, and a width found among the samples counts as drawn without a drawing. So the answer is
+the same with or without them (a non-monotone map's need would otherwise depend on which targets
+were asked before; InQuire asks several at once). `TestAskSamplesResume` holds that on cp-porto
+in the pocket-guide sheet, 252 × 391 under a width fit: cold 11 drawings; the same Ask with its
+samples 1 (the target's capped drawing, which is not a free sample); the same width under a 600 pt
+cap 11 cold, 1 with the 391 pt samples (only the target's own capped drawing is new: the cap
+search's other widths are reusable across caps); at 300 pt 11 either way (its search stays near
+its own target and shares no rung with the 252 pt one; before the choices above changed cp-porto,
+15 against 8).
+
+Wall time of one cold Draw + Ask (askbench, median of three, on a shared VPS: noisy, runs within one
+config vary by up to 1.8×), 0.9.0's code against this round: the guide maps at 189.64 × 294.48
+26.6 → 24.0 s, at 252 × 391 41.2 → 18.4 s, at 300 × 466 17.6 → 20.6 s; Berlin at 252 pt 50.7 →
+60.6 s. A cold Ask is not made faster by the samples, which pay off on the next Ask; the changes
+here are within the noise but for 252 × 391 (the cap search no longer narrows below the width
+that meets the cap).
+
+The grid moved from widths relative to the target to the absolute ladder, so every map's needs
+moved slightly (by under one 2% step).
+
+Not done: snapping the cap search's widths to the ladder (so Ask's other widths could take them)
+was tried and bought nothing on the guide (cp-porto with a Prior: 14 drawings either way; Ask's
+probes are spread over its range and seldom land on the narrowed width), and it cost the narrowed
+width up to 2%, so it is not kept. The target's own capped drawing is not rebuilt from samples:
+it would need the frame's judgement (errors, the legend) in every sample.
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted

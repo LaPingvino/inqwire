@@ -32,6 +32,11 @@ type Needs struct {
 	// Steps are what it needs with nothing given, then after each step
 	// of its give order that applies to it, in that order.
 	Steps []Need
+	// Samples are the widths a map was drawn at to answer (and those
+	// it was handed), for AskOptions.Samples: a later Ask of the same
+	// source with the same options, whatever its target's width, draws
+	// none of them again. Nil for a DOT diagram.
+	Samples *Samples
 }
 
 // Need is the smallest frame a drawing fits in, having given some
@@ -102,6 +107,13 @@ type AskOptions struct {
 	// Workers is how many widths are drawn at once: 0 for
 	// runtime.GOMAXPROCS, at most Probes; 1 draws one at a time.
 	Workers int
+	// Samples are an earlier Ask's Needs.Samples (or several merged,
+	// MergeSamples): widths it drew are not drawn again. Only samples
+	// drawn of the same source with the same options but the target's
+	// width and height (its size class and, without a width fit, its
+	// proportions the same) are used; the answer is the same as
+	// without them, only cheaper.
+	Samples *Samples
 	// NotBelow does not search a map's needs below the target's width:
 	// a step that fits at the target's width is answered with the
 	// target's own drawing (Need.AtTarget), the Prior's when given, so
@@ -329,6 +341,7 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		prior = nil
 	}
 	ao := opt.Ask.withDefaults()
+	asked := opt // (the samples' key: Draw's, of the options as given)
 	opt = opt.settle(use)
 	use.Sheet.Prepare(m.Scene)
 	if t.IsZero() {
@@ -362,12 +375,12 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	never := len(give) + 1
 	// fitAt is how many steps of the give order a drawing gave to fit
 	// (never: it does not fit having given them all).
-	fitAt := func(r *scene.FitReport) int {
-		if r == nil || !r.Fits {
+	fitAt := func(fits bool, gave []scene.GiveStep) int {
+		if !fits {
 			return never
 		}
 		k := 0
-		for _, gv := range r.Gave {
+		for _, gv := range gave {
 			j := k
 			for j < len(give) && give[j] != gv {
 				j++
@@ -387,16 +400,43 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 			w = r.Narrowed // (the width asked; it drew narrower under its cap)
 		}
 		if w == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height && prior.drawn.sameAs(cap) {
-			x := sample{fitAt(r), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, float64(r.Font * prior.drawn.shrunk)}
+			x := sample{fitAt(r.Fits, r.Gave), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, float64(r.Font * prior.drawn.shrunk)}
 			if prior.drawn.shrunk < 1 && x.font < r.MinType-1e-9 {
 				x.fitAt = never // shrunk under the floor, as a fresh drawing says
 			}
 			memo[0] = x
 		}
 	}
+	// the samples handed in (AskOptions.Samples, the Prior's): a cache
+	// only, read when a width is drawn, so the answer is as without it
+	key := keyOfSamples(src, asked, rt.Class, aspect)
+	cache := map[float64]freeSample{}
+	var drawnPrior *Samples
+	if opt.Ask.Prior != nil && opt.Ask.Prior.drawn != nil {
+		drawnPrior = opt.Ask.Prior.drawn.samples
+	}
+	for _, ss := range []*Samples{ao.Samples, drawnPrior} {
+		if ss != nil && ss.key == key {
+			for w, x := range ss.at {
+				cache[w] = x
+			}
+		}
+	}
+	var mu sync.Mutex
+	drew := map[float64]freeSample{}
+	seen := func(w float64, d *maplang.Drawing) {
+		mu.Lock()
+		drew[w] = freeOf(d)
+		mu.Unlock()
+	}
 	draw := func(ctx context.Context, i int) (sample, error) {
-		askDraws.Add(1)
 		w := g.width(i)
+		if i != 0 || cap == 0 {
+			if x, ok := cache[w]; ok {
+				return sample{fitAt: fitAt(x.fits, x.gave), w: x.w, h: x.h, font: x.font}, nil
+			}
+		}
+		askDraws.Add(1)
 		tt := scene.Target{Width: w, Class: rt.Class}
 		switch {
 		case i == 0:
@@ -422,15 +462,18 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		if i == 0 {
 			c = cap
 		}
-		d, err := drawMap(ctx, src, mm, noSheet, o, give, c)
+		d, err := drawMap(ctx, src, mm, noSheet, o, give, c, seen)
 		if err != nil {
 			return sample{}, err
 		}
+		if c == 0 {
+			seen(w, d)
+		}
 		r := d.Scene.FitReport
 		pw, ph := d.Scene.PrintSize()
-		x := sample{fitAt: fitAt(r), w: pw, h: ph}
+		x := sample{fitAt: never, w: pw, h: ph}
 		if r != nil {
-			x.font = r.Font
+			x.fitAt, x.font = fitAt(r.Fits, r.Gave), r.Font
 		}
 		if c > 0 && ph > c+capSlack {
 			// shrunk to its cap, as Draw does (ShrinkTo): its type with it
@@ -463,6 +506,10 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 			n.Steps = append(n.Steps, x)
 			last = x
 		}
+	}
+	n.Samples = &Samples{key: key, at: cache}
+	for w, x := range drew {
+		n.Samples.at[w] = x
 	}
 	return n, nil
 }
@@ -506,11 +553,12 @@ type sample struct {
 	w, h, font float64
 }
 
-// grid is Ask's widths: index 0 the target's, each index Step wider
-// than the one below, from Min to Max times the target's width, each
-// rounded to 1/100 pt. The widths are made by repeated products, each
-// rounded on its own, so every platform makes the same (docs/
-// DESIGN.md, "Floating point").
+// grid is Ask's widths for one target: index 0 the target's own, then
+// the rungs of one ladder of widths (ladder) above and below it, from
+// Min to Max times the target's width. The ladder is the same for
+// every target, so Asks of one map for other targets draw the same
+// widths, and an earlier Ask's samples (AskOptions.Samples) answer a
+// later one's.
 type grid struct {
 	up, down []float64 // up[0] = down[0] = the target's
 	lo, hi   int       // the smallest and largest index
@@ -518,23 +566,114 @@ type grid struct {
 
 func newGrid(t float64, o AskOptions) grid {
 	g := grid{up: []float64{t}, down: []float64{t}}
-	r := 1 + o.Step
-	for w := t; ; {
-		w = float64(w * r)
-		if w > float64(t*o.Max)+1e-9 {
-			break
+	l := ladder(o.Step)
+	top, bottom := float64(t*o.Max)+1e-9, float64(t*o.Min)-1e-9
+	for _, w := range l {
+		if w > t+0.005 && w <= top {
+			g.up = append(g.up, w)
 		}
-		g.up = append(g.up, math.Round(float64(w*100))/100)
 	}
-	for w := t; ; {
-		w = w / r
-		if w < float64(t*o.Min)-1e-9 {
-			break
+	for i := len(l) - 1; i >= 0; i-- {
+		if w := l[i]; w < t-0.005 && w >= bottom {
+			g.down = append(g.down, w)
 		}
-		g.down = append(g.down, math.Round(float64(w*100))/100)
 	}
 	g.lo, g.hi = -(len(g.down) - 1), len(g.up)-1
 	return g
+}
+
+// ladderTop is the widest rung, in points.
+const ladderTop = 20000.0
+
+var ladders sync.Map // step → []float64
+
+// ladder is the rungs of Ask's widths for a step: (1+step)^k pt for k
+// = 0, 1, …, each rounded to 1/100 pt, up to ladderTop. They are made
+// by repeated products, each rounded on its own and none added, so
+// every platform makes the same (docs/DESIGN.md, "Floating point").
+func ladder(step float64) []float64 {
+	if l, ok := ladders.Load(step); ok {
+		return l.([]float64)
+	}
+	var out []float64
+	r := 1 + step
+	for x := 1.0; x <= ladderTop; x = float64(x * r) {
+		if w := math.Round(float64(x*100)) / 100; len(out) == 0 || w > out[len(out)-1] {
+			out = append(out, w)
+		}
+	}
+	ladders.Store(step, out)
+	return out
+}
+
+// Samples are the widths a map was drawn at, free of any height cap,
+// for Ask to take back (AskOptions.Samples): each width's outcome
+// with its whole give order allowed. They are keyed by what a
+// drawing depends on but the target's width and height: the source,
+// the options, the size class and the frame's proportions.
+type Samples struct {
+	key sampleKey
+	at  map[float64]freeSample
+}
+
+// Len is how many widths the samples hold.
+func (s *Samples) Len() int {
+	if s == nil {
+		return 0
+	}
+	return len(s.at)
+}
+
+// MergeSamples merges samples of one drawing (those of another are
+// left out: the first's key wins).
+func MergeSamples(ss ...*Samples) *Samples {
+	var out *Samples
+	for _, s := range ss {
+		if s == nil {
+			continue
+		}
+		if out == nil {
+			out = &Samples{key: s.key, at: map[float64]freeSample{}}
+		}
+		if s.key != out.key {
+			continue
+		}
+		for w, x := range s.at {
+			out.at[w] = x
+		}
+	}
+	return out
+}
+
+// sampleKey is what a free drawing at a width depends on: Draw's key
+// with the target's width and height left out, its size class kept,
+// and the frame's proportions (height over width, 0 for a width fit).
+type sampleKey struct {
+	draw   drawKey
+	aspect float64
+}
+
+func keyOfSamples(src []byte, opt Options, class scene.SizeClass, aspect float64) sampleKey {
+	k := keyOf(Map, src, opt)
+	k.target = scene.Target{Class: class}
+	return sampleKey{draw: k, aspect: aspect}
+}
+
+// freeSample is a map drawn free at one width: whether it fits having
+// given what, and its printed size and type.
+type freeSample struct {
+	fits       bool
+	gave       []scene.GiveStep
+	w, h, font float64
+}
+
+func freeOf(d *maplang.Drawing) freeSample {
+	pw, ph := d.Scene.PrintSize()
+	x := freeSample{w: pw, h: ph}
+	if r := d.Scene.FitReport; r != nil {
+		x.fits, x.gave, x.font = r.Fits, append([]scene.GiveStep(nil), r.Gave...), r.Font
+	}
+	return x
 }
 
 func (g grid) width(i int) float64 {

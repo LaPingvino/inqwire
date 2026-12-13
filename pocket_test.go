@@ -166,7 +166,7 @@ func TestAskWidthFitHeightCap(t *testing.T) {
 		t.Fatal(err)
 	}
 	used := inqwire.AskDraws() - before
-	if fmt.Sprint(with) != fmt.Sprint(n) {
+	if needsText(with) != needsText(n) {
 		t.Errorf("with the prior %v, without %v", with.Steps, n.Steps)
 	}
 	free := opt
@@ -279,7 +279,7 @@ func TestNoStyle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(n) != fmt.Sprint(m) {
+	if needsText(n) != needsText(m) {
 		t.Errorf("Ask in no sheet %v, plain %v", n.Steps, m.Steps)
 	}
 }
@@ -320,7 +320,7 @@ func TestAskNotBelow(t *testing.T) {
 		t.Errorf("full search %v, NotBelow %v", full.Steps, n.Steps)
 	}
 	again, err := inqwire.Ask(ctx, src, opt)
-	if err != nil || fmt.Sprint(again) != fmt.Sprint(n) {
+	if err != nil || needsText(again) != needsText(n) {
 		t.Errorf("not deterministic: %v, then %v (%v)", n.Steps, again, err)
 	}
 }
@@ -395,7 +395,7 @@ func TestAskPriorAcrossCaps(t *testing.T) {
 	}
 	cold, coldN := ask(0, nil)
 	warm, warmN := ask(0, draw(2000)) // a cap that does not bind
-	if warmN >= coldN || fmt.Sprint(cold) != fmt.Sprint(warm) {
+	if warmN >= coldN || needsText(cold) != needsText(warm) {
 		t.Errorf("a prior under a cap that did not bind: %d drawings, %d without; %v, %v", warmN, coldN, warm.Steps, cold.Steps)
 	}
 	// 60 pt: narrowed to its floor and still too tall, shrunk.
@@ -405,7 +405,7 @@ func TestAskPriorAcrossCaps(t *testing.T) {
 	}
 	cold, _ = ask(60, nil)
 	warm, _ = ask(60, shrunk)
-	if fmt.Sprint(cold) != fmt.Sprint(warm) {
+	if needsText(cold) != needsText(warm) {
 		t.Errorf("with a shrunk prior %v, without %v", warm.Steps, cold.Steps)
 	}
 }

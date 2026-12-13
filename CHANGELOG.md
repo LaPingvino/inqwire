@@ -6,6 +6,24 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Changed
+
+- **Steady enlargement choices.** `expand.grow` and the automatic centre score every candidate
+  (problems, names left out, and crossings of lines as errors) and keep the map as written unless
+  another is better by more than `ChoiceSlack` (3) or `ChoiceShare` (4%), or clean where it is
+  not; then the best. On a 5% change to unrelated label weights or one name a letter longer, the
+  set at 252/300/800 pt flips two choices (two small maps at 300 pt), not three
+  (`TestChoicesSteady`). Berlin at 300 pt keeps 3 (20 crossings, not 66).
+- The legend's places are ordered by quantised cost, compared exactly.
+- **Ask's widths are one ladder** for every target ((1 + Step)^k pt, the target's own width
+  added), so needs move slightly (under one step).
+
+### Added
+
+- **Resumable Ask**: `Needs.Samples` (every width drawn free of a cap), `AskOptions.Samples`
+  takes them back, `MergeSamples`; a Prior brings Draw's free drawings. A cache only: answers are
+  the same with or without. cp-porto at 252 pt asked again under another cap: 1 drawing, not 11.
+
 ## [0.9.1] - 2026-12-13
 
 What the first user of 0.9 found, and the open items of the pocket round (docs/DESIGN.md, "The

@@ -289,8 +289,10 @@ crowded centres with every label present and none readable.
 
 **Negotiation.** `inqwire.Ask` states the needs before anything is drawn: the smallest frame with
 nothing given and after each give step, with the type it prints at. For a map it draws widths on a
-grid around the target's own (2% apart, from a quarter to twice the target's; `AskOptions`),
-several at once: when the target's width fits having given a step, that step's need is where the
+grid: the target's own width and the rungs of one ladder of widths 2% apart, the same for every
+target, from a quarter to twice the target's (`AskOptions`), several at once; the widths it drew
+come back in `Needs.Samples`, and a later Ask handed them (`AskOptions.Samples`, for another target
+too) draws none of them again and answers the same: when the target's width fits having given a step, that step's need is where the
 run of fitting widths holding the target ends below; else a boundary above the target found by
 probing (where fitting is not monotone in width, a fitting run between probes can be missed).
 Each step's need reads only whether the map fits having given that step's prefix of the give
