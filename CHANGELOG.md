@@ -6,6 +6,20 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Changed
+
+- **A capped fit keeps names before a clear legend.** Under a height cap a narrowed drawing whose
+  legend is clear no longer beats the frame of the cap when it leaves names without a place that
+  the frame places: then the two are compared by their errors, the unplaced names among them
+  (porto in a 306 × 300 pt column: framed, 0 errors, not 136 pt wide losing names).
+- **Ambiguous places cost what a leader does.** Once a name is offered leader places, each of its
+  places nearer another station than its own costs a leader more, so a free leader place wins over
+  a name read as its neighbour's (lisbon-metro at 252 pt in flowline: 5 errors → 3; Helsinki at 800 pt: 2 → 0; the set with
+  no target: 132 errors → 103, 331 warnings → 285). The
+  name of a station a `terminus` assertion names is never set on a leader (`scene.Label.NoLeader`).
+- A name left without a place because of the legend is one error (`label_unplaced`), not two (no
+  `legend_overlap` for the same name).
+
 ## [0.12.0] - 2026-12-13
 
 ### Added

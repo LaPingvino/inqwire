@@ -590,7 +590,33 @@ func (r *reader) read(raw map[string]any) error {
 	r.markInterchanges()
 	r.rank()
 	r.badges()
+	r.holdTermini()
 	return r.resolveExpand()
+}
+
+// holdTermini keeps the name of every station or hub a terminus
+// assertion names off leader lines (scene.Label.NoLeader): the
+// assertion holds it by its station, so a leader would only trade a
+// name without a place for a failed assertion, and keep a fit from
+// giving the way that brings it back.
+func (r *reader) holdTermini() {
+	s := r.m.Scene
+	for _, a := range s.Assertions {
+		if a.Kind != "terminus" || len(a.Args) != 2 {
+			continue
+		}
+		ref := a.Args[1]
+		for _, n := range s.Nodes {
+			if n.XLabel != nil && (n.ID == ref || n.XLabel.Lines()[0] == ref) {
+				n.XLabel.NoLeader = true
+			}
+		}
+		for _, g := range s.Groups {
+			if g.Label != nil && (g.ID == ref || g.Label.Lines()[0] == ref) {
+				g.Label.NoLeader = true
+			}
+		}
+	}
 }
 
 // rank gives every station's name its importance (scene.Importance),

@@ -147,6 +147,8 @@ type cand struct {
 	own  float64
 	off  float64 // an area name: the fraction of it off its own area
 	hard string  // first hard collision with a fixed thing, "" none
+	// ambiguous says the place is nearer another node than its own.
+	ambiguous bool
 	// base and baseHard are static and hard without the legend.
 	base     float64
 	baseHard string
@@ -725,7 +727,7 @@ func (sv *solver) offerLeaders() bool {
 	}
 	var grown []int
 	for i, it := range sv.items {
-		if it.leadered || !leaderable(it.ref) || sv.hardConflict(i) == "" {
+		if it.leadered || !leaderable(it.ref) || sv.hardConflict(i) == "" || it.ref.Label.NoLeader {
 			continue
 		}
 		it.leadered = true
@@ -739,6 +741,23 @@ func (sv *solver) offerLeaders() bool {
 			continue
 		}
 		n := len(it.cands)
+		// A leader is the last resort before a name is taken for another
+		// station's: for a name that gets leader places, each of its
+		// places nearer another node than its own (Ambiguity, reported as
+		// label_unplaced) costs a leader more, so a free leader place
+		// beats it. Ambiguity cost what a leader does, and the least
+		// curve of a line nearby decided between an error and a clean
+		// leader (lisbon-metro's Campo Grande at 252 pt in flowline).
+		// Collisions with nodes and names already cost more than a
+		// leader where they are large, and cheap where they are slight,
+		// which a fit mends better by giving way than a leader does.
+		for ci := range it.cands {
+			c := &it.cands[ci]
+			if c.ambiguous && !c.drop {
+				c.base = Q(c.base + sv.w.Leader)
+				c.static = Q(c.static + sv.w.Leader)
+			}
+		}
 		for vi := range it.vars {
 			for _, c := range sv.leaders(a, it.vars[vi].size.X, it.vars[vi].size.Y, it.fs, sideOrder(it.ref.Label.Hint)) {
 				c.wrap = vi
@@ -1246,6 +1265,7 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 			// A reader would take the label for n's: it must be nearer
 			// its own node's centre than any other node's.
 			c.static += sv.w.Ambiguity
+			c.ambiguous = true
 			if c.hard == "" {
 				c.hard = "the room of node " + n.ID + " (nearer to it than to its own)"
 			}

@@ -323,7 +323,11 @@ func TestFloorAboveClassType(t *testing.T) {
 	if len(unplaced) != len(f.Unplaced) {
 		t.Errorf("%d label_unplaced, the fit report says %v", len(unplaced), f.Unplaced)
 	}
-	if len(unplaced) > 0 && !strings.Contains(floor, fmt.Sprintf("%d names find no place", len(unplaced))) {
+	count := fmt.Sprintf("%d names find no place", len(unplaced))
+	if len(unplaced) == 1 {
+		count = "1 name finds no place"
+	}
+	if len(unplaced) > 0 && !strings.Contains(floor, count) {
 		t.Errorf("fit_floor %q for %v", floor, unplaced)
 	}
 	for _, u := range unplaced {

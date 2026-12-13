@@ -40,6 +40,11 @@ type Label struct {
 	// label below Major may be left out, a Minor one first (see
 	// Importance).
 	Importance Importance
+	// NoLeader keeps the label by its owner: the solver never sets it
+	// off on a leader line (a terminus's name an assertion holds by
+	// its station, which giving way may bring back where a leader
+	// would fail the assertion).
+	NoLeader bool
 
 	// Set by placement (the solver, or centring for inside labels).
 	// Box is the box the label takes on the page; for a turned label

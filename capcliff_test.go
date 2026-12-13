@@ -155,3 +155,29 @@ func TestDOTCapReport(t *testing.T) {
 		t.Errorf("with a bound prior %v, without %v (%v)", n, cold, err)
 	}
 }
+
+// porto in a 306 pt column under a 300 pt cap: a 136 pt wide drawing
+// whose legend is clear but that leaves names without a place beat the
+// frame of the cap with none, by the rule "a legend clear of the map
+// first". A narrowed drawing that loses names the frame places is
+// compared with it by errors, the unplaced names among them: the frame
+// is kept, with no errors.
+func TestCapNamesBeforeLegend(t *testing.T) {
+	if testing.Short() {
+		t.Skip("draws a map at several widths")
+	}
+	src, err := os.ReadFile("maplang/testdata/maps/porto.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	give := []scene.GiveStep{scene.GiveMinorLabels, scene.GiveDetail, scene.GiveSpacing, scene.GiveType}
+	opt := inqwire.Options{Target: scene.Target{Width: 306, Height: 300, Class: scene.Pocket}, Fit: inqwire.FitWidth,
+		Give: give, Knobs: map[string]float64{scene.KnobMinType: 7}}
+	r, err := inqwire.Draw(context.Background(), src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.Fit.Framed || errorCount(r) != 0 || len(r.Fit.Unplaced) != 0 {
+		t.Errorf("porto at a 300 pt cap: %d errors, framed %v (%v)", errorCount(r), r.Fit.Framed, r.Fit)
+	}
+}

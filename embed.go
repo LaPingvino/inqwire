@@ -637,12 +637,32 @@ func capBound(s *scene.Scene) float64 {
 // narrowed drawing n: a legend clear of the map first (no station, hub,
 // line or name under it), then the fit's own judgement (maplang.
 // Better). A legend over the stations is what the narrowing is for, so
-// a frame does not win by it however few its errors.
+// a frame does not win by it however few its errors. But a narrowed
+// drawing that loses names the frame places does not win by its clear
+// legend: a name gone is worse than a legend over a line, so then the
+// two are compared by their errors, the unplaced names among them
+// (porto in a 306 × 300 pt cap: a 136 pt wide drawing losing eight
+// names against a frame with none).
 func betterFramed(fd, n *maplang.Drawing) bool {
-	if fc, nc := legendClear(fd), legendClear(n); fc != nc {
+	if fc, nc := legendClear(fd), legendClear(n); fc != nc && !losesNames(n, fd) {
 		return fc
 	}
 	return maplang.Better(fd, n)
+}
+
+// losesNames reports whether d leaves a label unplaced that than
+// places.
+func losesNames(d, than *maplang.Drawing) bool {
+	lost := map[string]bool{}
+	for _, u := range than.Solve.Unplaced {
+		lost[u.Owner] = true
+	}
+	for _, u := range d.Solve.Unplaced {
+		if !lost[u.Owner] {
+			return true
+		}
+	}
+	return false
 }
 
 // legendClear reports whether a drawing's legend covers nothing: not

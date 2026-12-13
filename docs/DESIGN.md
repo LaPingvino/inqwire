@@ -1617,7 +1617,8 @@ used to tip it onto the leader. Charging an ambiguous place the leader's cost on
 offered leaders places it, and Helsinki at 800 pt drops to 0 errors, but it moves the cap search
 (porto in a 306 × 300 pt cap: a narrowed drawing whose band keeps the legend clear while it loses
 eight names beats the frame with none, by the rule "a legend clear of the map first"). Not kept
-this round; the cap rule needs a look first (Open for Joop).
+that round; the cap rule needed a look first. The owner's answer, and what was done, is in "The
+panels round".
 
 ## The areas round: zone maps, connections, shaping points, sectors (handover 113)
 
@@ -1822,17 +1823,54 @@ lisbon-suburban, …). A schematic map's connections are routed on its angles.
   conflicts, as for stations; small regions are mostly hidden in their groups in the fixtures, so
   this is exercised by tests, not the fixtures.
 
+## The panels round: the cap rule, figures, insets, connections, land (handover 114)
+
+### The cap rule and Campo Grande
+
+The owner agreed to the rule proposed after the curvy round: a narrowed drawing that loses names
+the frame places does not win by its clear legend. `betterFramed` now asks first whether the
+narrowed drawing leaves a name without a place that the frame places (`losesNames`, by the
+label's owner); if so, the two are compared by their errors, the unplaced names among them
+(`maplang.Better`), and only otherwise does a clear legend come first. porto in a 306 × 300 pt
+cap: the narrowed drawing (136 × 300 pt, 6 errors, 5 names without a place, legend clear) against
+the frame (0 errors, its legend over a line): the frame is kept, 0 errors
+(`TestCapNamesBeforeLegend`).
+
+Then the candidate from the curvy round went in: an ambiguous place (nearer another station than
+its own) costs a leader more once the name is offered leader places, and the names of stations a
+`terminus` assertion names never go on a leader (`scene.Label.NoLeader`: the assertion holds them
+by their station; a leader only traded a missing name for a failed assertion). Its enlargement
+half had gone in already (`fittedChoice`).
+
+One more change was needed for the cap sweep to hold, and it is a counting fix: porto at a
+180 pt cap (a 405 pt tall map in a frame under half its height, its legend over the map) went
+from 10 errors to 11 because a terminus name now stays under the legend instead of floating off
+on a leader, and a name left without a place for the legend was counted twice, `label_unplaced`
+and `legend_overlap`. It is one fault: `legend_overlap` is no longer reported for a name the
+solver left unplaced for the legend. The 240 → 180 pt step is back within the sweep's bound.
+
+The counting fix moves choices that read errors (enlargement probes, the give pass): flowline at
+252 pt, the set's errors and warnings are 93/506 with it and 91/510 without; only lisbon-metro
+differs (3 errors with it, 1 without, its enlargement chosen differently). Kept, because a fault
+counted twice misleads every comparison that counts errors, and the cap sweep needs it.
+
+Numbers, main → now (flowline at 252 and 800 pt; the pocket column 189.64 × 294.48, no sheet):
+lisbon-metro at 252 pt 5 → 3 errors: Saldanha and Oriente are placed, and São Sebastião, a
+terminus, is without a place where before it floated off on a leader and failed its terminus
+assertion (one error either way). Campo Grande was not among the errors on main in this harness
+any more (the areas round's changes had moved it); the candidate's own case is in its comment.
+Helsinki at 800 pt 2 → 0 errors (DESIGN's harness: the contact sheet, pocket class). porto in the column framed 1 → 1 error (type 7 → 5.5 pt), cp narrowed 1 → 0,
+interurban and cp-porto unchanged, no flip between framed and narrowed. The set with no target:
+132 → 103 errors, 331 → 285 warnings (berlin 50 → 43, helsinki 44 → 37, lindau 22 → 13, norway
+13 → 10, prague 2 → 0, toronto 1 → 0); no guide map gained an error. `TestChoicesSteady` and
+`TestCapNoCliff` hold; the goldens `lisbon.svg` and `crowded.svg` moved (names onto leaders).
+
 ## Open for Joop
 
 - `reduce = "needed"` fires below the size class's size, not the floor: net/http at 800 pt fitted
   at 8 pt and now draws 71 of its 194 edges (a twenty-sixth of the crossings, 10 pt). A floor
   trigger would keep every edge there and still reduce where the type fails; the class trigger was
   chosen because 1439 crossings do not read at any type. Say if the floor is the rule you want.
-- The cap search prefers a narrowed drawing whose legend is clear over a frame however few the
-  frame's errors (the steady round). With the leader-for-ambiguity cost above, porto at a 300 pt
-  cap would keep a 136 pt wide drawing that loses eight names over a frame with none whose legend
-  sits over a line. A narrowed drawing that loses names the frame places should probably not win
-  by its clear legend; say if you agree, and Campo Grande follows.
 - Curvy rail by default waits on the gate ("The curvy round"): the hand map's centre is met at
   its own size, not at the guide's sizes, and a few maps regress at 252 pt. Say if the own-size
   verdict is the one you want; the flip itself is measured and small.

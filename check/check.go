@@ -570,8 +570,16 @@ func (c *checker) legendOverlap(placed []scene.LabelRef, paths []geom.Polyline) 
 			c.add(Error, CodeLegendOverlap, g.ID, "the legend covers it")
 		}
 	}
+	// A name the solver left without a place for the legend is one
+	// fault, reported once (label_unplaced, "the legend").
+	underLegend := map[string]bool{}
+	for _, u := range c.opt.Unplaced {
+		if u.Reason == "the legend" {
+			underLegend[u.Name] = true
+		}
+	}
 	for _, l := range placed {
-		if l.Label.Box.Overlap(b) > 0 {
+		if l.Label.Box.Overlap(b) > 0 && !underLegend[l.Name()] {
 			c.add(Error, CodeLegendOverlap, l.Name(), "the legend covers it")
 		}
 	}
