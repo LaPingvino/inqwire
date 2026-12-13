@@ -6,6 +6,31 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+What the first user of 0.9 found, and the open items of the pocket round (docs/DESIGN.md, "The
+steady round").
+
+### Fixed
+
+- **The height-cap cliff.** A width fit under a height cap no longer collapses far under the cap
+  when a narrower width refuses the legend's band (MTS at a 210 pt cap: 101 × 126 pt with 60
+  errors; now 306 × 210 with none). A narrowed drawing that fits only by losing its band, its
+  legend over the map, is not kept; when nothing narrower is kept the map is drawn as a frame of
+  the target's width and the cap, never shrunk under its type; when the narrowed drawing has
+  errors the frame is drawn too and the better kept (a clear legend first, then fewer errors).
+- **Give keeps the attempt with the fewest errors**, then the fewest names without a place: a
+  step that leaves as many names unplaced but draws none clipped or overlapping is kept, not
+  undone (MTS with min-type 12).
+- A host-scaled drawing under the floor no longer reads "nothing had to give; type under the
+  floor": "the host scaled it by 0.55: type 3.82 pt, under the 7 pt floor".
+
+### Added
+
+- `FitReport.FreeHeight` (the height at the target's width when the cap bound it, maps and DOT,
+  in the fit note) and `FitReport.Framed`.
+- `label.Result.Band` (the canvas grown for the legend's band) and `label.Result.LegendCovers`.
+- `maplang.Better` and `maplang.Errors`: the fit's judgement between two drawings.
+- askbench: `INQWIRE_ASKHEIGHT`, `INQWIRE_ASKFIT`.
+
 ## [0.9.0] - 2026-12-13
 
 What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round").

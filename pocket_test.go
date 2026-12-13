@@ -75,7 +75,9 @@ func TestWidthFitHeightCap(t *testing.T) {
 			t.Fatal(err)
 		}
 		f := r.Fit
-		if f == nil || f.MaxHeight != col.Height || f.Narrowed != col.Width || r.Size.PrintHeight > col.Height+0.01 ||
+		// porto narrowed leaves names off the ends of its lines; framed
+		// in the cap, with its legend still clear, it draws better
+		if f == nil || f.MaxHeight != col.Height || (f.Narrowed != col.Width) != (name == "porto" && f.Framed) || r.Size.PrintHeight > col.Height+0.01 ||
 			r.Size.PrintWidth > col.Width || f.Class != scene.Pocket || f.HostScale != 0 {
 			t.Errorf("%s: %v", name, f)
 		}
@@ -97,7 +99,7 @@ func TestWidthFitHeightCap(t *testing.T) {
 		if name == "cp-porto" && r.Scene.Legend.Wrapped == nil {
 			t.Errorf("cp-porto: the legend's long entry is not broken")
 		}
-		if !strings.Contains(f.String(), "at most 294.48 pt tall (narrowed from 189.64 pt)") {
+		if !strings.Contains(f.String(), "at most 294.48 pt tall (narrowed: ") && !strings.Contains(f.String(), "at most 294.48 pt tall (framed: ") {
 			t.Errorf("%s: the fit note does not say the cap: %s", name, f)
 		}
 	}

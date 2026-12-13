@@ -615,10 +615,13 @@ minor before normal by cost), `detail` (names of stops up to
 `fit.detail-importance` go wholesale), `spacing` (gap and margin to
 `fit.spacing`), `type` (by `fit.type-step` down to `fit.min-type`, a hard
 floor). Major and key names never go: a leader line first, then an
-error. The pass keeps the attempt with the fewest names without a
-place, the earlier on a tie: steps after it are undone and reported as
-such (`FitReport.Undone`), so a map that cannot fit does not end with its
-type at the floor for nothing. The outcome is always reported
+error. The pass keeps the attempt with the fewest errors (names without
+a place, clipped or overlapping, the legend over the map, failed
+assertions), then the fewest names without a place, the earlier on a
+tie: steps after it are undone and reported as such
+(`FitReport.Undone`), so a map that cannot fit does not end with its
+type at the floor for nothing, and a name left out and reported beats
+one drawn unreadable (the steady round). The outcome is always reported
 (`scene.FitReport`, the note `fit`), success included; `fit_floor` when
 names still have no place, or a DOT diagram's scaled type prints under
 the floor. `gv.Draw` itself does not fit; `inqwire.Draw` does. A
@@ -1322,6 +1325,61 @@ reading on every DOT fixture and twenty sources made to mislead it. `SheetFor` a
 - **Whole set** (252, 300 pt pocket; 800 pt page): 800 unchanged; errors 105 → 99 at 252, 71 → 70
   at 300. Moved: berlin (above), helsinki, norway-rail, lindau (+1 error at 252), prague (-2 errors
   at 300); every map at its own size unchanged (goldens).
+
+## The steady round: the first user's cliffs, stable choices, Ask that resumes
+
+The first user of 0.9 (InQuire's handover 109) found two regressions; they came first.
+
+### The cap cliff
+
+The MTS in a 306 pt column under a height cap drew 176 × 220 pt at a 220 pt cap with 6 errors,
+and at 210 pt collapsed to 101 × 126 pt, far under the cap, its legend over every station (60
+errors). The narrowing assumed a drawing's height falls smoothly with its width. It does not: the
+legend keeps its type, so at some width its band no longer fits beside the map and is refused,
+the legend lands on the map, and the height drops by the band's at once. The search, seeing
+"fits", kept narrowing between that and the next width too tall. Traced at the 220 pt cap: 306 →
+382.5 tall (band), 176 → 304 (band), 108.6 → 135.8 (band refused), 142.3 → 261.7 (band), 131.1 →
+163.9 (band refused, kept).
+
+Now, by construction:
+
+- A narrowed drawing narrower than where the map without its band meets the cap, that fits only
+  because its band was refused and whose legend covers something, is not kept; it bounds the
+  search below and the next width is halfway back to the narrowest too tall.
+- When no narrower width is kept, the map is drawn as a frame of the column's width and the cap
+  (what 0.22 did, where the legend has the room beside the map), never shrunk under its type.
+- When the widest width that fits still has errors, or its legend on the stations, the frame is
+  drawn as well and the better kept: a legend clear of the map first (the narrowing exists for
+  that), then the fit's own judgement below; the narrowed on a tie. `FitReport.Framed` says so.
+- `FitReport.FreeHeight` is the height at the target's width when the cap bound it, for maps and
+  DOT, and the note says it: "at most 294.48 pt tall (narrowed: 346.35 pt tall at 189.64 pt
+  wide)", "(framed: 382.5 pt tall at its width; …)", "(the cap bound it: …)" for a diagram.
+
+MTS at 306 pt, caps 300 to 180 in 10 pt steps (no sheet, min-type 7): every cap prints exactly
+306 × cap, framed, with 0 or 1 errors (was 1, 3, …, 28 at 220, 51 at 210). porto, interurban, cp,
+lisbon-suburban: every cap prints at the cap; cp narrows down to 260 pt and is framed below;
+errors grow with a smaller cap without jumps (lisbon-suburban 2 at 300 to 51 at 180, a dense map
+in a box a third its height). `TestCapNoCliff` holds the printed height and the floor on mts,
+interurban and porto. In the pocket-guide column (189.64 × 294.48) porto is now framed (no names
+off its ends; legend clear) and cp, interurban, cp-porto stay narrowed.
+
+### Give keeps fewer errors
+
+With min-type 12 the first user's MTS gave minor-labels and spacing, which left as many names
+without a place as nothing given, so both were undone though they drew with fewer errors (no name
+clipped by 21.5 pt, no overlap, the terminus assertion held). The give pass compared names
+without a place only. It now compares errors first (`maplang.Better`; the unplaced are errors
+too), then names without a place, the earlier on a tie: a name left out and reported beats one
+drawn clipped or over another. `TestGiveKeepsFewerErrors`.
+
+A content fit the host scaled under the floor said "nothing had to give; type under the 7 pt
+floor"; it now says "nothing had to give at the size it was fitted to; the host scaled it by
+0.55: type 3.82 pt, under the 7 pt floor".
+
+Measured on the whole set (both changes): 252 and 800 pt unchanged; 300 pt errors 70 → 69;
+190 pt 241 → 231; 170 pt 421 → 376; 150 pt 849 → 814; the set in pocket-guide in the 189.64 ×
+294.48 column 411 → 371 (porto 4 → 1, berlin 83 → 58), at 252 × 391 195 → 157 (norway-rail 62 →
+24, legend problems 57 → 22). No map gained errors.
 
 ## Open for Joop
 

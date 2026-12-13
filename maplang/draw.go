@@ -384,12 +384,15 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	}
 	fits := func(d *Drawing) bool { return len(d.Solve.Unplaced) == 0 }
 	var gave []scene.GiveStep
-	// The best attempt: the fewest names without a place, the earlier on
-	// a tie, so steps that buy nothing are not kept (a map that cannot
-	// fit does not end with its type at the floor for nothing).
+	// The best attempt: the fewest errors (names without a place, names
+	// clipped or overlapping, the legend over the map, failed
+	// assertions), then the fewest names without a place, the earlier
+	// on a tie, so steps that buy nothing are not kept (a map that
+	// cannot fit does not end with its type at the floor for nothing)
+	// and a name left out and reported beats one drawn unreadable.
 	best, bestSt, bestGave := d, st, []scene.GiveStep(nil)
 	keep := func() {
-		if len(d.Solve.Unplaced) < len(best.Solve.Unplaced) {
+		if Better(d, best) {
 			best, bestSt, bestGave = d, st, append([]scene.GiveStep(nil), gave...)
 		}
 	}
@@ -462,6 +465,28 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	d.Problems = append(d.Problems, check.FitProblems(r, len(d.Solve.Unplaced))...)
 	sortProblems(d.Problems)
 	return d, nil
+}
+
+// Better reports whether drawing d is a better fit than b (fitPass):
+// fewer errors, then fewer names without a place. Names left out by
+// giving way are not counted: they are reported, not drawn wrong.
+func Better(d, b *Drawing) bool {
+	de, be := Errors(d.Problems), Errors(b.Problems)
+	if de != be {
+		return de < be
+	}
+	return len(d.Solve.Unplaced) < len(b.Solve.Unplaced)
+}
+
+// Errors counts the errors among ps.
+func Errors(ps []check.Problem) int {
+	n := 0
+	for _, p := range ps {
+		if p.Severity == check.Error {
+			n++
+		}
+	}
+	return n
 }
 
 // hasTarget reports whether m is drawn for a target, and so fitted.

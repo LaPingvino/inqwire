@@ -213,7 +213,8 @@ func TestScaleBy(t *testing.T) {
 	for _, p := range r.Problems {
 		codes[p.Code]++
 	}
-	if r.Fit.Fits || codes["fit_floor"] != 1 || codes["text_too_small"] != 1 || codes["fit"] != 1 || !strings.Contains(r.Fit.String(), "by the host") {
+	if r.Fit.Fits || codes["fit_floor"] != 1 || codes["text_too_small"] != 1 || codes["fit"] != 1 || !strings.Contains(r.Fit.String(), "the host scaled it by") ||
+		strings.Contains(r.Fit.String(), "nothing had to give;") {
 		t.Errorf("under the floor: fit %+v, problems %v", r.Fit, codes)
 	}
 }

@@ -1,0 +1,100 @@
+package inqwire_test
+
+import (
+	"context"
+	"math"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/LaPingvino/inqwire"
+	"github.com/LaPingvino/inqwire/check"
+	"github.com/LaPingvino/inqwire/scene"
+)
+
+// errorCount counts a result's errors.
+func errorCount(r *inqwire.Result) int {
+	n := 0
+	for _, p := range r.Problems {
+		if p.Severity == check.Error {
+			n++
+		}
+	}
+	return n
+}
+
+// The first user's MTS in a 306 pt column with a height cap: at 220 pt
+// it drew 176 × 220 with 6 errors, at 210 pt it collapsed to 101 × 126
+// (a band refused at a narrow width took the legend onto the stations)
+// with 60. Now the narrowing never goes below the width at which the
+// map without its band meets the cap, and a frame of the column's width
+// and the cap is drawn when nothing narrower fits or what fits has
+// errors: the printed height meets the cap and the errors do not jump.
+func TestCapNoCliff(t *testing.T) {
+	if testing.Short() {
+		t.Skip("draws each map at many caps")
+	}
+	give := []scene.GiveStep{scene.GiveMinorLabels, scene.GiveDetail, scene.GiveSpacing, scene.GiveType}
+	caps := map[string][]float64{"mts": {300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180},
+		"interurban": {300, 240, 180}, "porto": {300, 240, 180}}
+	for _, name := range []string{"mts", "interurban", "porto"} {
+		src, err := os.ReadFile("maplang/testdata/maps/" + name + ".toml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		last := -1
+		for _, c := range caps[name] {
+			opt := inqwire.Options{Target: scene.Target{Width: 306, Height: c, Class: scene.Pocket}, Fit: inqwire.FitWidth,
+				Give: give, Knobs: map[string]float64{scene.KnobMinType: 7}}
+			r, err := inqwire.Draw(context.Background(), src, opt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := r.Size.PrintHeight
+			if h > c+0.01 || h < c-math.Max(2, c*0.01)*3 {
+				t.Errorf("%s, cap %v: prints %.2f × %.2f (%v)", name, c, r.Size.PrintWidth, h, r.Fit)
+			}
+			if r.Fit.Font < 7-1e-9 {
+				t.Errorf("%s, cap %v: type %.2f under the floor (%v)", name, c, r.Fit.Font, r.Fit)
+			}
+			if r.Fit.FreeHeight <= c || !strings.Contains(r.Fit.String(), " pt tall at ") {
+				t.Errorf("%s, cap %v: the report does not say the height it had free: %v", name, c, r.Fit)
+			}
+			e := errorCount(r)
+			if name == "mts" && e > 3 {
+				t.Errorf("mts, cap %v: %d errors (%v)", c, e, r.Fit)
+			}
+			if last >= 0 && e > last+6 {
+				t.Errorf("%s, cap %v: errors jump %d → %d (%v)", name, c, last, e, r.Fit)
+			}
+			last = e
+		}
+	}
+}
+
+// The first user's MTS with min-type 12: giving minor-labels left the
+// same names without a place as nothing given, so it was undone,
+// though it drew with fewer errors (no names clipped or overlapping).
+// The give pass keeps the attempt with the fewest errors first.
+func TestGiveKeepsFewerErrors(t *testing.T) {
+	src, err := os.ReadFile("maplang/testdata/maps/mts.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	give := []scene.GiveStep{scene.GiveMinorLabels, scene.GiveDetail, scene.GiveSpacing, scene.GiveType}
+	opt := inqwire.Options{Target: scene.Target{Width: 306, Class: scene.Pocket}, Give: give,
+		Knobs: map[string]float64{scene.KnobMinType: 12}}
+	r, err := inqwire.Draw(context.Background(), src, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	none := opt
+	none.Give = []scene.GiveStep{}
+	r0, err := inqwire.Draw(context.Background(), src, none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Fit.Gave) == 0 || errorCount(r) >= errorCount(r0) {
+		t.Errorf("kept %v with %d errors; nothing given has %d", r.Fit, errorCount(r), errorCount(r0))
+	}
+}

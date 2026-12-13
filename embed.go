@@ -382,6 +382,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if cap > 0 && s.FitReport != nil {
 			s.FitReport.MaxHeight = cap
 			s.FitReport.Height = s.FitReport.PrintHeight
+			s.FitReport.FreeHeight = capBound(s)
 		}
 		ps = append(ps, unresolved(use)...)
 		opt.Style.Apply(s, style.PhasePaint, style.Context{})
@@ -454,39 +455,56 @@ const (
 // the order give. Under a height cap (a width fit's Target.Height,
 // Options.Fit) a map that prints taller is drawn again narrower, its
 // height still free, so that it keeps its proportions and its legend
-// band: the widest width found, of at most capTries more drawings, at
-// which it prints no taller than the cap. A map prints as tall as its
-// canvas, a fixed share of its width, plus what does not scale with it
-// (the band, the margin), so the first width tried is where that line
-// meets the cap, and each next one where the line through the
-// narrowest drawing too tall and the widest that fits does (each
-// rounded down to 1/100 pt); it stops within 2 pt or 1% of the cap. Each
-// drawing is fitted afresh (its give order, its type), at the target's
-// size class. None fitting, the narrowest is returned (Draw shrinks it
-// to the cap).
+// band: the widest width found at which it prints no taller than the
+// cap.
+//
+// A map prints as tall as its canvas, a share of its width, plus what
+// does not scale with it (the legend's band, the margin), so the first
+// width tried is where that line meets the cap, and each next one
+// where the line through the narrowest drawing too tall and the widest
+// that fits does (each rounded down to 1/100 pt); it stops within 2 pt
+// or 1% of the cap, or after capTries drawings. A drawing narrower than
+// the width at which the map without its band meets the cap, that fits
+// only because its band was refused (the legend wider than the canvas)
+// and its legend lies on the map over what it covers, is not kept: it
+// prints under the cap by the band's height and more, which is how a
+// map once collapsed far under its cap; the search goes wider instead.
+//
+// When no narrower width is kept, the map is drawn as a frame of the
+// target's width and the cap, where the legend has the room beside the
+// map, instead of being shrunk under its type; when the widest that
+// fits has errors, or its legend on the map over the stations or lines
+// (no band, no free place), the frame is drawn too and the better of
+// the two is kept (betterFramed: a legend clear of the map first, then
+// the fit's own judgement), the narrowed on a tie. FitReport.Framed
+// says so. Each drawing is fitted afresh (its give order, its type),
+// at the target's size class. FitReport.FreeHeight is the height at
+// the target's width.
 func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt Options, give []scene.GiveStep, cap float64) (*maplang.Drawing, error) {
 	if cap <= 0 || opt.Target.IsZero() {
 		return maplang.DrawMapContext(ctx, m, opt.mapOptions(give))
 	}
 	t, _ := m.Scene.ResolveTarget(opt.Target)
 	opt.Target.Class = t.Class // a narrower drawing is read at the class asked
-	w0, h0 := m.Scene.Canvas.W(), m.Scene.Canvas.H()
-	if w0 <= 0 || h0 <= 0 {
-		w0, h0 = maplang.DefaultWidth, maplang.DefaultHeight
-	}
-	a := h0 / w0
-	draw := func(w float64) (*maplang.Drawing, float64, error) {
+	fresh := func() (*maplang.Map, error) {
 		mm := m
 		if mm == nil {
 			var err error
 			if mm, err = maplang.Read(src); err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			if noSheet {
 				mm.Scene.StyleSheet = ""
 			}
 		}
 		m = nil
+		return mm, nil
+	}
+	draw := func(w float64) (*maplang.Drawing, float64, error) {
+		mm, err := fresh()
+		if err != nil {
+			return nil, 0, err
+		}
 		o := opt
 		o.Target.Width = w
 		d, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
@@ -500,16 +518,31 @@ func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt 
 	if err != nil || ph <= cap+capSlack {
 		return d, err
 	}
+	free := ph
+	// meet: where the map without its band meets the cap. Narrower, a
+	// drawing that fits only because its band was refused (the legend
+	// wider than the canvas, and on the map over what it covers) is
+	// not one: it is under the cap by the band's height and more, the
+	// cliff the first user found. Such widths bound the search below
+	// (lo).
+	meet := t.Width
+	if plain := ph - printedBand(d); plain > cap {
+		meet = math.Floor(float64(t.Width*cap)/plain*100) / 100
+	}
 	type try struct{ w, h float64 }
 	over := try{t.Width, ph} // the narrowest drawn too tall
 	var fit try              // the widest drawn that fits (w 0: none)
 	var best *maplang.Drawing
 	narrowest := d
 	near := math.Max(2, float64(cap*0.01))
+	lo := math.Ceil(float64(t.Width*capMin*100))/100 - 0.01
 	for range capTries {
 		var w float64
 		if best == nil {
-			w = (cap - (over.h - float64(a*over.w))) / a
+			// the line through the narrowest too tall, with the band
+			// it drew (or not)
+			k := (over.h - printedBand(narrowest)) / over.w
+			w = (cap - printedBand(narrowest)) / k
 			if w >= over.w-0.5 {
 				w = float64(over.w*cap) / over.h
 			}
@@ -517,32 +550,110 @@ func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt 
 			w = fit.w + float64((cap-fit.h)*(over.w-fit.w))/(over.h-fit.h)
 		}
 		w = math.Floor(float64(w*100)) / 100
-		if w < float64(t.Width*capMin) {
-			w = math.Ceil(float64(t.Width*capMin*100)) / 100
+		if w <= lo+0.5 {
+			w = math.Floor(float64((lo+over.w)*50)) / 100 // halfway to what is too tall
 		}
-		if w >= over.w-0.5 || (best != nil && w <= fit.w+0.5) {
+		if w >= over.w-0.5 || w <= lo+0.5 || (best != nil && w <= fit.w+0.5) {
 			break
 		}
 		dd, hh, err := draw(w)
 		if err != nil {
 			return nil, err
 		}
-		if hh <= cap+capSlack {
-			best, fit = dd, try{w, hh}
-			if cap-hh <= near {
-				break
-			}
-		} else {
+		switch {
+		case hh > cap+capSlack:
 			over, narrowest = try{w, hh}, dd
-			if w <= float64(t.Width*capMin)+0.01 {
-				break
-			}
+		case w < meet && dd.Solve.Band == 0 && !legendClear(dd):
+			lo = w // fits by losing its band: not a width to keep
+		default:
+			best, fit = dd, try{w, hh}
+		}
+		if best != nil && cap-fit.h <= near {
+			break
+		}
+	}
+	if best == nil || best.Solve.LegendCovers || maplang.Errors(best.Problems) > 0 {
+		mm, err := fresh()
+		if err != nil {
+			return nil, err
+		}
+		o := opt
+		o.Target.Height = cap
+		fd, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
+		if err != nil {
+			return nil, err
+		}
+		if fd.Scene.FitReport != nil && (best == nil || betterFramed(fd, best)) {
+			fd.Scene.FitReport.Framed = true
+			best = fd
 		}
 	}
 	if best == nil {
-		return narrowest, nil
+		best = narrowest // (Draw shrinks it to the cap)
+	}
+	if best.Scene.FitReport != nil {
+		best.Scene.FitReport.FreeHeight = free
 	}
 	return best, nil
+}
+
+// capBound is the height a DOT diagram scaled into its target (a
+// width and a cap) would print at with its height free, its layout
+// kept, when the cap held its scale below that; 0 when the cap did not
+// bind.
+func capBound(s *scene.Scene) float64 {
+	t, _ := s.ResolveTarget(s.Target)
+	b := s.Bounds().Union(s.Canvas)
+	m := s.Knob(scene.KnobMargin)
+	if b.W() <= 0 || s.Scale <= 0 {
+		return 0
+	}
+	ordinary, _ := label.TypeSizes(s)
+	k, _ := heldScale(s, math.Max(float64(t.Width-2*m)/b.W(), 1e-3), ordinary)
+	if k <= s.Scale*(1+1e-9) {
+		return 0
+	}
+	return float64(b.H()*k) + 2*m
+}
+
+// betterFramed reports whether the frame fd is better than the
+// narrowed drawing n: a legend clear of the map first (no station, hub,
+// line or name under it), then the fit's own judgement (maplang.
+// Better). A legend over the stations is what the narrowing is for, so
+// a frame does not win by it however few its errors.
+func betterFramed(fd, n *maplang.Drawing) bool {
+	if fc, nc := legendClear(fd), legendClear(n); fc != nc {
+		return fc
+	}
+	return maplang.Better(fd, n)
+}
+
+// legendClear reports whether a drawing's legend covers nothing: not
+// on the map over a station, hub or line, and over no name.
+func legendClear(d *maplang.Drawing) bool {
+	if d.Solve.LegendCovers {
+		return false
+	}
+	for _, p := range d.Problems {
+		if p.Code == check.CodeLegendOverlap {
+			return false
+		}
+	}
+	return true
+}
+
+// printedBand is the printed height of a drawing's legend band (0
+// none).
+func printedBand(d *maplang.Drawing) float64 {
+	if d.Solve.Band <= 0 {
+		return 0
+	}
+	v := d.Scene.View()
+	_, ph := d.Scene.PrintSize()
+	if v.H() <= 0 {
+		return 0
+	}
+	return float64(d.Solve.Band*ph) / v.H()
 }
 
 // ownReport sets a DOT diagram drawn at its own size (a content fit)
@@ -673,13 +784,14 @@ func keyOf(f Format, src []byte, opt Options) drawKey {
 
 // sameAs reports whether the drawing is the one Draw makes under a
 // width fit's height cap of cap: drawn with that cap, or with a cap
-// that did not bind (neither narrowed nor shrunk) and printing within
+// that did not bind (not narrowed, framed, scaled or shrunk to it:
+// FitReport.FreeHeight 0) and printing within
 // this one, which is the same drawing as one drawn free.
 func (d *drawnFor) sameAs(cap float64) bool {
 	if d.cap == cap {
 		return true
 	}
-	free := d.shrunk == 1 && (d.fit == nil || d.fit.Narrowed == 0)
+	free := d.shrunk == 1 && (d.fit == nil || d.fit.FreeHeight == 0)
 	return free && (cap == 0 || d.size.PrintHeight <= cap+capSlack)
 }
 

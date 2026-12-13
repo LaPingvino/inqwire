@@ -115,6 +115,12 @@ type Result struct {
 	Dropped []Unplaced
 	// Leaders are the labels set off with a leader line.
 	Leaders int
+	// Band is how much the canvas grew for the legend's own band
+	// (legend.band), 0 for none.
+	Band float64
+	// LegendCovers says the legend lies on the map over a station, a
+	// hub or a line (no free place along the edge, and no band).
+	LegendCovers bool
 }
 
 // Displaced is a label placed away from its own best place: where it
@@ -253,17 +259,22 @@ func Solve(s *scene.Scene, m text.Measurer, opt Options) Result {
 			s.Legend.Columns, s.Legend.ColumnWidth, s.Legend.Wrapped = cols, cw, wr
 		}
 	}
+	before := s.Canvas.H()
 	if band, ok := legendBand(s, places[0], w, h, corner); ok {
 		// the legend's own band: the solver sees the grown canvas
 		sv := newSolver(s, m, opt)
 		sv.band = true
 		s.Legend.Box = band
-		return sv.solve(band, opt, true)
+		res := sv.solve(band, opt, true)
+		res.Band = s.Canvas.H() - before
+		return res
 	}
 	sv := newSolver(s, m, opt)
 	best := sv.legendChoice(places)
 	s.Legend.Box = places[best]
-	return sv.solve(places[best], opt, true)
+	res := sv.solve(places[best], opt, true)
+	res.LegendCovers = legendCovers(s, places[best])
+	return res
 }
 
 // legendChoice picks among the legend's places the one that takes

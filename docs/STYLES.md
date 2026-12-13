@@ -277,7 +277,9 @@ nothing works the outcome is `fit_floor`, never a quietly smaller render. A fit 
 
 **Dropping is part of fitting.** Leaving out minor labels, stops or branches is one kind of
 giving way, done by the same pass that tightens spacing and shrinks type, in the order `give`
-names, stopping as soon as the result fits. Everything dropped is reported **by name**, success
+names, stopping as soon as the result fits; of the attempts it keeps the one with the fewest errors
+(then the fewest names without a place, the earlier on a tie), so a name dropped and reported beats
+one drawn clipped or over another. Everything dropped is reported **by name**, success
 included (`fit` note: class, scale, type, printed size, what gave, what was tried and undone,
 names left out). A step that changes nothing (detail on a map with no detail-level stops) is
 skipped.
@@ -310,7 +312,10 @@ a north corner): the canvas grows by its height, as a drawing on a canvas that i
 its legend below the drawing. The band starts clear of everything drawn (a station the give step
 spacing brought to the canvas edge too), and a name that finds no place is drawn on other names
 rather than under it. A width fit with a height cap keeps the band (the map narrows to make room
-for it). Style property `legend.band = 0` keeps it on the map.
+for it), but never by losing it: a narrower width where the band no longer fits beside the map is
+not kept; when no width keeps it, or the narrowed map has errors, the map is drawn as a frame of
+the width and the cap (the legend beside the map) and the better is kept, a clear legend first
+(`FitReport.Framed`). Style property `legend.band = 0` keeps it on the map.
 
 ## How it is tested
 

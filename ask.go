@@ -216,17 +216,18 @@ func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		return nil, ErrNoDOT
 	}
 	prior := opt.Ask.Prior
-	if !prior.drawnLike(src, opt) || opt.Target.IsZero() {
-		prior = nil // (drawn at its own size, not for the page Ask asks of)
-	}
-	if opt.Target.IsZero() {
-		opt.Target = scene.Target{Class: scene.Page}
-	}
 	named, err := namedSheet(ctx, src, opt)
 	if err != nil {
 		return nil, err
 	}
 	use := opt.useSheet(named)
+	_, capAsked := fitOf(use.Fit, opt.Target)
+	if opt.Target.IsZero() || !prior.drawnLike(src, opt) && (use.Fit != FitWidth || !prior.dotLikeCapped(src, opt, capAsked)) {
+		prior = nil // (drawn at its own size, not for the page Ask asks of)
+	}
+	if opt.Target.IsZero() {
+		opt.Target = scene.Target{Class: scene.Page}
+	}
 	opt = opt.settle(use)
 	var cap float64
 	opt.Target, cap = fitOf(use.Fit, opt.Target)
@@ -464,6 +465,34 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		}
 	}
 	return n, nil
+}
+
+// dotLikeCapped reports whether r is a DOT diagram drawn by Draw of
+// src with opt but for its width fit's height cap, under a cap that did
+// not bind (FitReport.FreeHeight 0), printing within cap too, and at
+// no less than its size class's type: then no choice Draw made read
+// the cap (a reflow is searched only for type under the class's, the
+// spacing step reads the scale the cap did not hold), so it is the
+// drawing Draw makes under cap.
+func (r *Result) dotLikeCapped(src []byte, opt Options, cap float64) bool {
+	if cap <= 0 || r == nil || r.drawn == nil || r.drawn.fit == nil || r.drawn.scene == nil {
+		return false
+	}
+	d := r.drawn
+	if d.fit.FreeHeight > 0 || d.shrunk != 1 || d.size.PrintHeight > cap+capSlack {
+		return false
+	}
+	_, spec := d.scene.ResolveTarget(d.scene.Target)
+	if d.fit.Font < spec.Font-1e-9 {
+		return false
+	}
+	k := d.key
+	k.target.Height = opt.Target.Height
+	f := opt.Format
+	if f == "" {
+		f = sniff(src)
+	}
+	return k == keyOf(f, src, opt)
 }
 
 // askDraws counts the widths Ask has drawn (tests, the bench).

@@ -171,6 +171,15 @@ type FitReport struct {
 	// Narrowed is the target's width when the cap made a map narrower
 	// than it (Width is then the width drawn at), 0 not narrowed.
 	Narrowed float64
+	// FreeHeight is the height the drawing prints at the target's
+	// width with its height free, when the cap bound it (it was
+	// narrowed, framed, or a diagram scaled down to the cap); 0 when
+	// the cap did not bind.
+	FreeHeight float64
+	// Framed says no narrower width under the cap kept the legend off
+	// the map, and the drawing is a frame of the target's width and the
+	// cap, which drew better (the legend beside the map).
+	Framed bool
 	// Reflow says how a diagram was laid out again for its target (a
 	// rank direction, staggered ranks, tighter spacing); "" as written.
 	Reflow string
@@ -200,8 +209,15 @@ func (r FitReport) String() string {
 	}
 	if r.MaxHeight > 0 {
 		fmt.Fprintf(&b, ", at most %s pt tall", num(r.MaxHeight))
-		if r.Narrowed > 0 {
+		switch {
+		case r.Narrowed > 0 && r.FreeHeight > 0:
+			fmt.Fprintf(&b, " (narrowed: %s pt tall at %s pt wide)", num(r.FreeHeight), num(r.Narrowed))
+		case r.Narrowed > 0:
 			fmt.Fprintf(&b, " (narrowed from %s pt)", num(r.Narrowed))
+		case r.Framed:
+			fmt.Fprintf(&b, " (framed: %s pt tall at its width; as a frame of that height it drew better than narrowed)", num(r.FreeHeight))
+		case r.FreeHeight > 0:
+			fmt.Fprintf(&b, " (the cap bound it: %s pt tall at its width)", num(r.FreeHeight))
 		}
 	}
 	switch r.Held {
@@ -210,7 +226,9 @@ func (r FitReport) String() string {
 	case "max-type":
 		b.WriteString(", held at its max-type")
 	}
-	if r.HostScale > 0 && r.HostScale != 1 {
+	under := !r.Fits && r.Font < r.MinType-1e-9
+	hostUnder := under && r.HostScale > 0 && r.HostScale < 1
+	if r.HostScale > 0 && r.HostScale != 1 && !hostUnder {
 		fmt.Fprintf(&b, ", scaled %s by the host", num(r.HostScale))
 	}
 	if r.Reflow != "" {
@@ -224,7 +242,9 @@ func (r FitReport) String() string {
 		return strings.Join(out, ", ")
 	}
 	switch {
-	case len(r.Gave) == 0 && len(r.Undone) == 0:
+	case len(r.Gave) == 0 && len(r.Undone) == 0 && hostUnder:
+		b.WriteString(": nothing had to give at the size it was fitted to")
+	case len(r.Gave) == 0 && len(r.Undone) == 0 && !under:
 		b.WriteString(": nothing had to give")
 	case len(r.Gave) == 0:
 		b.WriteString(": nothing given")
@@ -240,7 +260,9 @@ func (r FitReport) String() string {
 	if len(r.Unplaced) > 0 {
 		fmt.Fprintf(&b, "; %d still without a place: %s", len(r.Unplaced), strings.Join(r.Unplaced, ", "))
 	}
-	if !r.Fits && r.Font < r.MinType-1e-9 {
+	if hostUnder {
+		fmt.Fprintf(&b, "; the host scaled it by %s: type %s pt, under the %s pt floor", num(r.HostScale), num(r.Font), num(r.MinType))
+	} else if under {
 		fmt.Fprintf(&b, "; type under the %s pt floor", num(r.MinType))
 	} else if !r.Fits && len(r.Unplaced) == 0 {
 		b.WriteString("; still does not fit")
