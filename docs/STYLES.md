@@ -1,0 +1,133 @@
+# Styles, style tests and fitting (design, not built yet)
+
+Status: design. Nothing here exists in code yet. It is published early so users can see where
+InqWire is going and push back before it is built. It comes after the general round (size
+awareness, crowded labels, input checks, the embedding API) and the InQuire integration.
+
+## The idea
+
+A spec says **what** a diagram is and what must hold: the stations and the order of their lines,
+the nodes and edges of a flowchart, "Fertagus doesn't run via Rossio", "Barreiro is in Área 4".
+A **style sheet** says **how it looks**, the way CSS separates content from presentation. The
+same Lisbon spec can then print as a TfL-style schematic, in the Lisbon Metro's own look, or as
+an NS-style map, just by swapping the sheet. A flowchart can print plain, as a whiteboard sketch,
+or in a corporate house style.
+
+Two differences from CSS shape the design:
+
+1. **Much of a diagram's style shapes the layout, not only the paint.** "Lines run at 45° only"
+   changes where every station goes. CSS mostly paints boxes that a fixed layout produced.
+2. **A style is a promise that can be checked.** A sheet that says "octilinear, horizontal
+   labels" can verify that the result really is.
+
+## Properties: layout-shaping and paint
+
+| Kind | Examples |
+|---|---|
+| Layout-shaping | angle set (`octilinear`, `hexalinear`, `orthogonal`, `any`, `curved`), corner radius, spacing of parallel lines, grid, stop marker (`tick`, `dot`, `none`), interchange shape (`ring`, `capsule`, `connector`), label rules (`horizontal`, `along-line`, `any`), label side preference, detail levels, how centres expand, edge routing for diagrams (`spline`, `orthogonal`, `straight`, `bundled`), rank direction and wrapping |
+| Paint | colours, line widths, casing, halos, typography (family, size, weight, case), marker sizes, fills, dash patterns, legend look |
+
+Layout-shaping properties are read before and during layout. Paint properties are read only when
+the scene is drawn. Keeping the two apart means a paint-only change never moves anything, and
+the docs can say of every property which kind it is.
+
+## Selectors and the cascade
+
+Sheets select by element kind, class and id, with a cascade like CSS, written in TOML like the
+rest of InqWire and like InQuire's own styles:
+
+```toml designed
+[style]
+name = "tfl-like"
+extends = "base"
+
+[rule."*"]
+angles = "octilinear"
+corner-radius = "1.2em"
+label-rule = "horizontal"
+font = "Johnston, Gill Sans, sans-serif"
+
+[rule.station]
+marker = "tick"
+
+[rule."station.interchange"]
+marker = "ring"
+ring-stroke = "0.6pt"
+
+[rule."line.river"]
+casing = "none"
+label-rule = "along-line"
+```
+
+Order of precedence: built-in defaults, then the sheet (`extends` chains first), then the spec's
+own per-element hints, then the host (InQuire), which may fix size and fonts. Every knob added in
+earlier rounds (size classes, detail thresholds, leader-line rules, labels along paths, casing)
+becomes a named property here, with its default in one place.
+
+## House styles as shipped sheets
+
+InqWire ships a small set of sheets, each written from the published conventions of a real house
+style, never copying its artwork, names or fonts. The candidates:
+
+- **Geometric octilinear:** the classic schematic: 45° angles, ticks, ring interchanges.
+- **Hexalinear and curvy:** 60° angles, and smooth curves, as in some newer metro maps.
+- **Geographic-light:** real positions, lightly straightened, for regional and bus maps.
+- **Lisbon-style, NS-style, Vignelli-style:** each as its sheet's own rules, under its own name.
+- **Plain flowchart, sketch and architecture:** for diagrams.
+
+A user's own sheet extends one of these, or starts from `base`.
+
+## Styles carry their own tests
+
+A sheet can carry assertions in the same language specs use, run after layout:
+
+```toml designed
+[style.asserts]
+all = ["angles-in:octilinear", "labels:horizontal", "markers:station=tick", "min-type:6pt"]
+```
+
+So applying a style also checks that the result really is that style. When a layout can't honour
+the style on a particular diagram (a curve that won't fit at 45°, a name that can't stay
+horizontal), the failure is reported with its place, like every other problem, instead of the
+style drifting silently. These show up in `inqwire check`, in InQuire's `check`, and in
+`inquire test`.
+
+## Fitting, shared with InQuire
+
+One fitting vocabulary serves both engines: InqWire for diagrams, and InQuire for text frames
+(copy-fitting, as in InDesign and Scribus).
+
+| Hint | Meaning |
+|---|---|
+| `fit` | `frame` (fill the given box), `content` (take the size it needs), `width` / `height` |
+| `shrink`, `grow` | allowed range, e.g. `shrink = "70%"`, `grow = "120%"` |
+| `min-type`, `max-type` | type size limits; below `min-type`, something else must give |
+| `aspect` | `keep`, or `free` (allow reflow) |
+| `reflow` | for diagrams: wrap ranks, fold long chains, change direction; for text: columns |
+| `give` | the order in which things give way when they don't fit, e.g. `["spacing", "minor-labels", "minor-stops", "type"]` |
+
+A style carries default fit rules, so a "pocket guide" sheet brings its minimum type size and its
+`give` order with it.
+
+**Negotiation.** When a diagram sits in an InQuire frame, the two negotiate before anything is
+drawn. The diagram states its needs ("needs 9 cm width to keep 7 pt type with every stop"), and
+the document either gives it room (grows the frame, moves it to its own page), or the diagram fits
+by its `give` order. Either way the outcome is reported, like a font substitution: what was shrunk,
+which labels or stops were dropped, and why.
+
+## How it will be tested
+
+- Restyle the same fixtures (the guide maps, Prague, Toronto, Berlin, Helsinki, the DOT diagrams)
+  in several house styles. Each must pass its own style assertions, or report exactly where it
+  can't.
+- Paint-only changes must leave every position byte-identical.
+- Fitting is tested by rendering each fixture at pocket, page and poster sizes and checking the
+  reported outcome against what was drawn.
+
+## Open questions
+
+- How far the curved style can go with the current layout engines, or whether it needs its own
+  layout.
+- Whether house-style sheets live in InqWire, or in a separate repository of sheets.
+- Which selectors are worth having beyond kind, class, id and a few relations (`line > station`,
+  `group station`).
