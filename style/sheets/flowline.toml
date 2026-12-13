@@ -1,13 +1,13 @@
 # flowline: a curvy, organic diagram, from the published conventions of
-# the newer curved transit maps: every line one flowing curve through its
-# stops, no corners; stops round dots on the line, interchanges open
+# the newer curved transit maps: lines that flow, without sharp corners;
+# stops round dots on the line, interchanges open
 # rings; soft colours on a warm ground. Positions stay schematic (the
 # order and topology of an octilinear layout); the routes keep their
 # tracks, every corner rounded as far as its runs allow, and a map laid
 # out geographically curves each link through its stops.
 [style]
 name = "flowline"
-description = "Curvy organic diagram: each line one smooth curve through its stops."
+description = "Curvy organic diagram: lines that flow, every corner rounded as far as it goes."
 
 [style.asserts]
 all = [

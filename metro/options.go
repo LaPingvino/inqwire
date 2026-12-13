@@ -36,11 +36,12 @@ type Options struct {
 	// LineGap is the gap between lines drawn side by side, in points;
 	// nil for DefaultLineGap.
 	LineGap *float64
-	// Smooth draws each line as one flowing curve through its stops
-	// (style property route-shape = "smooth"): every link a cubic whose
-	// ends follow the line's direction through each stop, instead of
-	// straight runs with rounded corners. Positions are the same. A line's
-	// own scene.Line.RouteShape, when set, wins.
+	// Smooth draws the lines flowing (style property route-shape =
+	// "smooth"): on a schematic layout each keeps its octilinear track,
+	// every corner rounded as far as its runs allow; otherwise every link
+	// is a cubic whose ends follow the line's direction through each
+	// stop. Positions are the same. A line's own scene.Line.RouteShape,
+	// when set, wins; lines side by side on a link keep one shape.
 	Smooth bool
 	// Done, when closed, ends the schematic's optimisation early
 	// (ctx.Done()): the layout is then unfinished, for a caller that
