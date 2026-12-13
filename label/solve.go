@@ -1394,6 +1394,17 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 			why("the attribution")
 		}
 	}
+	for _, k := range sv.s.KeepOut {
+		if ov := overlap(k); ov > 0 {
+			c.static += ov / area * sv.w.LabelOverlap
+			if c.hard == "" {
+				c.hard = "a panel"
+			}
+			if why != nil {
+				why("a panel")
+			}
+		}
+	}
 	if !sv.canvas.Empty() {
 		if out := sv.canvas.OutsideArea(b); out > OffCanvasSlack {
 			if sv.fixed {

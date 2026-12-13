@@ -102,6 +102,14 @@ type Scene struct {
 	// Routing is who routes the edges after layout, and how (see
 	// Routing); zero: the layout engine's routes.
 	Routing Routing
+	// Figure holds the panels drawn with this scene on one sheet (nil:
+	// none): the scene is then the main drawing of a figure, and View
+	// is the whole figure.
+	Figure *Figure
+	// KeepOut are boxes drawn over the canvas that names and the legend
+	// keep clear of, as of the attribution: a panel drawn in a free
+	// part of the drawing (Figure).
+	KeepOut []geom.Rect
 	// Core is the drawing's crowded centre, for the centre metrics
 	// (check.CentreOf and the centre-* assertions): set by a map
 	// pipeline from the enlarged centre, or from the crowded place it
@@ -608,6 +616,9 @@ func (s *Scene) Laidout() bool {
 // so fit.margin / Scale canvas points). An SVG writer shows View; a
 // fit counts it against the target.
 func (s *Scene) View() geom.Rect {
+	if s.Figure != nil {
+		return s.Figure.Canvas
+	}
 	if s.CanvasFixed {
 		return s.Canvas
 	}

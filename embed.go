@@ -923,10 +923,57 @@ type Result struct {
 	// nodes, edge labels, area names, group titles.
 	Labels []Label
 	Legend []LegendEntry
+	// Panels are the figure's panels ([panel] tables), in the order
+	// written; nil for a drawing without. Nodes, Labels and the rest
+	// are the main drawing's, in its canvas points; a panel's own are
+	// in Panel.Scene.
+	Panels []Panel
 
 	check check.Options
 	// drawn is what Ask may reuse of the drawing (Options.Ask.Prior)
 	drawn *drawnFor
+}
+
+// Panel is a panel of a figure as printed: where a host finds it on
+// the image, for a caption of its own or a reference to it.
+type Panel struct {
+	ID    string
+	Title string // its caption's text ("" none)
+	// Box is the panel's drawing and Caption its caption over it (empty
+	// when it draws none), in printed points from the image's top-left
+	// corner: as the SVG's width and height measure it, after any
+	// ScaleBy or ShrinkTo.
+	Box, Caption geom.Rect
+	// Inside says it is drawn over the main drawing, in a free part of
+	// it; else beside it.
+	Inside bool
+	// Of is the area or group it enlarges (an inset), "" none.
+	Of string
+	// Scene is the panel's drawing, in its own canvas points.
+	Scene *scene.Scene
+}
+
+// panelsOf lists a scene's panels as printed.
+func panelsOf(s *scene.Scene) []Panel {
+	if s.Figure == nil {
+		return nil
+	}
+	v := s.View()
+	k := s.Scale
+	if k <= 0 {
+		k = 1
+	}
+	at := func(b geom.Rect) geom.Rect {
+		if b.Empty() {
+			return geom.Rect{}
+		}
+		return geom.Rect{Min: b.Min.Sub(v.Min).Scale(k), Max: b.Max.Sub(v.Min).Scale(k)}
+	}
+	var out []Panel
+	for _, p := range s.Figure.Panels {
+		out = append(out, Panel{ID: p.ID, Title: p.Title, Box: at(p.Box), Caption: at(p.Caption), Inside: p.Inside, Of: p.Of, Scene: p.Scene})
+	}
+	return out
 }
 
 // Size is the size the drawing was made at.
@@ -1056,6 +1103,7 @@ func (r *Result) ScaleBy(k float64) {
 	}
 	s.Scale = float64(s.Scale * k)
 	r.Size = sizeOf(s)
+	r.Panels = panelsOf(s)
 	if r.Fit == nil {
 		// drawn without a target (at its own size): judged from now on
 		// at the size class its printed width falls in
@@ -1164,6 +1212,7 @@ func sizeOf(s *scene.Scene) Size {
 func build(f Format, s *scene.Scene, res label.Result, ps []check.Problem, outcomes []check.Outcome) *Result {
 	r := &Result{Format: f, Scene: s, Problems: ps, Assertions: outcomes, Fit: s.FitReport}
 	r.Size = sizeOf(s)
+	r.Panels = panelsOf(s)
 	displaced := map[string][]string{}
 	for _, d := range res.Displaced {
 		displaced[d.Owner+"\x00"+d.Name] = d.By

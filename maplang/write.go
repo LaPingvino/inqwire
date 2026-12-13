@@ -155,6 +155,7 @@ func (w *writer) write() {
 			w.box(g, b)
 		}
 	}
+	w.panels()
 }
 
 func (w *writer) note(a *scene.Area) {

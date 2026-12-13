@@ -328,6 +328,49 @@ flows through them. They replace label-less stations with `marker = "none"`.
 Assertions for regions: `groups-complete`, `borders-source`, `area-labels`,
 `sectors-tile:AREA` (see "Assertions").
 
+### `[panel.ID]`: figures with panels and insets
+
+A map with panels is a **figure**: its main drawing and smaller drawings of parts of it on one
+sheet, in one style sheet, one size class and one type size. A panel is the map again,
+restricted to what it shows, drawn in a box of its own.
+
+| Key | Default | |
+|---|---|---|
+| `title` | none | the caption, drawn small and bold over the panel |
+| `areas` | `[of]` | what it shows: areas, groups (their members) and sectors, by ID or name; with the sectors of whatever it shows, the water under it, the stations in its box and the connections between what it keeps |
+| `extent` | the box of its areas | `[[west, south], [east, north]]`: the stations, water and areas it shows when it names no areas |
+| `of` | none | the area or group it enlarges: an **inset**. The main map leaves that area's sectors to the panel (and the panel holds their `sectors-tile` assertion), and is linked to it |
+| `place` | `"auto"` | `"auto"`: in the largest free part of the main drawing (no land, line, station or credits under it), nearest what it enlarges; the main drawing keeps its names and legend clear of it. Where no free part is large enough (an inset must enlarge at least 1.5 times) it goes beside: right of a wide figure, else below. `"right"`, `"left"`, `"above"`, `"below"`: beside the main drawing, stacked with the other panels on that side |
+| `size` | 1/3 | a panel beside: its share of the figure's width (right, left) or height (above, below) |
+| `link` | `"outline"` | an inset: a dashed outline round its area on the main map and a leader to the panel; `"none"` |
+| `caption` | true | `false` draws no caption (the box is still reported, for a host's own) |
+| `legend` | false | the panel's own legend |
+| `assert` | none | the panel's own assertions; the map's `area-labels`, `borders-source` and `sectors-tile` on what it shows apply too |
+
+The figure fills the map's size (or canvas). Panels beside take their share of it; the main
+drawing is drawn in the rest, panels on its right or left as tall as it prints. Every drawing is
+fitted on its own, then those whose type came out larger than the smallest are drawn again with
+`fit.max-type` at it: the whole figure prints one type size, and `min-type` holds for all of it.
+A panel's problems are reported with the main drawing's, their subjects prefixed `PANEL: `;
+`panel_covers` warns when a panel drawn over the main drawing covers a station or a name.
+
+```toml
+[panel.lisboa]
+title = "Lisboa"
+of = "lisboa"            # an inset in the free sea, linked to Lisboa
+
+[panel.arrabida]
+title = "Arrábida sectors"
+of = "arrabida"          # its sectors drawn here, not on the main map
+place = "below"
+size = 0.3
+```
+
+In Go, `scene.Scene.Figure` holds the panels (`scene.Panel`: its box and caption in the main
+drawing's canvas points, its own scene); the SVG draws each panel in its box with its ids
+prefixed `panel-ID-`. `inqwire.Result.Panels` gives each panel's box and caption in printed points
+from the image's top-left corner (rescaled by `ScaleBy` and `ShrinkTo`).
+
 ### `[note.ID]`
 
 Free text on the map, such as a fare-zone boundary: placed by the

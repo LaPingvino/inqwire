@@ -47,6 +47,9 @@ type Options struct {
 	probe bool
 	// ctx stops the work (DrawContext); nil never.
 	ctx context.Context
+	// keepOut are boxes the names and the legend keep clear of (panels
+	// drawn over the canvas: scene.KeepOut), set before labelling.
+	keepOut []geom.Rect
 }
 
 // stopped is the context's error, nil when the work goes on.
@@ -111,6 +114,9 @@ var GrowFactors = []float64{1, 1.25, 1.5, 1.8}
 // include expand_grown, a note with the factor used, and the drawing's
 // Map and Scene are a copy of m, laid out (m itself is not).
 func DrawMap(m *Map, opt Options) (*Drawing, error) {
+	if len(m.Panels) > 0 && m.figure != nil {
+		return drawFigure(m, opt)
+	}
 	if opt.Style == nil && m.Scene.StyleSheet != "" {
 		sh, err := style.Resolve(m.Scene.StyleSheet, opt.Lookup)
 		if err != nil {
@@ -629,6 +635,7 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	}
 	d.Layout = res
 	m.Scene.Core = m.Core()
+	m.Scene.KeepOut = opt.keepOut
 	so := opt.Solve
 	so.Done = opt.done()
 	d.Solve = label.Solve(m.Scene, opt.Measurer, so)

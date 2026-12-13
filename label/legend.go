@@ -196,6 +196,11 @@ func drawnRows(s *scene.Scene) (top, bottom float64) {
 // a line (within legendClearance).
 func legendCovers(s *scene.Scene, b geom.Rect) bool {
 	clear := b.Inset(-legendClearance)
+	for _, k := range s.KeepOut {
+		if k.Overlap(clear) > 0 {
+			return true
+		}
+	}
 	for _, n := range s.Nodes {
 		if n.Positioned && n.Bounds().Overlap(clear) > 0 {
 			return true
@@ -229,6 +234,11 @@ func legendCost(s *scene.Scene, b geom.Rect, paths []geom.Polyline, fs float64) 
 	cost := 0.0
 	clear := b.Inset(-legendClearance)
 	room := b.Inset(-2 * fs)
+	for _, k := range s.KeepOut {
+		if k.Overlap(clear) > 0 {
+			cost += legendNodeCost * 4 // never over a panel where it can help it
+		}
+	}
 	for _, n := range s.Nodes {
 		if !n.Positioned {
 			continue

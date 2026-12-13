@@ -127,6 +127,19 @@ func (r *renderer) render(opt Options) {
 	if s.Name != "" {
 		r.printf("<title>%s</title>\n", esc(s.Name))
 	}
+	if s.Figure != nil {
+		// the main drawing in its own canvas, the panels after it
+		r.body(s, s.Canvas, opt)
+		r.figure(s.Figure, opt)
+	} else {
+		r.body(s, view, opt)
+	}
+	r.printf("</svg>\n")
+}
+
+// body writes a drawing's content within its view: clipped to it when
+// its canvas is fixed, on its background.
+func (r *renderer) body(s *scene.Scene, view geom.Rect, opt Options) {
 	if s.CanvasFixed {
 		r.printf(`<defs><clipPath id="canvas"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath></defs>`+"\n",
 			num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
@@ -215,7 +228,6 @@ func (r *renderer) render(opt Options) {
 	if s.CanvasFixed {
 		r.printf("</g>\n")
 	}
-	r.printf("</svg>\n")
 }
 
 // layers is the drawing order: "" first, then the declared layers, then
@@ -816,4 +828,51 @@ func or1(w float64) float64 {
 		return 1
 	}
 	return w
+}
+
+// figure writes a figure's panels over and beside its main drawing:
+// each in its box, on white, framed, with its caption over it; an
+// inset's outline round its place on the main drawing and its leader.
+// A panel's ids and references are prefixed with "panel-ID-" so that
+// they stay unique in the document.
+func (r *renderer) figure(f *scene.Figure, opt Options) {
+	for _, p := range f.Panels {
+		if !p.Outline.Empty() {
+			o := p.Outline
+			r.printf(`<rect id="%s" x="%s" y="%s" width="%s" height="%s" rx="2" fill="none" stroke="#333333" stroke-width="0.8" stroke-dasharray="3 2"/>`+"\n",
+				id("outline-", p.ID), num(o.Min.X), num(o.Min.Y), num(o.W()), num(o.H()))
+		}
+		if len(p.Leader) > 1 {
+			a, b := p.Leader[0], p.Leader[len(p.Leader)-1]
+			r.printf(`<path d="M%s %s L%s %s" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/>`+"\n", num(a.X), num(a.Y), num(b.X), num(b.Y))
+			r.printf(`<path d="M%s %s L%s %s" fill="none" stroke="#333333" stroke-width="0.8" stroke-linecap="round"/>`+"\n", num(a.X), num(a.Y), num(b.X), num(b.Y))
+		}
+	}
+	for _, p := range f.Panels {
+		pfx := id("panel-", p.ID) + "-"
+		b := p.Box
+		r.printf(`<g id="%s">`+"\n", id("panel-", p.ID))
+		slot := b.Union(p.Caption)
+		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="white" stroke="none"/>`+"\n",
+			num(slot.Min.X), num(slot.Min.Y), num(slot.W()), num(slot.H()))
+		if !p.Caption.Empty() {
+			cs := r.s.Default
+			fnt := label.LegendFont(p.Scene)
+			fnt.Bold = true
+			c := p.Caption
+			r.textLine(c.Min.X+2, c.Max.Y-float64(0.3*fnt.Size), p.Title, fnt, "start", or(cs.FontColor, "#222222"))
+		}
+		v := p.Scene.View()
+		k := p.Scale()
+		sub := &renderer{s: p.Scene}
+		sub.body(p.Scene, v, opt)
+		frag := strings.ReplaceAll(sub.buf.String(), ` id="`, ` id="`+pfx)
+		frag = strings.ReplaceAll(frag, `url(#`, `url(#`+pfx)
+		r.printf(`<g transform="translate(%s %s) scale(%s)">`+"\n", num(b.Min.X-float64(v.Min.X*k)), num(b.Min.Y-float64(v.Min.Y*k)), strconv.FormatFloat(k, 'f', 4, 64))
+		r.buf.WriteString(frag)
+		r.printf("</g>\n")
+		r.printf(`<rect x="%s" y="%s" width="%s" height="%s" fill="none" stroke="#888888" stroke-width="0.6"/>`+"\n",
+			num(b.Min.X), num(b.Min.Y), num(b.W()), num(b.H()))
+		r.printf("</g>\n")
+	}
 }

@@ -1805,7 +1805,8 @@ lisbon-suburban, …). A schematic map's connections are routed on its angles.
 
 ### Not done
 
-- **Multi-panel figures** (item 5) and **sectors as insets** (item 4's second half): not built.
+- **Multi-panel figures** (item 5) and **sectors as insets** (item 4's second half): not built
+  (built in the panels round, below).
   A sector set is drawn over its parent in the main drawing. What InQuire would need from a
   multi-panel figure: one `inqwire.Draw` result whose scene holds the main drawing and its panels
   as separate canvases with their own frames, one fit across all of them (the type floor met on
@@ -1864,6 +1865,64 @@ interurban and cp-porto unchanged, no flip between framed and narrowed. The set 
 132 → 103 errors, 331 → 285 warnings (berlin 50 → 43, helsinki 44 → 37, lindau 22 → 13, norway
 13 → 10, prague 2 → 0, toronto 1 → 0); no guide map gained an error. `TestChoicesSteady` and
 `TestCapNoCliff` hold; the goldens `lisbon.svg` and `crowded.svg` moved (names onto leaders).
+
+### Figures: panels on one sheet
+
+A `[panel.ID]` table makes a map a figure (docs/MAPS.md). The decisions:
+
+- **Where it is assembled: under `maplang.DrawMap`.** The cap search, Ask's samples,
+  `ShrinkTo`, the drawn-for keys all assume one drawing with one print size, so a figure is one
+  `Drawing` whose scene is the main drawing and whose `Figure` holds the panels. `View` (and so
+  `PrintSize`, the SVG's size) is the whole figure; the main drawing's own canvas, checks and
+  labels are unchanged. Everything above `DrawMap` (fit width with a cap, framing, Ask) sees one
+  drawing and works on the figure as a whole.
+- **A panel is the map again.** It is read from the map's own tables (kept when it was read),
+  restricted on the scene (areas, the groups' members and the sectors of what it shows, water
+  meeting its box, the stations in it, each line's longest run of kept stops, connections between
+  kept ends), then written and read once more so it is a map like any other. It is drawn by
+  `DrawMap` for its box, in the figure's size class: so it is fitted, enlarged, checked exactly
+  as a map is, and its type is the class's. Its value scale is the main map's, so a value has one
+  colour on the sheet. It has no title or legend of its own unless it asks.
+- **One fit.** Every drawing is fitted alone; those whose type came out larger than the
+  smallest are drawn again with `fit.max-type` at that size. Panels are drawn for their boxes,
+  never scaled into them (`Panel.Scale` is 1), so no panel prints under the floor. The figure's
+  `FitReport` is the main drawing's with the smallest type, `Fits` only if all fit, and every
+  panel's dropped and unplaced names, prefixed with the panel's ID; the panels' problems join the
+  main drawing's, prefixed alike, and `Solve.Unplaced` carries them (owners `panel ID …`), so the
+  cap search's `losesNames` and `Better` count them.
+- **Free space from geometry.** A panel placed `auto` goes into the largest free box of its
+  proportions in the main canvas (`label.FreeBox`: a 2 pt grid, cells taken by land (any filled
+  area but water), stations, lines, hubs, the attribution and keep-out boxes, each widened by
+  half the margin; the largest box by halving on its height with a summed-area table; among the
+  boxes of that size the one nearest what it enlarges). It reads only geometry, so it can be asked
+  before names are placed: the main drawing is then drawn again with the box as a keep-out
+  (`Scene.KeepOut`: names pay a label overlap for it, the legend avoids it), the layout
+  unchanged. Too small (under six lines of type, or an inset enlarging less than 1.5 times), it
+  goes beside instead: right of a wide figure, else below.
+- **SVG.** The main drawing is drawn in its own canvas clip; each panel after it as a group
+  translated (and scaled, 1 here) onto its box, on white, framed, with its caption, its ids and
+  references prefixed `panel-ID-` so the document's ids stay unique. A drawing without panels
+  writes exactly the bytes it did (every golden held).
+
+The fixture `maplang/testdata/areas/aml-figure.toml` is aml-zones with two panels: Lisboa as an
+inset in the Atlantic (found by `FreeBox`, linked by an outline and a leader) and Arrábida's
+sectors below the map (`TestFigure`, `TestFigureRoundTrip`, `TestFigureResult`, an SVG golden, and
+the paint tests). An Arrábida inset in the sea does not fit: the free sea is about as large as the
+zone, which an inset must enlarge 1.5 times, so it goes below, as the rule says.
+
+Contact sheet: `go run ./internal/sheet` draws it with the area fixtures; the figure at its own
+size is `inqwire render maplang/testdata/areas/aml-figure.toml`.
+
+### Insets
+
+An inset is a panel with `of`: the area or group it enlarges. The main map leaves that area's
+sectors to the panel (they are drawn once, large, where they can be read) and moves their
+`sectors-tile` assertion to it; it draws a dashed outline round the area and a leader from the
+outline to the panel (`link = "outline"`), between the nearest points of the two boxes along the
+line joining their centres. Not done: a matching label instead of a leader (a key letter at the
+area and on the caption), and keeping names clear of the outline and the leader: they are drawn
+over the main drawing after its names are placed, so a neighbour's name can sit under the
+outline's dashes (in the fixture, none does).
 
 ## Open for Joop
 

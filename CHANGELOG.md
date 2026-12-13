@@ -6,6 +6,19 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- **Figures with panels.** `[panel.ID]` draws parts of a map (`areas`, `extent`) beside the main
+  drawing (`place = "right"`, …, `size`) or in a free part of it (`place = "auto"`, found from the
+  geometry by `label.FreeBox`), on one sheet, in one size class, at one type size (min-type over
+  the whole figure). One `Draw` result: `scene.Scene.Figure`, `inqwire.Result.Panels` (box and
+  caption in printed points, rescaled by `ScaleBy`/`ShrinkTo`), panel problems prefixed with the
+  panel's ID, `panel_covers` when a panel over the main drawing covers a station or name.
+- **Insets.** A panel with `of = AREA` enlarges an area or group: its sectors move from the main
+  map to the panel (with their `sectors-tile` assertion), and a dashed outline and a leader link
+  it to its place (`link`).
+- `scene.Scene.KeepOut`: boxes over the canvas that names and the legend keep clear of.
+
 ### Changed
 
 - **A capped fit keeps names before a clear legend.** Under a height cap a narrowed drawing whose

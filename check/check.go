@@ -77,6 +77,7 @@ const (
 	CodeLowContrast      = "line_low_contrast"
 	CodeLegendOverlap    = "legend_overlap"
 	CodeLegendOverLine   = "legend_over_line"
+	CodePanelCovers      = "panel_covers"
 	CodeAreaLabelOff     = "area_label_off"
 	CodeLabelDropped     = "label_dropped"
 	CodeTextTooSmall     = "text_too_small"
@@ -111,6 +112,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeEdgeThroughLabel, Warning, "an edge or line's centre runs through a label's letters (the space above capitals and under letters without descenders does not count)"},
 	{CodeLegendOverlap, Error, "the legend covers a station, a hub or a label"},
 	{CodeLegendOverLine, Warning, "a line or edge runs under the legend"},
+	{CodePanelCovers, Warning, "a panel drawn over the main drawing covers a station or a name of it"},
 	{CodeEdgeTouchesLabel, Info, "a line's centre misses a label's letters, but its stroke touches them"},
 	{CodeLabelAmbiguous, Warning, "a station's name lies as near another station as its own, so it reads as the other's"},
 	{CodeLowContrast, Info, "a line's colour is hard to see on white (contrast under scene.LowContrast) and it has no casing"},

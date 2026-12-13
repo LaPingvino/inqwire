@@ -50,6 +50,13 @@ type Map struct {
 	// "orthogonal", "hexalinear"; "schematic" leaves it to the sheet).
 	AnglesGiven bool
 
+	// Panels are the map's [panel] tables: drawn, it is a figure
+	// (scene.Figure) of its main drawing and these.
+	Panels []*Panel
+	// figure is what the map was read from, without its panels, to
+	// draw its main drawing and each panel from.
+	figure *figureSource
+
 	// typeScale is how fit scaled the map's lengths with its type (1
 	// when not fitted): a style sheet's lengths in points scale alike.
 	typeScale float64
@@ -401,7 +408,7 @@ func equalPrefix(k toml.Key, p []string) bool {
 }
 
 // Sections, in the order they are read.
-var sections = []string{"map", "style", "station", "line", "ferry", "hub", "areas", "water", "area", "group", "sector", "scale", "connection", "note", "box"}
+var sections = []string{"map", "style", "station", "line", "ferry", "hub", "areas", "water", "area", "group", "sector", "scale", "connection", "note", "box", "panel"}
 
 func (r *reader) read(raw map[string]any) error {
 	for k := range raw {
@@ -586,6 +593,27 @@ func (r *reader) read(raw map[string]any) error {
 	}
 	for _, a := range mapAsserts {
 		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
+	}
+	if v, ok := raw["panel"]; ok {
+		ids, err := r.order("panel", v)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if err := r.readPanel(id, v.(map[string]any)[id]); err != nil {
+				return err
+			}
+		}
+		if err := r.checkPanels(); err != nil {
+			return err
+		}
+		rest := map[string]any{}
+		for k, x := range raw {
+			if k != "panel" {
+				rest[k] = x
+			}
+		}
+		r.m.figure = &figureSource{raw: rest, md: r.md, lookup: r.lookup}
 	}
 	r.markInterchanges()
 	r.rank()
