@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-13
+
 What the first user of 0.9 found, and the open items of the pocket round (docs/DESIGN.md, "The
 steady round").
 
