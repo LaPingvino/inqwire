@@ -52,6 +52,13 @@ const (
 	KnobDetailImportance = "fit.detail-importance"
 	KnobSpacing          = "fit.spacing"
 	KnobTypeStep         = "fit.type-step"
+	// fitting: limits on growing, the printed margin, the height a
+	// target without one is judged by, reflowing a diagram.
+	KnobGrow       = "fit.grow"
+	KnobMaxType    = "fit.max-type"
+	KnobMargin     = "fit.margin"
+	KnobTallAspect = "fit.tall-aspect"
+	KnobReflow     = "fit.reflow"
 
 	// maplang: input checks.
 	KnobFarOutFactor = "check.far-out-factor"
@@ -80,6 +87,11 @@ var Properties = func() []Property {
 		{KnobDetailImportance, float64(Minor), "detail takes the names of stops up to this importance wholesale"},
 		{KnobSpacing, 0.6, "spacing shrinks the room around names and the margin to this share"},
 		{KnobTypeStep, 0.5, "type shrinks by this many points a step"},
+		{KnobGrow, 0, "the most a diagram scaled into its target may grow past its own size (1: never larger than its source says); 0: no limit"},
+		{KnobMaxType, 0, "the largest the ordinary type may print, in points; 0: no limit. A diagram scaled into its target grows no further; a map's type is no larger"},
+		{KnobMargin, 4, "the white margin round a drawing whose canvas is not fixed (a DOT diagram), as printed, in points; it is counted inside the target, and 0 is none. A map prints its canvas, its own margin inside it"},
+		{KnobTallAspect, 1.4142, "a target with a width and no height is judged as this many times as tall as wide when a diagram's layouts are compared (reflow), so a long strip does not win by its width alone"},
+		{KnobReflow, 1, "1: a DOT diagram drawn for a target whose layout as written prints its type under the class's size may be laid out again (another rank direction, wide ranks staggered, tighter spacing) when that prints it larger; 0: as written"},
 		{KnobFarOutFactor, 8, "a station further from the others' median than this many times their median distance is station_far_out"},
 		{KnobFarOutKm, 5, "and further than this many kilometres"},
 	}
@@ -129,7 +141,7 @@ func (s *Scene) ClassSpec(c SizeClass) (ClassSpec, bool) {
 
 // ResolveTarget is t.Resolve with the class specs this scene's style
 // properties set: the class from the width by their max widths, the
-// spec of the class.
+// spec of the class, its Font no larger than fit.max-type.
 func (s *Scene) ResolveTarget(t Target) (Target, ClassSpec) {
 	if t.Class == "" {
 		t.Class = Poster
@@ -151,6 +163,9 @@ func (s *Scene) ResolveTarget(t Target) (Target, ClassSpec) {
 		if t.Width <= 0 {
 			t.Width = 1400
 		}
+	}
+	if mt := s.Knob(KnobMaxType); mt > 0 && spec.Font > mt {
+		spec.Font = mt
 	}
 	return t, spec
 }

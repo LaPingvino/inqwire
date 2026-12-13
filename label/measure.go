@@ -402,3 +402,42 @@ func legendSize(s *scene.Scene, m text.Measurer, share, tall float64) (w, h floa
 	h += 2 * LegendPad
 	return w, h, true
 }
+
+// TypeSizes are the drawing's type sizes in canvas points, as the fit
+// and the checks judge them: ordinary is the size most of its text is
+// set in (the most labels, the smaller on a tie), smallest the least
+// size of any text drawn (a sublabel's included). Labels the solver
+// left without a place are not drawn and do not count. A drawing with
+// no text has DefaultFontSize for both.
+func TypeSizes(s *scene.Scene) (ordinary, smallest float64) {
+	count := map[float64]int{}
+	for _, l := range s.Labels() {
+		if !Drawn(l) || l.Label.Text == "" {
+			continue
+		}
+		fs := FontOf(l.Style).Size
+		count[fs]++
+		if smallest == 0 || fs < smallest {
+			smallest = fs
+		}
+		if l.Label.SubSize > 0 && l.Label.SubSize < smallest {
+			smallest = l.Label.SubSize
+		}
+	}
+	best := 0
+	for fs, n := range count {
+		if n > best || n == best && fs < ordinary {
+			ordinary, best = fs, n
+		}
+	}
+	if best == 0 {
+		return DefaultFontSize, DefaultFontSize
+	}
+	return ordinary, smallest
+}
+
+// Drawn reports whether a label is drawn: placed, or of a kind that is
+// not placed by the solver (text inside a node, a group's title).
+func Drawn(l scene.LabelRef) bool {
+	return l.Label.Placed || !l.Kind.Movable()
+}

@@ -446,6 +446,37 @@ func (s *Scene) Laidout() bool {
 	return true
 }
 
+// View is the part of the canvas that prints, in canvas points: the
+// canvas when it is fixed, else everything drawn and the canvas with
+// the margin round it (style property fit.margin, in printed points,
+// so fit.margin / Scale canvas points). An SVG writer shows View; a
+// fit counts it against the target.
+func (s *Scene) View() geom.Rect {
+	if s.CanvasFixed {
+		return s.Canvas
+	}
+	v := s.Bounds().Union(s.Canvas)
+	if m := s.Knob(KnobMargin); m > 0 {
+		v = v.Inset(-float64(m / s.scale()))
+	}
+	return v
+}
+
+// PrintSize is the drawing's size as printed, in points: View scaled
+// by Scale, the margin included.
+func (s *Scene) PrintSize() (w, h float64) {
+	v := s.View()
+	return float64(v.W() * s.scale()), float64(v.H() * s.scale())
+}
+
+// scale is Scale, 1 when unset.
+func (s *Scene) scale() float64 {
+	if s.Scale > 0 {
+		return s.Scale
+	}
+	return 1
+}
+
 // Bounds is the box holding every positioned node, edge route, group,
 // area and placed label.
 func (s *Scene) Bounds() geom.Rect {

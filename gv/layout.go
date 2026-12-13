@@ -249,8 +249,12 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 	}
 	res := label.Solve(s, opt.Measurer, opt.Solve)
 	if !s.Target.IsZero() {
-		b := s.Bounds()
-		s.Scale = s.Target.Fit(b.W(), b.H())
+		// the drawing and its printed margin within the target
+		m := 2 * s.Knob(scene.KnobMargin)
+		t, _ := s.ResolveTarget(s.Target)
+		t.Height = s.Target.Height
+		b := s.Bounds().Union(s.Canvas)
+		s.Scale = math.Max(scene.Target{Width: t.Width - m, Height: math.Max(t.Height-m, 0), Class: t.Class}.Fit(b.W(), b.H()), 1e-3)
 	}
 	return &Drawing{Scene: s, Solve: res, Problems: check.Run(s, check.Options{Unplaced: res.Unplaced, Moved: res.Moved, Dropped: res.Dropped, Displaced: res.Displaced})}, nil
 }

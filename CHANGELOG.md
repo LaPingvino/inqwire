@@ -6,6 +6,45 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 
 ## [Unreleased]
 
+### Added
+
+- `Options.Family`: a host's house font, the family text prints and
+  measures in when the source names none; set before layout, kept
+  through every fitting step.
+- Growth limits: style properties `fit.grow` (the most a diagram
+  scaled into its target grows past its own size) and `fit.max-type`
+  (the largest ordinary type, for maps too); `FitReport.Held` says which
+  held it.
+- The printed size: `Size.PrintWidth`/`PrintHeight` and the same in
+  `FitReport`, the margin included: the SVG's size. The margin is the
+  style property `fit.margin` (default 4 pt, 0 for none), in printed
+  points and counted inside the target. `Scene.View` and
+  `Scene.PrintSize` give it for any scene.
+- `Result.ScaleBy` and `Result.ShrinkTo`: a scale the host applies
+  afterwards is recorded (`FitReport.HostScale`), and the fit, the type
+  floor and `text_too_small` are judged again as printed.
+  `check.TextSize` is that check alone.
+- `FitReport.Smallest`: the printed size of the smallest text.
+
+### Changed
+
+- The SVG's root width and height are the drawing as printed: a diagram
+  scaled into its target writes the target's size, not its canvas's
+  (the viewBox stays in canvas points). A host that multiplied by
+  `Size.Scale` itself must stop.
+- A DOT diagram's fit is scaled so that it and its margin fit the
+  target; before, the margin came on top.
+- `FitReport.Width`/`Height` are the target box for DOT too (they were
+  the scaled drawing).
+- `text_too_small` judges against the type floor (`fit.min-type`, else
+  the class's min-font), as the fit does.
+
+### Fixed
+
+- A DOT diagram's printed type was reported from InqWire's default
+  14 pt, not the size its labels are set in (`label.TypeSizes`): the
+  fit note said 7.9 pt where the nodes printed at 5.7.
+
 ## [0.3.0] - 2026-12-13
 
 ### Fixed

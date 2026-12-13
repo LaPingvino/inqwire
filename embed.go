@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/check"
@@ -40,6 +41,12 @@ type Options struct {
 	// Format of the source; "" is Map, unless the source starts like a
 	// DOT graph ("digraph", "graph" or "strict", after comments).
 	Format Format
+	// Family is the house font: the CSS family list text prints in
+	// when the source names no font of its own (a map's [map] font
+	// family, a DOT fontname); "" for InqWire's (label.DefaultFamily).
+	// It is set before layout, so nodes are sized and names measured in
+	// it: a host's Measurer is asked for it by name.
+	Family string
 	// Measurer measures text; nil for InqWire's own font metrics
 	// (text.Default). A host that prints with its own fonts passes a
 	// Measurer over them, so that labels measure as they print.
@@ -95,7 +102,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	)
 	switch f {
 	case Map:
-		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs, Give: opt.Give})
+		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs, Give: opt.Give, Family: opt.Family})
 		if err != nil {
 			return nil, err
 		}
@@ -116,6 +123,9 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 			for n, v := range opt.Knobs {
 				s.Knobs[n] = v
 			}
+		}
+		if opt.Family != "" && s.Default.FontFamily == "" {
+			s.Default.FontFamily = opt.Family
 		}
 		if err := opt.DOT.Layout(ctx, s, opt.Measurer); err != nil {
 			return nil, err
@@ -172,19 +182,50 @@ func fitDOT(s *scene.Scene, opt Options) label.Result {
 			gave = append(gave, g)
 		}
 	}
-	b := s.Bounds()
-	s.Scale = s.Target.Fit(b.W(), b.H())
-	_, spec := s.ResolveTarget(s.Target)
-	r := &scene.FitReport{Class: s.Target.Class, Width: b.W() * s.Scale, Height: b.H() * s.Scale, Scale: s.Scale,
-		Font: label.FontOf(s.Default).Size * s.Scale, MinType: s.MinType(spec), Gave: gave}
-	// Scaled into the target, the type may print under the floor: then
-	// it does not fit, whatever the names.
+	r := scaleInto(s)
+	r.Gave = gave
 	r.Fits = len(res.Unplaced) == 0 && r.Font >= r.MinType-1e-9
 	for _, u := range res.Dropped {
 		r.Dropped = append(r.Dropped, u.Name)
 	}
 	s.FitReport = r
 	return res
+}
+
+// scaleInto scales a laid-out, labelled diagram into its target: the
+// largest scale at which it fits the target less the printed margin,
+// held by fit.grow and fit.max-type. It sets Scene.Scale and returns
+// the report of sizes (what gave, and whether it fits, are the
+// caller's).
+func scaleInto(s *scene.Scene) *scene.FitReport {
+	t, spec := s.ResolveTarget(s.Target)
+	t.Height = s.Target.Height
+	m := s.Knob(scene.KnobMargin)
+	b := s.Bounds().Union(s.Canvas)
+	ordinary, smallest := label.TypeSizes(s)
+	scale := 1.0
+	if b.W() > 0 && b.H() > 0 {
+		scale = float64(t.Width-2*m) / b.W()
+		if t.Height > 0 {
+			scale = math.Min(scale, float64(t.Height-2*m)/b.H())
+		}
+	}
+	held := ""
+	if g := s.Knob(scene.KnobGrow); g > 0 && scale > g {
+		scale, held = g, "grow"
+	}
+	if mt := s.Knob(scene.KnobMaxType); mt > 0 && float64(ordinary*scale) > mt {
+		scale, held = mt/ordinary, "max-type"
+	}
+	scale = math.Max(scale, 1e-3)
+	s.Scale = scale
+	r := &scene.FitReport{Class: t.Class, Width: t.Width, Height: t.Height, Scale: scale,
+		Font: float64(ordinary * scale), Smallest: float64(smallest * scale), MinType: s.MinType(spec), Held: held}
+	r.PrintWidth, r.PrintHeight = s.PrintSize()
+	if r.Height <= 0 {
+		r.Height = r.PrintHeight
+	}
+	return r
 }
 
 func sources(as []scene.Assertion) []string {
@@ -255,8 +296,13 @@ type Size struct {
 	// Scale is how much the canvas is scaled to print: 1 for a map
 	// drawn at its target size, less for a diagram fitted into one.
 	Scale float64
-	// Font is the ordinary label size as printed, in points.
+	// Font is the ordinary label size as printed, in points: the size
+	// most of the drawing's text is set in (label.TypeSizes).
 	Font float64
+	// PrintWidth and PrintHeight are the drawing as printed, in points,
+	// its margin (style property fit.margin) included: the size of the
+	// SVG package svg writes, and what a host reserves on its page.
+	PrintWidth, PrintHeight float64
 }
 
 // Node is a node of the scene: a station, a box, a state.
@@ -349,6 +395,72 @@ func (r *Result) Assert(assertions ...string) []check.Outcome {
 	return check.Assert(r.Scene, r.check, assertions...)
 }
 
+// ScaleBy records that the host prints the drawing k times the size
+// InqWire made it (k < 1: shrunk into its room after all): the scene's
+// Scale, Size, the fit report (HostScale, Scale, type sizes, print
+// size, Fits) and the problems fit, fit_floor and text_too_small then
+// speak of the drawing as printed. The margin (fit.margin) stays the
+// same in print. k <= 0 or 1 changes nothing. ScaleBy may be called
+// more than once; the scales multiply.
+func (r *Result) ScaleBy(k float64) {
+	if k <= 0 || k == 1 {
+		return
+	}
+	s := r.Scene
+	if s.Scale <= 0 {
+		s.Scale = 1
+	}
+	s.Scale = float64(s.Scale * k)
+	r.Size = sizeOf(s)
+	if f := r.Fit; f != nil {
+		if f.HostScale <= 0 {
+			f.HostScale = 1
+		}
+		f.HostScale = float64(f.HostScale * k)
+		f.Scale = s.Scale
+		f.Font, f.Smallest = float64(f.Font*k), float64(f.Smallest*k)
+		f.PrintWidth, f.PrintHeight = r.Size.PrintWidth, r.Size.PrintHeight
+		f.Fits = len(r.check.Unplaced) == 0 && f.Font >= f.MinType-1e-9
+	}
+	ps := r.Problems[:0:0]
+	for _, p := range r.Problems {
+		switch p.Code {
+		case check.CodeFit, check.CodeFitFloor, check.CodeTextTooSmall:
+		default:
+			ps = append(ps, p)
+		}
+	}
+	ps = append(ps, check.TextSize(s)...)
+	ps = append(ps, check.FitProblems(r.Fit, len(r.check.Unplaced))...)
+	check.Sort(ps)
+	r.Problems = ps
+}
+
+// ShrinkTo shrinks the drawing, when it prints larger than w × h
+// points (its margin included), to the largest scale at which it fits
+// (ScaleBy); 0 for w or h leaves that side free. It returns the scale
+// applied, 1 when the drawing already fits.
+func (r *Result) ShrinkTo(w, h float64) float64 {
+	s := r.Scene
+	m := 0.0
+	if !s.CanvasFixed {
+		m = s.Knob(scene.KnobMargin)
+	}
+	pw, ph := s.PrintSize()
+	k := 1.0
+	if w > 0 && pw > w+1e-9 {
+		k = math.Min(k, float64(w-2*m)/float64(pw-2*m))
+	}
+	if h > 0 && ph > h+1e-9 {
+		k = math.Min(k, float64(h-2*m)/float64(ph-2*m))
+	}
+	if k >= 1 || k <= 0 {
+		return 1
+	}
+	r.ScaleBy(k)
+	return k
+}
+
 // Node is the node with that ID, nil for none.
 func (r *Result) Node(id string) *Node {
 	for i := range r.Nodes {
@@ -379,14 +491,21 @@ func (r *Result) Line(id string) *Line {
 	return nil
 }
 
+// sizeOf is the size a scene prints at.
+func sizeOf(s *scene.Scene) Size {
+	z := Size{Class: s.Target.Class, Width: s.Canvas.W(), Height: s.Canvas.H(), Scale: s.Scale}
+	if z.Scale <= 0 {
+		z.Scale = 1
+	}
+	ordinary, _ := label.TypeSizes(s)
+	z.Font = float64(ordinary * z.Scale)
+	z.PrintWidth, z.PrintHeight = s.PrintSize()
+	return z
+}
+
 func build(f Format, s *scene.Scene, res label.Result, ps []check.Problem, outcomes []check.Outcome) *Result {
 	r := &Result{Format: f, Scene: s, Problems: ps, Assertions: outcomes, Fit: s.FitReport}
-	t := s.Target
-	r.Size = Size{Class: t.Class, Width: s.Canvas.W(), Height: s.Canvas.H(), Scale: s.Scale,
-		Font: label.FontOf(s.Default).Size * s.Scale}
-	if r.Size.Scale == 0 {
-		r.Size.Scale = 1
-	}
+	r.Size = sizeOf(s)
 	displaced := map[string][]string{}
 	for _, d := range res.Displaced {
 		displaced[d.Owner+"\x00"+d.Name] = d.By

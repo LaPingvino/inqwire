@@ -118,7 +118,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
 	{CodeLabelDropped, Info, "a label of less than major importance was left out for want of room (a minor stop's name on a crowded map); says what took its place"},
-	{CodeTextTooSmall, Warning, "scaled into its target size, the drawing's text prints smaller than the size class allows (scene.ClassSpec.MinFont)"},
+	{CodeTextTooSmall, Warning, "as printed, the drawing's text is smaller than its type floor (fit.min-type, else the size class's min-font)"},
 	{CodeGeoSwapped, Warning, "a station lies far from the others, but with its two numbers swapped it would lie among them"},
 	{CodeStationFarOut, Warning, "a station lies far from all the others (maplang.FarOutFactor times their median spread): a digit off, or another place of the same name"},
 	{CodeRingDegenerate, Error, "an area's ring has fewer than three distinct points or encloses no area"},
@@ -424,42 +424,53 @@ func (c *checker) geometry() {
 }
 
 // textSize warns when the drawing, scaled into its target, prints text
-// smaller than its size class allows: once, for the smallest text, with
-// how many labels are too small.
+// smaller than its type floor (scene.MinType: fit.min-type, else the
+// size class's min-font): once, for the smallest text, with how many
+// labels are too small.
 func (c *checker) textSize() {
-	s := c.s
+	for _, p := range TextSize(c.s) {
+		c.add(p.Severity, p.Code, p.Subject, "%s", p.Message)
+	}
+}
+
+// TextSize is the check text_too_small alone: the drawing's text as
+// printed (Scene.Scale, the host's own scale included when it has set
+// one) against its type floor. A drawing without a target has no
+// floor and gives none.
+func TextSize(s *scene.Scene) []Problem {
 	if s.Target.IsZero() {
-		return
+		return nil
 	}
 	t, spec := s.ResolveTarget(s.Target)
+	floor := s.MinType(spec)
 	scale := s.Scale
 	if scale <= 0 {
 		scale = 1
 	}
 	small, smallest, name := 0, math.Inf(1), ""
 	for _, l := range s.Labels() {
-		if !l.Label.Placed && l.Kind != scene.NodeInside && l.Kind != scene.GroupTitle && l.Kind != scene.GroupBody {
+		if !label.Drawn(l) {
 			continue
 		}
 		fs := label.FontOf(l.Style).Size
 		if l.Label.SubSize > 0 {
 			fs = math.Min(fs, l.Label.SubSize)
 		}
-		if p := fs * scale; p < spec.MinFont-1e-6 {
+		if p := float64(fs * scale); p < floor-1e-6 {
 			small++
 			if p < smallest-1e-9 {
 				smallest, name = p, l.Name()
 			}
 		}
 	}
-	if small > 0 {
-		c.add(Warning, CodeTextTooSmall, string(t.Class), "%d labels print smaller than %s pt, the least for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
-			small, f1(spec.MinFont), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))
+	if small == 0 {
+		return nil
 	}
+	return []Problem{{Severity: Warning, Code: CodeTextTooSmall, Subject: string(t.Class),
+		Message: fmt.Sprintf("%d labels print smaller than %s pt, the floor for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
+			small, f1(floor), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))}}
 }
 
-// contrast notes lines too light to see on a white page that have no
-// casing.
 func (c *checker) contrast() {
 	s := c.s
 	for _, l := range s.Lines {

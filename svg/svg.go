@@ -20,7 +20,10 @@ import (
 
 // Options tune the output.
 type Options struct {
-	Margin     float64 // around the drawing when the canvas is not fixed; default 4
+	// Margin round the drawing when the canvas is not fixed, in
+	// printed points, over the scene's own (style property fit.margin,
+	// default 4, which may be 0); 0 keeps the scene's.
+	Margin     float64
 	Background string  // CSS colour of a full-size background rectangle; "" none
 }
 
@@ -95,19 +98,29 @@ func id(prefix, s string) string {
 
 func (r *renderer) render(opt Options) {
 	s := r.s
-	view := s.Canvas
-	if !s.CanvasFixed {
-		m := opt.Margin
-		if m <= 0 {
-			m = 4
+	if opt.Margin > 0 {
+		k := map[string]float64{}
+		for n, v := range s.Knobs {
+			k[n] = v
 		}
-		view = s.Bounds().Union(s.Canvas).Inset(-m)
+		k[scene.KnobMargin] = opt.Margin
+		c := *s
+		c.Knobs = k
+		s = &c
 	}
+	view := s.View()
 	if view.Empty() {
 		view = geom.R(0, 0, 1, 1)
 	}
+	// The root's width and height are the drawing as printed: the view
+	// scaled by the scene's Scale (a diagram fitted into a target prints
+	// at the target's size); the viewBox is in canvas points.
+	scale := s.Scale
+	if scale <= 0 {
+		scale = 1
+	}
 	r.printf(`<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s">`+"\n",
-		num(view.W()), num(view.H()), num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
+		num(float64(view.W()*scale)), num(float64(view.H()*scale)), num(view.Min.X), num(view.Min.Y), num(view.W()), num(view.H()))
 	if s.Name != "" {
 		r.printf("<title>%s</title>\n", esc(s.Name))
 	}

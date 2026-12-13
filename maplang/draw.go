@@ -29,6 +29,9 @@ type Options struct {
 	// Give, when not nil, is the order in which things give way to fit
 	// the target, over the map's own [map] give.
 	Give []scene.GiveStep
+	// Family is the house font: the family list text prints in when the
+	// map names none ([map] font family); "" for InqWire's.
+	Family string
 	// probe draws a map with a target with nothing given (fitPass's
 	// first try only): enough to compare enlargements, which are then
 	// fitted once, the winner only.
@@ -383,8 +386,13 @@ func fitPass(m *Map, opt Options, t scene.Target) (*Drawing, error) {
 	if st.Font > 0 {
 		font = st.Font
 	}
-	r := &scene.FitReport{Class: t.Class, Width: d.Scene.Canvas.W(), Height: d.Scene.Canvas.H(), Scale: 1,
-		Font: font, MinType: floor, Gave: gave, Undone: tried, Fits: fits(d)}
+	_, smallest := label.TypeSizes(d.Scene)
+	r := &scene.FitReport{Class: t.Class, Width: t.Width, Height: t.Height, Scale: 1,
+		Font: font, Smallest: smallest, MinType: floor, Gave: gave, Undone: tried, Fits: fits(d)}
+	r.PrintWidth, r.PrintHeight = d.Scene.PrintSize()
+	if r.Height <= 0 {
+		r.Height = r.PrintHeight
+	}
 	for _, u := range d.Solve.Dropped {
 		r.Dropped = append(r.Dropped, u.Name)
 	}
@@ -414,6 +422,9 @@ func hasLabels(s *scene.Scene, imp float64, stops bool) bool {
 // drawPlain lays out, labels and checks m as it is.
 func drawPlain(m *Map, opt Options) (*Drawing, error) {
 	d := &Drawing{Map: m, Scene: m.Scene}
+	if opt.Family != "" && m.Scene.Default.FontFamily == "" {
+		m.Scene.Default.FontFamily = opt.Family
+	}
 	res, err := metro.Layout(m.Scene, m.Layout)
 	if err != nil {
 		return nil, err

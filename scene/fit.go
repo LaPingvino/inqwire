@@ -98,12 +98,34 @@ func (s *Scene) MayDrop(imp Importance, stop bool) (may, forced bool) {
 // included (the note fit): the size class, scale and type size used,
 // the steps that gave way, and every name left out.
 type FitReport struct {
-	Class         SizeClass
-	Width, Height float64 // the target box, points
-	Scale         float64 // canvas to print
-	Font          float64 // printed type size of ordinary labels
-	MinType       float64 // the floor
-	Gave          []GiveStep
+	Class SizeClass
+	// Width and Height are the target box in points; Height is the
+	// printed height when the target gives none.
+	Width, Height float64
+	// PrintWidth and PrintHeight are the drawing as printed, its margin
+	// (fit.margin) included: what a host reserves on the page. They are
+	// at most the target's, unless the drawing could not shrink to it.
+	PrintWidth, PrintHeight float64
+	Scale                   float64 // canvas to print, HostScale included
+	Font                    float64 // printed type size of ordinary labels
+	// Smallest is the printed size of the smallest text drawn (an edge
+	// label, a sublabel). The floor decides Fits by Font; smaller text
+	// under it is the warning text_too_small.
+	Smallest float64
+	MinType  float64 // the floor
+	// Held says the drawing was scaled less than its target allows,
+	// and by which limit: "grow" (fit.grow) or "max-type"
+	// (fit.max-type); "" not held.
+	Held string
+	// HostScale is a scale the host applied after the fit (Result.
+	// ScaleBy), shrinking the drawing into its room: Scale, Font,
+	// Smallest, the print size and Fits are as printed with it. 0 or 1:
+	// none.
+	HostScale float64
+	// Reflow says how a diagram was laid out again for its target (a
+	// rank direction, staggered ranks, tighter spacing); "" as written.
+	Reflow string
+	Gave   []GiveStep
 	// Undone are the steps tried after the last that helped: they left
 	// no fewer names without a place, so the drawing is the one before
 	// them (a map that cannot fit does not end at the floor for nothing).
@@ -116,6 +138,24 @@ type FitReport struct {
 func (r FitReport) String() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s, %s × %s pt, scale %s, type %s pt", r.Class, num(r.Width), num(r.Height), num(r.Scale), num(r.Font))
+	if r.Smallest > 0 && r.Smallest < r.Font-0.005 {
+		fmt.Fprintf(&b, " (smallest %s pt)", num(r.Smallest))
+	}
+	if r.PrintWidth > 0 {
+		fmt.Fprintf(&b, ", prints %s × %s pt", num(r.PrintWidth), num(r.PrintHeight))
+	}
+	switch r.Held {
+	case "grow":
+		b.WriteString(", held at its grow limit")
+	case "max-type":
+		b.WriteString(", held at its max-type")
+	}
+	if r.HostScale > 0 && r.HostScale != 1 {
+		fmt.Fprintf(&b, ", scaled %s by the host", num(r.HostScale))
+	}
+	if r.Reflow != "" {
+		b.WriteString("; reflowed: " + r.Reflow)
+	}
 	steps := func(gs []GiveStep) string {
 		out := make([]string, len(gs))
 		for i, g := range gs {
