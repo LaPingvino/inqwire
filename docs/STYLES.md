@@ -111,6 +111,13 @@ One fitting vocabulary serves both engines: InqWire for diagrams, and InQuire fo
 A style carries default fit rules, so a "pocket guide" sheet brings its minimum type size and its
 `give` order with it.
 
+**Dropping is part of fitting.** There is no separate "level of detail" feature: leaving out minor
+labels, stops or branches is one kind of giving way, done by the same pass that tightens spacing
+and shrinks type, in the order `give` names, stopping as soon as the result fits. Importance
+(terminus, interchange, major, minor) only says what may go first. The same idea applies to
+documents: content marked optional (a sidebar, a decorative picture, a "more" paragraph) can give
+way to make a page count or a frame fit, and is reported the same way.
+
 Why labels give before spacing: in a real pocket transit guide, tightening spacing first produced
 crowded centres with every label present and none readable. A map that drops minor labels and says
 so beats one that is complete and unreadable. Whatever order a sheet chooses, everything dropped is
