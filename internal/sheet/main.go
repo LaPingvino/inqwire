@@ -17,7 +17,8 @@
 // in a dashed cell.
 //
 // It also prints each map's problems (code and subject), the same list
-// the set test keeps in maplang/testdata/maps/problems.txt.
+// the set test keeps in maplang/testdata/maps/problems.txt, and its
+// crowded centre's metrics (check.CentreOf).
 package main
 
 import (
@@ -130,6 +131,7 @@ func main() {
 		cells = append(cells, cell{name, b, vb, pw, ph, probs})
 		fmt.Printf("== %s\n", name)
 		fmt.Printf("  crossings %d\n", check.Crossings(sc))
+		fmt.Printf("  centre %s\n", check.CentreOf(sc, check.Options{}))
 		for _, p := range probs {
 			if p.Code == check.CodeFit || (*why && p.Severity == check.Error) {
 				fmt.Printf("  %s %s %s: %s\n", p.Severity, p.Code, p.Subject, p.Message)

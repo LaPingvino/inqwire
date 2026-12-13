@@ -237,7 +237,7 @@ func (c *checker) assertion(a scene.Assertion) {
 		case "in":
 			c.in(a, laid, bad, fail)
 		default:
-			if !c.styleAssertion(a, laid, bad, fail) {
+			if !c.styleAssertion(a, laid, bad, fail) && !c.centreAssertion(a, laid, bad, fail) {
 				c.add(Error, CodeAssertUnknown, subject, "unknown assertion kind %q", a.Kind)
 			}
 		}

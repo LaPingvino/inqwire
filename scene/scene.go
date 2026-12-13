@@ -96,6 +96,20 @@ type Scene struct {
 	// Routing is who routes the edges after layout, and how (see
 	// Routing); zero: the layout engine's routes.
 	Routing Routing
+	// Core is the drawing's crowded centre, for the centre metrics
+	// (check.CentreOf and the centre-* assertions): set by a map
+	// pipeline from the enlarged centre, or from the crowded place it
+	// found; nil: the checks find the densest core themselves.
+	Core *Core
+}
+
+// Core is a crowded centre in geographic terms: the circle of Radius
+// kilometres round At that a map enlarges (or would enlarge), and the
+// enlargement it is drawn with (1: none).
+type Core struct {
+	At     GeoPos
+	Radius float64
+	Factor float64
 }
 
 // New returns an empty scene.

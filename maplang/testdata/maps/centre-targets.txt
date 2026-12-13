@@ -1,0 +1,17 @@
+# Centre targets: what a map's crowded centre must read at least as well
+# as, written as centre-* assertions (docs/MAPS.md, "Assertions"),
+# checked on the map drawn at its own size in the sheet named
+# (TestCentreTargets). One line a target: MAP SHEET ASSERTION...
+#
+# lisbon-suburban-ferries: Muĉjo's hand-drawn map of the same network,
+# the one in his guide (handover 110), measured with
+# internal/handmeasure: his station marks and names, the boxes by
+# InqWire's own measurer at his type (16 pt bold, printed), the centre
+# the map's own (its enlarged centre's 3 km widened by centre.reach).
+# Only these numbers are kept, not his drawing. His centre: 9 stations,
+# 9 names; least gap 0.35 em (5.4 pt) measured in Liberation Sans or
+# Noto Sans Bold, while in DejaVu Sans Bold, wider, Belém and Cais do
+# Sodré overlap by about 3 pt; no name far (furthest 0.82 em); 3 names
+# with a line through them; named stations at least 4.14 em apart
+# (65.9 pt). Judged at the map's own size (620 pt wide, as his).
+lisbon-suburban-ferries flowline centre-gap:0.35em centre-overlaps:0 centre-far:0 centre-through:3 centre-spacing:4.14em

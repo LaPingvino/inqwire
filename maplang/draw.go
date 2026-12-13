@@ -603,8 +603,54 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 			Message: fmt.Sprintf("turns back %.0f° at %s (%s → %s → %s) in the given positions; the schematic moved %s %.0f pt on along the line (check its position or the stop order)",
 				u.Turn, u.Stops[1], u.Stops[0], u.Stops[1], u.Stops[2], u.Stops[1], u.Distance)})
 	}
+	m.Scene.Core = m.Core()
 	d.Problems = check.Run(m.Scene, co)
 	return d, nil
+}
+
+// Core is the map's crowded centre, for the centre metrics
+// (check.CentreOf): its enlarged centre, else the crowded place the
+// automatic enlargement would enlarge; nil for neither.
+func (m *Map) Core() *scene.Core {
+	if e := m.Layout.Expand; e != nil && e.Radius > 0 {
+		if at, ok := m.expandAt(e); ok {
+			return &scene.Core{At: at, Radius: e.Radius, Factor: e.Factor}
+		}
+	}
+	if c, r, ok := autoCentre(m); ok {
+		return &scene.Core{At: c, Radius: r, Factor: 1}
+	}
+	return nil
+}
+
+// expandAt is the geographic middle of an enlarged centre: its
+// position, its station's, or its hub's members' mean.
+func (m *Map) expandAt(e *metro.Expand) (scene.GeoPos, bool) {
+	if e.At != nil {
+		return *e.At, true
+	}
+	for _, n := range m.Scene.Nodes {
+		if n.Geo != nil && (n.ID == e.Centre || (n.XLabel != nil && n.XLabel.Lines()[0] == e.Centre)) {
+			return *n.Geo, true
+		}
+	}
+	for _, g := range m.Scene.Groups {
+		if g.ID != e.Centre && (g.Label == nil || g.Label.Lines()[0] != e.Centre) {
+			continue
+		}
+		var sum scene.GeoPos
+		k := 0
+		for _, id := range g.Members {
+			if n := m.Scene.Node(id); n != nil && n.Geo != nil {
+				sum.Lat, sum.Lon = sum.Lat+n.Geo.Lat, sum.Lon+n.Geo.Lon
+				k++
+			}
+		}
+		if k > 0 {
+			return scene.GeoPos{Lat: sum.Lat / float64(k), Lon: sum.Lon / float64(k)}, true
+		}
+	}
+	return scene.GeoPos{}, false
 }
 
 // scale is the map's type scale (1 unless fitted).

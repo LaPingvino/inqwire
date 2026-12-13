@@ -10,6 +10,7 @@ import (
 
 	"github.com/LaPingvino/inqwire/check"
 	"github.com/LaPingvino/inqwire/maplang"
+	"github.com/LaPingvino/inqwire/style"
 )
 
 // guideMaps are Muĉjo's guide maps (his nine, and his Lisbon suburban
@@ -64,5 +65,48 @@ func TestSet(t *testing.T) {
 	if strings.ReplaceAll(string(want), "\r\n", "\n") != got {
 		fixture.Keep("maps-problems.txt", []byte(got))
 		t.Errorf("the set draws with other problems than %s (go test ./maplang -update, then read the diff):\n%s", golden, got)
+	}
+}
+
+// TestCentreTargets holds maps' crowded centres to the targets in
+// testdata/maps/centre-targets.txt (a hand-drawn map's numbers, for
+// one): each map drawn at its own size in its sheet, every assertion
+// of its line holding.
+func TestCentreTargets(t *testing.T) {
+	src, err := os.ReadFile("testdata/maps/centre-targets.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, ln := range strings.Split(string(src), "\n") {
+		f := strings.Fields(ln)
+		if len(f) == 0 || strings.HasPrefix(f[0], "#") {
+			continue
+		}
+		if len(f) < 3 {
+			t.Fatalf("centre-targets.txt: %q wants MAP SHEET ASSERTION...", ln)
+		}
+		n++
+		m, err := os.ReadFile(filepath.Join("testdata/maps", f[0]+".toml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sh, err := style.Resolve(f[1], nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := maplang.Draw(m, maplang.Options{Style: sh})
+		if err != nil {
+			t.Fatalf("%s: %v", f[0], err)
+		}
+		for _, o := range check.Assert(d.Scene, check.Options{}, f[2:]...) {
+			if !o.OK {
+				t.Errorf("%s in %s: %v", f[0], f[1], o.Problems)
+			}
+		}
+		t.Logf("%s in %s: centre %s", f[0], f[1], check.CentreOf(d.Scene, check.Options{}))
+	}
+	if n == 0 {
+		t.Error("no targets")
 	}
 }

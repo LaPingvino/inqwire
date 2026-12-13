@@ -53,6 +53,8 @@ const (
 	KnobExpandAutoRadius  = "expand.auto-radius"
 	KnobExpandAutoShare   = "expand.auto-share"
 	KnobExpandAutoDensity = "expand.auto-density"
+	// check: the centre metrics (check.CentreOf).
+	KnobCentreReach = "centre.reach"
 	// fitting (see Fit): the floor, what may give, by how much.
 	KnobMinType          = "fit.min-type"
 	KnobLabelsImportance = "fit.labels-importance"
@@ -100,6 +102,7 @@ var Properties = func() []Property {
 		{KnobExpandAutoRadius, 1.0 / 8, "the crowded place's radius, as a share of the stations' extent"},
 		{KnobExpandAutoShare, 0.2, "the least share of all stations the crowded place must hold"},
 		{KnobExpandAutoDensity, 3, "how many times denser than the map's average the crowded place must be"},
+		{KnobCentreReach, 1.5, "the centre the centre metrics measure (check.CentreOf, the centre-* assertions): the stations within this many times the enlarged centre's radius of its middle, so that the names just outside it, which crowd against it, count too"},
 		{KnobMinType, 0, "the type size floor in points (min-type); 0: the size class's min-font. A hard floor: below it nothing shrinks"},
 		{KnobLabelsImportance, float64(Normal), "minor-labels lets names up to this importance be left out (-1 minor, 0 normal; major and key never)"},
 		{KnobDetailImportance, float64(Minor), "detail takes the names of stops up to this importance wholesale"},
