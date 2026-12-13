@@ -1255,8 +1255,8 @@ covered Aveiro. A one-column legend wider than its canvas now breaks long entrie
 - `Options.NoStyle`: no sheet, said (`SheetNone`), where InQuire handed an empty sheet.
 - `AskOptions.NotBelow`: a step that fits at the target is the target's own drawing; with a
   Prior that fits, no drawing at all. A mode, not the default, so needs and notes elsewhere do not
-  move. On InQuire's A4 guide with it in its flow (InQuire changes, below): `check` 13.2 s → 7.8 s
-  (median of three, 8 shared cores).
+  move. On InQuire's A4 guide with it in its flow: `check` 13.4 s → 7.9 s (median of three, 8
+  shared cores).
 
 ### node_clipped in pocket frames
 
@@ -1299,8 +1299,15 @@ reading on every DOT fixture and twenty sources made to mislead it. `SheetFor` a
   source, options and cap (the drawKey without the target). About a day; it changes every map's
   needs slightly (the grid moves).
 - Berlin's auto-expand choice (above).
-- The cap search is at most five drawings of a map; Ask under a cap may draw each width that
-  often (InQuire's pocket guide: `check` 20.6 s → see the handover numbers).
+- The cap search is at most five drawings of a map, and Ask under a cap may draw each width that
+  often: InQuire's pocket guide (with the changes below) checks in 26.4 s, not 19.4 (median of
+  three). Widths above the one that narrows all come to about the same drawing; sharing it across
+  Ask's rounds (never within one, where the order drawings finish in would decide) would win most
+  of that back.
+- **On InQuire's guide** (a scratch copy with the changes the handover lists, InqWire here): pocket
+  page legend-clear 3 → 0, legend_overlap 7 → 0, node_clipped 2 → 0, errors 40 → 40 (other
+  maps' names), the last map still on page 17 (the narrowed maps still take the column's height);
+  A4 13.4 s → 7.9 s, unchanged problems.
 
 ## Open for Joop
 
