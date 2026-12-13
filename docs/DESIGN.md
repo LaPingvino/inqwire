@@ -817,7 +817,7 @@ Before is the old scale times the labels' own size (the old report said
   They need about 1300 pt (git) or 490 × 1200 pt (net/http) at the
   pocket floor, which Ask now says, so a host can give them a page; at
   300 pt they report `fit_floor`.
-- **Orthogonal or bundled edges are not offered.** Graphviz's
+- **Orthogonal or bundled edges are not offered** (done in the routing round, below). Graphviz's
   `splines=ortho` in this build ends some edges away from their head.
   `concentrate=true` gives an edge several route pieces; gv now joins
   them (it read the first only, and drew the arrowhead as a wedge to
@@ -828,7 +828,7 @@ Before is the old scale times the labels' own size (the old report said
 - Group titles crossed by edges after a change of rank direction
   (inqwire-packages and the UN chart turned left to right):
   `label.title-dodge` moves titles along their band, which edges now
-  cross.
+  cross (done in the routing round: the router avoids title bands).
 - Folding a long chain into rows (a snake) is not tried: the other
   rank direction already turns a strip into a column.
 
@@ -881,6 +881,62 @@ reference, this the reasoning.
   first asserted `label-distance:1.5em` with `label.reach = 1.5`; on the guide maps that left more
   names unplaced or dropped (lisbon-metro, lisbon-suburban) than it gained in closeness, so the
   sheet holds the solver's own limit, 2.4em.
+
+## The routing round: InqWire's own edges, names along lines, angle sets
+
+Graphviz orders the ranks and places the nodes; InqWire now owns the edges between them
+when a style says so (package `route`, below `scene`, before the label solver).
+
+### The router
+
+A grid of candidate lines from the obstacles' edges (each node box and group title grown by
+`Clear` = 4 pt), the ports' stubs and the midlines between neighbours; A* over it with whole-unit
+costs (length, a bend, a crossing of an edge already routed, a group frame, a nearby obstacle, and
+a pull towards Graphviz's own route on the rank lines, so the channels dot chose are kept). Ports
+are spread along a node's side in the order of the far ends; a side holding more than fits at
+`minPort` spills onto its neighbours. Edges are routed shortest first, then ripped up and
+rerouted twice, worst first; parallel runs in one channel are moved apart (`nudge`), polylines
+pulled taut past the obstacles, splines given rounded corners. Bundling gives edges sharing an end
+one port and lets their routes share cells at no crossing cost. Self-loops and named ports keep
+Graphviz's routes. All costs are integers; positions are snapped to 1/1024 pt (Floating point).
+
+`repair`, the default, keeps every Graphviz route except those through a node that is not one of
+its ends or through a group's title, and reroutes those over the same grid with the kept routes
+as crossable obstacles. On the DOT set it changes nothing in five drawings at 800 pt and removes
+every title crossing of the UN chart and inqwire-packages (11 `edge_through_label` lines at
+800 pt, 13 at 300), at +5 crossings on the UN chart (39 → 44) and +8 on packages at 300 pt.
+
+The full router wins on crossings where Graphviz spends them on long edges (UN chart 39 → 15,
+net/http 1416 → 1372 at 300 pt, packages 43 → 40) and loses on the git tree (328 → 571): dot's
+crossing minimisation over virtual nodes beats a greedy router on a dense DAG. Bundled, the UN
+chart has 2 crossings and net/http 1132, but a trunk reads as one edge, which a reader of a
+dependency graph does not always want. So both are offered, neither is the default. Tried and not
+kept: grid lines along group frames (routes rode the frames), a guide cost on every row
+(staircases), a spline as a pulled polyline rounded (diagonals through the ranks).
+
+### Names along a line
+
+`Label.Angle` turns a name about its centre, in 5° steps from a table of sines (no `math.Sin` in
+a decision). `Label.Box` is the turned text's bounding box, so code that knows nothing of angles
+stays conservative; the solver and checks decide on the turned rectangle itself (polygon overlap,
+lines and ink in the label's frame, turned cover of an area). An area's name gets places centred
+across its feature, walking along it from its anchor (up to `AreaReachEm`), turned to the local
+direction of the feature, never steeper than 60°. Edge names are turned only at
+`label-rule = "along"`. Paint moves nothing: the angle is part of the paint test's fingerprint.
+A name is turned as a whole; letters set one by one round a curve are not done.
+
+### Angle sets
+
+`metro.Options.Angles` is the step (45, 90, 60); the schematic cost, the straight test, the
+one-corner routes (the set's two directions either side of a link) and coastline simplification
+take it. The octilinear code path is unchanged, so octilinear maps draw as before.
+
+### Not done
+
+- The router does not change Graphviz's node order; a crossing-poor order for a dense DAG is
+  dot's job, and dot does it better than routing after.
+- Bundles are not drawn with a visible split marker.
+- tcp-states with the full router at 800 pt leaves one edge name unplaced (`rcv ACK of FIN`).
 
 ## Open for Joop
 
