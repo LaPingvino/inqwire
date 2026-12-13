@@ -93,6 +93,7 @@ func dotLayout(ctx context.Context, src []byte, opt Options, v layoutVariant) (*
 	if v.reduce {
 		s.Reduce()
 	}
+	s.Hubs(s.Knob(scene.KnobHub))
 	if v.rankdir != "" {
 		s.Extra[dot.Prefix+"rankdir"] = v.rankdir
 	}

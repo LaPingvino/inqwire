@@ -285,6 +285,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 		// asked for always; when needed is inqwire.Draw's, which fits
 		s.Reduce()
 	}
+	s.Hubs(s.Knob(scene.KnobHub))
 	if err := Layout(ctx, s, opt); err != nil {
 		return nil, err
 	}

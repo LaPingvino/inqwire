@@ -137,3 +137,27 @@ func TestReduceAsk(t *testing.T) {
 		t.Errorf("Ask needs %v pt wide for what Draw printed in %v", w, r.Fit.PrintWidth)
 	}
 }
+
+// graph.hub: the base library every package uses keeps its edges out
+// of the drawing and says how many in its name; check notes it.
+func TestHubNote(t *testing.T) {
+	git := readDiagram(t, "arch-git-deps.dot")
+	r := drawDOT(t, git, page, map[string]float64{scene.KnobHub: 0.2})
+	glibc := r.Scene.Node("glibc")
+	if glibc == nil || glibc.Label == nil || !strings.HasSuffix(glibc.Label.Sub, "more edges in") {
+		t.Fatalf("glibc is not drawn as a hub: %+v", glibc)
+	}
+	var hub string
+	for _, p := range r.Problems {
+		if p.Code == check.CodeEdgesOmitted && p.Subject == "glibc" {
+			hub = p.Message
+		}
+	}
+	if !strings.Contains(hub, "edges into glibc are not drawn") || !strings.Contains(hub, "graph.hub = 0") {
+		t.Errorf("hub note: %q", hub)
+	}
+	plain := drawDOT(t, git, page, nil)
+	if check.Crossings(r.Scene) >= check.Crossings(plain.Scene) {
+		t.Errorf("hub crossings %d, without %d", check.Crossings(r.Scene), check.Crossings(plain.Scene))
+	}
+}

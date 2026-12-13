@@ -1,6 +1,9 @@
 package scene
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // Graph transforms: what a drawing of a graph may leave out or draw
 // otherwise so that it reads, in the graph's own terms. Each is chosen
@@ -30,8 +33,15 @@ const (
 	// OmitImplied: the edge is implied by a longer path (transitive
 	// reduction, graph.reduce).
 	OmitImplied = "implied"
+	// OmitHub: the edge runs into a hub, a node so many others point
+	// to that its edges would cross the whole drawing (graph.hub); the
+	// hub's name says how many.
+	OmitHub = "hub"
 )
 
+// HubMin is the fewest edges into a node that make it a hub, whatever
+// graph.hub's share.
+const HubMin = 6
 
 // Reduce leaves out of the drawing every edge of a directed scene that
 // a longer path implies: an edge A→C where A also reaches C through
@@ -197,3 +207,67 @@ func (s *Scene) OmittedBy(reason string) []Omission {
 	return out
 }
 
+// Hubs leaves out the edges into each hub of a directed scene: a node
+// at least share of the scene's nodes point to, and at least HubMin
+// (a base library every package of a dependency graph uses). Those
+// edges cross the whole drawing to say what one line can: the hub's
+// name gets a second line, "N more edges in", and the edges move to
+// Omitted. An edge stays when it is its tail's only edge (a node is
+// never left floating), and when it says more than its ends (as
+// Reduce: a name, a port, a line, a look of its own). share <= 0, or
+// an undirected scene: nothing. Hubs returns how many edges it left
+// out.
+func (s *Scene) Hubs(share float64) int {
+	if !s.Directed || share <= 0 || len(s.Nodes) == 0 {
+		return 0
+	}
+	in, degree := map[string]int{}, map[string]int{}
+	for _, e := range s.Edges {
+		if e.From == e.To {
+			continue
+		}
+		in[e.To]++
+		degree[e.From]++
+		degree[e.To]++
+	}
+	least := math.Max(float64(share*float64(len(s.Nodes))), HubMin)
+	hub := map[string]bool{}
+	for _, n := range s.Nodes {
+		if float64(in[n.ID]) >= least-1e-9 {
+			hub[n.ID] = true
+		}
+	}
+	if len(hub) == 0 {
+		return 0
+	}
+	look := plainLook(s)
+	left := map[string]int{}
+	var keep []*Edge
+	var omitted []Omission
+	for _, e := range s.Edges {
+		if hub[e.To] && !hub[e.From] && degree[e.From] > 1 && reducible(s, e, look) {
+			degree[e.From]--
+			left[e.To]++
+			omitted = append(omitted, Omission{Edge: e, Reason: OmitHub})
+			continue
+		}
+		keep = append(keep, e)
+	}
+	for _, n := range s.Nodes {
+		k := left[n.ID]
+		if k == 0 {
+			continue
+		}
+		if n.Label == nil {
+			n.Label = &Label{Text: n.ID}
+		}
+		note := fmt.Sprintf("%d more edges in", k)
+		if n.Label.Sub != "" {
+			note = n.Label.Sub + " · " + note
+		}
+		n.Label.Sub = note
+	}
+	s.Edges = keep
+	s.Omitted = append(s.Omitted, omitted...)
+	return len(omitted)
+}

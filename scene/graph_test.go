@@ -147,3 +147,43 @@ func reachOf(s *Scene) map[string]map[string]bool {
 	}
 	return r
 }
+
+// A node most others point to is a hub: the edges into it are left
+// out, its name says how many, and no node is left floating.
+func TestHubs(t *testing.T) {
+	nodes := []string{"base", "lone"}
+	var edges [][2]string
+	for i := 0; i < 8; i++ {
+		n := fmt.Sprint("p", i)
+		nodes = append(nodes, n)
+		edges = append(edges, [2]string{n, "base"})
+		if i > 0 {
+			edges = append(edges, [2]string{"p0", n})
+		}
+	}
+	edges = append(edges, [2]string{"lone", "base"})
+	s := graphOf(true, nodes, edges...)
+	s.Nodes[0].Label = &Label{Text: "base"}
+	if n := s.Hubs(0.5); n != 8 {
+		t.Fatalf("left out %d edges into the hub, want 8 (lone's only edge stays)", n)
+	}
+	if got := s.Nodes[0].Label.Sub; got != "8 more edges in" {
+		t.Errorf("hub's second line %q", got)
+	}
+	kept := 0
+	for _, e := range s.Edges {
+		if e.To == "base" {
+			kept++
+			if e.From != "lone" {
+				t.Errorf("kept %s", e.ID)
+			}
+		}
+	}
+	if kept != 1 || len(s.OmittedBy(OmitHub)) != 8 {
+		t.Errorf("kept %d into the hub, %d omitted", kept, len(s.OmittedBy(OmitHub)))
+	}
+	// too few in, or 0: no hub
+	if s := graphOf(true, nodes, edges...); s.Hubs(0) != 0 || s.Hubs(0.95) != 0 {
+		t.Error("hub where none should be")
+	}
+}
