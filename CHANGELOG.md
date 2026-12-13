@@ -18,8 +18,10 @@ What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round
   two nearest; within 2 pt or 1% of the cap). `FitReport.MaxHeight` and `FitReport.Narrowed` (the
   width asked) say so, and the fit note ("at most 294.48 pt tall (narrowed from 189.64 pt)"). A DOT
   diagram is scaled into width × cap. A map that cannot narrow enough is shrunk to the cap
-  (`ShrinkTo`). Ask draws every width capped as Draw does; a Prior drawn with the cap is taken,
-  one drawn without it is not.
+  (`ShrinkTo`). Ask draws the target's own width capped as Draw does (the other widths free); a
+  Prior drawn with the cap is taken, one drawn without it is not. A one-column legend wider than a
+  fixed canvas breaks its long entries at word gaps (`Legend.Wrapped`), so a narrowed map keeps
+  its band (cp-porto in a pocket column).
 - `Options.NoStyle`: draw in no sheet at all (not `Style`, not the source's, not `DefaultStyle`);
   `SheetUse.From` is `SheetNone`.
 - `AskOptions.NotBelow`: a map's needs are not searched below the target's width; a step that
@@ -37,9 +39,10 @@ What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round
 
 ### Changed
 
-- A content fit keeps the target's size class (it dropped it): the drawing at its own size (a
-  map's `[map]` size, else its canvas as written; a DOT diagram as Graphviz lays it out, scale 1),
-  judged in the class and, for a map, typeset in it, with a fit report. Without a class, as before.
+- A content fit keeps the target's size class (it dropped it): the drawing at its own size, its
+  type set at the class's size and judged against its floor, with a fit report: a map typeset in
+  the class at its `[map]` size (else its canvas as written), a DOT diagram as Graphviz lays it
+  out, scaled so its ordinary type prints at the class's size. Without a class, as before.
 
 ### Fixed
 
@@ -50,6 +53,14 @@ What InQuire 0.22's adoption of 0.7 asked for (docs/DESIGN.md, "The pocket round
   canvas (within three rings, else as before), the schematic's moves hold the marker too, a hub's
   spread members are moved onto the canvas together, and a margin wider than half the canvas keeps
   the centre (it turned the map inside out). Maps at their own size and at 800 pt are unchanged.
+- A station that carries more than one line grows to hold them after it is placed; the schematic
+  now keeps that grown marker on the canvas (mts at 306 pt with min-type 12: Cacilhas ran 0.6 pt
+  past).
+- Counts in messages agree with their nouns and verbs ("1 name finds no place", fit_floor,
+  edges_omitted, text_too_small, the style assertions, ring checks, a hub's "more edges in").
+- `label_clipped` and the name-placement assertion take the solver's slack (`label.OffCanvasSlack`,
+  0.01 pt²): a name the solver set flush with the edge at an arbitrary width was clipped by
+  "0.0 pt".
 - A legend band starts clear of everything drawn (norway-rail at 252 pt: a station at the canvas
   edge sat under it), and a name with no free place is drawn on other names rather than under a
   band's legend (Helsinki at 300 pt).

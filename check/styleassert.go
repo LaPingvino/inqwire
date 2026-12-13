@@ -45,7 +45,7 @@ func (c *checker) styleAssertion(a scene.Assertion, laid bool, bad, fail func(st
 				}
 			}
 			if len(turned) > 0 {
-				fail("%d names are not horizontal: %s", len(turned), places(turned))
+				fail("%d %s not horizontal: %s", len(turned), scene.Plural(len(turned), "name is", "names are"), places(turned))
 			}
 		}
 	case "markers":
@@ -168,7 +168,7 @@ func (c *checker) anglesIn(a scene.Assertion, laid bool, bad, fail func(string, 
 		}
 	}
 	if len(off) > 0 {
-		fail("%d edges leave the %s angles: %s", len(off), set, places(off))
+		fail("%d %s the %s angles: %s", len(off), scene.Plural(len(off), "edge leaves", "edges leave"), set, places(off))
 	}
 }
 
@@ -205,7 +205,7 @@ func (c *checker) markers(a scene.Assertion, laid bool, bad, fail func(string, .
 		}
 	}
 	if len(off) > 0 {
-		fail("%d nodes of class %s are not %s: %s", len(off), class, marker, places(off))
+		fail("%d %s of class %s %s not %s: %s", len(off), scene.Plural(len(off), "node", "nodes"), class, scene.Plural(len(off), "is", "are"), marker, places(off))
 	}
 }
 
@@ -272,7 +272,7 @@ func (c *checker) minType(a scene.Assertion, laid bool, bad, fail func(string, .
 		}
 	}
 	if len(off) > 0 {
-		fail("%d texts print under %s pt: %s", len(off), num(min), places(off))
+		fail("%d %s under %s pt: %s", len(off), scene.Plural(len(off), "text prints", "texts print"), num(min), places(off))
 	}
 }
 
@@ -307,7 +307,7 @@ func (c *checker) labelDistance(a scene.Assertion, laid bool, bad, fail func(str
 		}
 	}
 	if len(off) > 0 {
-		fail("%d names lie further than %s from their node: %s", len(off), a.Args[0], places(off))
+		fail("%d %s further than %s from %s: %s", len(off), scene.Plural(len(off), "name lies", "names lie"), a.Args[0], scene.Plural(len(off), "its node", "their node"), places(off))
 	}
 }
 

@@ -417,7 +417,7 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	r := build(f, s, res, ps, outcomes)
 	r.check = co
 	r.Sheet = use
-	r.drawn = &drawnFor{key: key, size: r.Size, height: height, cap: cap}
+	r.drawn = &drawnFor{key: key, size: r.Size, height: height, cap: cap, shrunk: 1}
 	if s.FitReport != nil {
 		fr := *s.FitReport
 		fr.Gave = append([]scene.GiveStep(nil), fr.Gave...)
@@ -429,7 +429,8 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	if cap > 0 && r.Size.PrintHeight > cap+capSlack {
 		// narrowed as far as it goes and still too tall: shrunk to the
 		// cap, as a host would (the floor then speaks of it as printed)
-		r.ShrinkTo(0, cap)
+		r.drawn.shrunk = r.ShrinkTo(0, cap)
+		r.drawn.size = r.Size // as printed, as Ask says it
 	}
 	if len(opt.Assert) > 0 {
 		extra := r.Assert(opt.Assert...)
@@ -544,18 +545,22 @@ func drawMap(ctx context.Context, src []byte, m *maplang.Map, noSheet bool, opt 
 	return best, nil
 }
 
-// ownReport is the fit report of a diagram drawn at its own size (a
-// content fit) and judged in a size class: its type against the
-// class's floor, its target its printed width in that class.
+// ownReport sets a DOT diagram drawn at its own size (a content fit)
+// in a size class: scaled so its ordinary type prints at the class's
+// size, as a map in a content fit is typeset in its class, its
+// proportions as laid out; and its fit report, its type against the
+// class's floor, its target its printed width.
 func ownReport(s *scene.Scene, class scene.SizeClass, unplaced int) {
+	_, spec := s.ResolveTarget(scene.Target{Class: class})
+	ordinary, smallest := label.TypeSizes(s)
+	k := 1.0
+	if ordinary > 0 && spec.Font > 0 {
+		k = spec.Font / ordinary
+	}
+	s.Scale = k
 	pw, ph := s.PrintSize()
 	t, spec := s.ResolveTarget(scene.Target{Width: pw, Class: class})
 	s.Target = scene.Target{Width: pw, Class: t.Class}
-	ordinary, smallest := label.TypeSizes(s)
-	k := s.Scale
-	if k <= 0 {
-		k = 1
-	}
 	r := &scene.FitReport{Class: t.Class, Width: pw, Height: ph, PrintWidth: pw, PrintHeight: ph, Scale: k,
 		Font: float64(ordinary * k), Smallest: float64(smallest * k), MinType: s.MinType(spec)}
 	r.Fits = unplaced == 0 && r.Font >= r.MinType-1e-9
@@ -601,6 +606,7 @@ type drawnFor struct {
 	size   Size
 	height float64 // the target's height drawn for, the fit applied
 	cap    float64 // a width fit's height cap, 0 none
+	shrunk float64 // the scale ShrinkTo brought it to its cap by, 1 none
 	// a DOT diagram's laid-out scene and layout
 	scene   *scene.Scene
 	variant layoutVariant
@@ -663,6 +669,35 @@ func keyOf(f Format, src []byte, opt Options) drawKey {
 		k.knobs += n + "=" + strconv.FormatFloat(opt.Knobs[n], 'g', -1, 64) + ","
 	}
 	return k
+}
+
+// sameAs reports whether the drawing is the one Draw makes under a
+// width fit's height cap of cap: drawn with that cap, or with a cap
+// that did not bind (neither narrowed nor shrunk) and printing within
+// this one, which is the same drawing as one drawn free.
+func (d *drawnFor) sameAs(cap float64) bool {
+	if d.cap == cap {
+		return true
+	}
+	free := d.shrunk == 1 && (d.fit == nil || d.fit.Narrowed == 0)
+	return free && (cap == 0 || d.size.PrintHeight <= cap+capSlack)
+}
+
+// drawnLikeCapped reports whether r was drawn by Draw of src with opt
+// but for its width fit's height cap, and is the drawing that cap
+// gives (sameAs): a host that drew a map for a room of one height may
+// ask with a room of another.
+func (r *Result) drawnLikeCapped(src []byte, opt Options, cap float64) bool {
+	if r == nil || r.drawn == nil || !r.drawn.sameAs(cap) {
+		return false
+	}
+	k := r.drawn.key
+	k.target.Height = opt.Target.Height
+	f := opt.Format
+	if f == "" {
+		f = sniff(src)
+	}
+	return k == keyOf(f, src, opt)
 }
 
 // drawnLike reports whether r was drawn by Draw of src with opt (nil:

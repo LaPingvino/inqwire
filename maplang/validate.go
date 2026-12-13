@@ -80,7 +80,7 @@ func validate(m *Map) []check.Problem {
 				}
 			}
 			if 2*wet > len(geo) {
-				add(check.Warning, check.CodeRingCoversStations, a.ID, "holds %d of the %d stations: a water ring that holds most of the land is likely closed along the wrong shore (it must run along the coast and close round the water, not round the town)", wet, len(geo))
+				add(check.Warning, check.CodeRingCoversStations, a.ID, "holds %d of the %d %s: a water ring that holds most of the land is likely closed along the wrong shore (it must run along the coast and close round the water, not round the town)", wet, len(geo), scene.Plural(len(geo), "station", "stations"))
 			}
 		}
 	}
@@ -104,7 +104,7 @@ func ringProblems(where string, ring []scene.GeoPos) []check.Problem {
 	}
 	if len(pts) < 3 {
 		return append(out, check.Problem{Severity: check.Error, Code: check.CodeRingDegenerate, Subject: where,
-			Message: fmt.Sprintf("has %d distinct points; a ring needs three or more, going once round the area", len(pts))})
+			Message: fmt.Sprintf("has %d distinct %s; a ring needs three or more, going once round the area", len(pts), scene.Plural(len(pts), "point", "points"))})
 	}
 	// All on one line: no point off the line through the first two
 	// distinct ones (a signed area would also be zero for a bow tie).

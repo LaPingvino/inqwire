@@ -1325,7 +1325,7 @@ func (sv *solver) scoreStatic(it *item, c *cand, why func(string)) {
 		c.static += c.off * sv.w.AreaOff
 	}
 	if !sv.canvas.Empty() {
-		if out := sv.canvas.OutsideArea(b); out > 0.01 {
+		if out := sv.canvas.OutsideArea(b); out > OffCanvasSlack {
 			if sv.fixed {
 				c.static += out / area * sv.w.Canvas
 				if c.hard == "" {
@@ -1799,6 +1799,13 @@ func (sv *solver) displaced(i int) (Displaced, bool) {
 	}
 	return Displaced{Name: it.ref.Name(), Owner: it.ref.Owner(), By: sv.inTheWay(i, best), Off: cur.off}, true
 }
+
+// OffCanvasSlack is the area (pt²) of a box that may lie past the
+// canvas edge and still count as on it: the solver and the check both
+// take it, so a name set flush with the edge at an arbitrary width (a
+// width fit narrowed under a height cap) is not placed by one and
+// clipped by the other.
+const OffCanvasSlack = 0.01
 
 // tieEps is the margin within which two costs count as equal.
 const tieEps = 1e-6

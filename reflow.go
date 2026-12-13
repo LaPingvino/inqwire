@@ -57,7 +57,7 @@ func (v layoutVariant) String() string {
 		out = append(out, "rank direction "+v.rankdir)
 	}
 	if v.stagger > 1 {
-		out = append(out, fmt.Sprintf("leaves staggered over %d ranks", v.stagger))
+		out = append(out, fmt.Sprintf("leaves staggered over %d %s", v.stagger, scene.Plural(v.stagger, "rank", "ranks")))
 	}
 	if v.polyline {
 		out = append(out, "edges straight")

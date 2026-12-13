@@ -262,7 +262,7 @@ func (s *Scene) Hubs(share float64) int {
 		if n.Label == nil {
 			n.Label = &Label{Text: n.ID}
 		}
-		note := fmt.Sprintf("%d more edges in", k)
+		note := fmt.Sprintf("%d more %s in", k, Plural(k, "edge", "edges"))
 		if n.Label.Sub != "" {
 			note = n.Label.Sub + " · " + note
 		}

@@ -33,8 +33,8 @@ func (c *checker) omitted() {
 	}
 	total := len(c.s.Edges) + len(c.s.Omitted)
 	c.add(Info, CodeEdgesOmitted, "implied",
-		"%d of %d edges are not drawn, each implied by a longer path that is (%s): what leads to what still reads, which of those are also direct does not; graph.reduce = 0, or reduce=false on the graph, draws them",
-		len(implied), total, strings.Join(ex, ", "))
+		"%d of %d %s, each implied by a longer path that is (%s): what leads to what still reads, which of those are also direct does not; graph.reduce = 0, or reduce=false on the graph, draws them",
+		len(implied), total, scene.Plural(len(implied), "edges is not drawn", "edges are not drawn"), strings.Join(ex, ", "))
 }
 
 // hubs notes each hub whose edges in are left out (graph.hub).
@@ -49,7 +49,8 @@ func (c *checker) hubs() {
 	}
 	for _, h := range order {
 		c.add(Info, CodeEdgesOmitted, c.boxName(h),
-			"%d edges into %s are not drawn: it is a hub, and its name says how many; graph.hub = 0 draws them", count[h], c.boxName(h))
+			"%d %s into %s %s not drawn: it is a hub, and its name says how many; graph.hub = 0 draws them", count[h],
+			scene.Plural(count[h], "edge", "edges"), c.boxName(h), scene.Plural(count[h], "is", "are"))
 	}
 }
 

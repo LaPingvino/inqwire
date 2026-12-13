@@ -251,3 +251,13 @@ func (r FitReport) String() string {
 func num(v float64) string {
 	return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.2f", v), "0"), ".")
 }
+
+// Plural is one for a count of 1, else many: the word (or words) a
+// message prints after a count, so that it reads "1 name finds" and
+// "2 names find".
+func Plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}

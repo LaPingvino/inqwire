@@ -323,13 +323,13 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		return askContent(ctx, src, opt)
 	}
 	prior := opt.Ask.Prior
-	if !prior.drawnLike(src, opt) {
+	t, cap := fitOf(use.Fit, opt.Target)
+	if !prior.drawnLike(src, opt) && (use.Fit != FitWidth || !prior.drawnLikeCapped(src, opt, cap)) {
 		prior = nil
 	}
 	ao := opt.Ask.withDefaults()
 	opt = opt.settle(use)
 	use.Sheet.Prepare(m.Scene)
-	t, cap := fitOf(use.Fit, opt.Target)
 	if t.IsZero() {
 		t = m.Target
 	}
@@ -385,8 +385,12 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		if r.Narrowed > 0 {
 			w = r.Narrowed // (the width asked; it drew narrower under its cap)
 		}
-		if w == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height && prior.drawn.cap == cap {
-			memo[0] = sample{fitAt(r), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, r.Font}
+		if w == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height && prior.drawn.sameAs(cap) {
+			x := sample{fitAt(r), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, float64(r.Font * prior.drawn.shrunk)}
+			if prior.drawn.shrunk < 1 && x.font < r.MinType-1e-9 {
+				x.fitAt = never // shrunk under the floor, as a fresh drawing says
+			}
+			memo[0] = x
 		}
 	}
 	draw := func(ctx context.Context, i int) (sample, error) {
@@ -409,7 +413,15 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		}
 		o := opt
 		o.Target = tt
-		d, err := drawMap(ctx, src, mm, noSheet, o, give, cap)
+		// Only the target's own width is capped, as Draw draws it: a
+		// cap at the other widths would narrow every wider one back to
+		// the same drawing (and cost the search's drawings each); their
+		// printed heights say what a host's room must hold.
+		c := 0.0
+		if i == 0 {
+			c = cap
+		}
+		d, err := drawMap(ctx, src, mm, noSheet, o, give, c)
 		if err != nil {
 			return sample{}, err
 		}
@@ -419,10 +431,10 @@ func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 		if r != nil {
 			x.font = r.Font
 		}
-		if cap > 0 && ph > cap+capSlack {
+		if c > 0 && ph > c+capSlack {
 			// shrunk to its cap, as Draw does (ShrinkTo): its type with it
-			k := capShrink(d.Scene, ph, cap)
-			x.w, x.h, x.font = float64(pw*k), cap, float64(x.font*k)
+			k, m := capShrink(d.Scene, ph, c)
+			x.w, x.h, x.font = float64((pw-2*m)*k)+2*m, c, float64(x.font*k)
 			if r != nil && x.font < r.MinType-1e-9 {
 				x.fitAt = never
 			}
@@ -632,12 +644,12 @@ func evalAll(ctx context.Context, idx []int, memo map[int]sample, workers int, d
 
 // capShrink is the scale ShrinkTo applies to a drawing printing ph
 // tall to bring it to the cap (its margin kept).
-func capShrink(s *scene.Scene, ph, cap float64) float64 {
-	m := 0.0
+// It returns the margin kept too.
+func capShrink(s *scene.Scene, ph, cap float64) (k, m float64) {
 	if !s.CanvasFixed {
 		m = s.Knob(scene.KnobMargin)
 	}
-	return float64(cap-2*m) / float64(ph-2*m)
+	return float64(cap-2*m) / float64(ph-2*m), m
 }
 
 // same reports whether two needs ask the same: a step that changes

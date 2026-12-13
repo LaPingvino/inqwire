@@ -1237,8 +1237,14 @@ column cp narrows to 155.92 pt (291.94 tall), interurban to 157.57 (294.48), por
 cp-porto to 175.48; all keep their band. A DOT diagram is scaled into width × cap. Kept as a
 width fit (not a new fit name): a width fit that overflows the box it was given was never what a
 host wanted, and `Target.Height` stays 0 inside, so everything keyed on a free height (the band,
-reflow's judged box, the report) works unchanged. Ask draws every width capped; the Prior must be
-drawn with the same cap (`drawnFor.cap`).
+reflow's judged box, the report) works unchanged. Ask draws the target's own width capped (a
+Prior must be drawn with the same cap, `drawnFor.cap`) and the other widths free: capped, every
+wider width narrowed back to about the same drawing at up to five drawings each, and the needs of
+maps that never fit at the target (mts, amp) turned into "no frame holds it".
+
+Narrowed widths are arbitrary ones, so a name set flush with the edge showed what was always
+there: the solver let 0.01 pt² lie past the canvas, the check none ("runs 0.0 pt past"). Both now
+take `label.OffCanvasSlack`.
 
 A narrowed map can lose its band: cp-porto's legend (its longest entry "Braga, Guimarães, Marco de
 Canaveses, Aveiro") was wider than the narrowed canvas, so the band was refused and the legend
@@ -1249,8 +1255,8 @@ covered Aveiro. A one-column legend wider than its canvas now breaks long entrie
 
 - A content fit with a class is the drawing at its own size judged in the class: a map is fitted
   to its own `[map]` size (else its canvas) with the class's type, which is exactly a frame of its
-  own size in the class (a test holds that); a DOT diagram as laid out, scale 1, with a fit report
-  in the class. InQuire's workaround (a frame with the class alone) drew a pocket map at the
+  own size in the class (a test holds that); a DOT diagram as laid out, scaled so its type prints
+  at the class's size (pocket 7 pt, poster larger), with a fit report in the class. InQuire's workaround (a frame with the class alone) drew a pocket map at the
   class's 400 pt instead, which is not its own size.
 - `Options.NoStyle`: no sheet, said (`SheetNone`), where InQuire handed an empty sheet.
 - `AskOptions.NotBelow`: a step that fits at the target is the target's own drawing; with a
@@ -1267,7 +1273,10 @@ tested only a station's centre (faro, 1.9 pt in with a 2.9 pt radius). Now snap 
 free point that keeps the whole marker on the canvas (within three rings; else as before), the
 moves hold the marker, hub members spread along a capsule are moved onto the canvas together, and
 a margin wider than half the canvas keeps the centre (at Ask's narrowest widths it mirrored the
-map). The set at its own size and at 800 pt is unchanged; at 252 and 300 pt only the maps that
+map). The reach held is the marker as drawn: a station carrying two lines grows after placing
+(sizeStations, 12 → 14 pt), which the first version missed (mts at 306 pt, min-type 12, Cacilhas
+0.6 pt past in a 306 × 600 frame); the bundle's width is known before routing, so the schematic
+takes the grown size. The set at its own size and at 800 pt is unchanged; at 252 and 300 pt only the maps that
 clipped changed.
 
 ### The band covers nothing

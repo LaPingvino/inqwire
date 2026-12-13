@@ -393,7 +393,7 @@ func (c *checker) geometry() {
 				c.add(Info, CodeEdgeTouchesLabel, l.Name(), "edge %s touches its letters", s.Edges[i].ID)
 			}
 		}
-		if s.CanvasFixed && !s.Canvas.ContainsRect(box) {
+		if s.CanvasFixed && s.Canvas.OutsideArea(box) > label.OffCanvasSlack {
 			c.add(Error, CodeLabelClipped, l.Name(), "runs %s pt past the canvas edge", f1(outside(s.Canvas, box)))
 		}
 		if l.Kind.Movable() && l.Label.Leader == nil {
@@ -486,8 +486,8 @@ func TextSize(s *scene.Scene) []Problem {
 		return nil
 	}
 	return []Problem{{Severity: Warning, Code: CodeTextTooSmall, Subject: string(t.Class),
-		Message: fmt.Sprintf("%d labels print smaller than %s pt, the floor for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
-			small, f1(floor), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))}}
+		Message: fmt.Sprintf("%d %s smaller than %s pt, the floor for %s size (%q at %s pt, the drawing scaled %s times to fit %s pt); fewer or shorter labels, or a larger size",
+			small, scene.Plural(small, "label prints", "labels print"), f1(floor), t.Class, name, f1(smallest), fmt.Sprintf("%.2f", scale), f1(t.Width))}}
 }
 
 func (c *checker) contrast() {
@@ -642,7 +642,7 @@ func FitProblems(r *scene.FitReport, unplaced int) []Problem {
 			dropped = fmt.Sprintf("; besides these, %d left out by giving way", len(r.Dropped))
 		}
 		out = append(out, Problem{Severity: Warning, Code: CodeFitFloor, Subject: string(r.Class),
-			Message: fmt.Sprintf("%d names find no place even with everything in give given%s%s (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, names, dropped, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
+			Message: fmt.Sprintf("%d %s no place even with everything in give given%s%s (type at %s pt, floor %s pt); a larger target, more steps in give, or importance = \"minor\" on names that may go", unplaced, scene.Plural(unplaced, "name finds", "names find"), names, dropped, strconv.FormatFloat(r.Font, 'f', -1, 64), strconv.FormatFloat(r.MinType, 'f', -1, 64))})
 	}
 	return out
 }

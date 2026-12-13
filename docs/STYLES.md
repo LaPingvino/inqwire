@@ -194,8 +194,9 @@ fit setting passes it and hands over the sheet as it is.
   take. A map taller than that at the width is drawn narrower (its proportions, its legend band
   kept; `FitReport.MaxHeight`, `Narrowed`); a diagram is scaled into width × height.
 - `content`: the drawing at its own size, for the host to shrink into its room (`ShrinkTo`); a
-  `Target.Class` is kept: the drawing is judged in that class (its floor, its fit report) and a
-  map set in its type.
+  `Target.Class` is kept: the drawing's type is set at the class's size (a map typeset in it, a
+  DOT diagram scaled so its type prints so, its proportions as laid out) and judged against the
+  class's floor, with a fit report.
 
 ### For InQuire
 
@@ -297,8 +298,9 @@ is never smaller than Ask's nothing-given need; `AskOptions.Prior` hands Ask tha
 so the target's width is not drawn twice. A host that only needs to know whether the drawing fits,
 or what it needs at or below its target, sets `AskOptions.NotBelow`: a step that fits at the
 target is answered with the target's own drawing (`Need.AtTarget`), so a map that fits with
-nothing given and a Prior costs no drawing. Under a width fit with a height cap every width Ask
-draws is capped as Draw caps it. Ask is cancelled with its context. `Draw` fits into the
+nothing given and a Prior costs no drawing. Under a width fit with a height cap the target's own
+width is drawn capped, as Draw draws it; the other widths are drawn free, their printed heights
+for the host to hold against its room. Ask is cancelled with its context. `Draw` fits into the
 frame the document settles; `Result.ScaleBy` records a shrink the document makes afterwards.
 Growing the frame or moving the diagram to its own page is InQuire's half.
 

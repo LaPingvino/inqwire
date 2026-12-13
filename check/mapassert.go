@@ -309,7 +309,7 @@ func (c *checker) named(a scene.Assertion, laid bool, bad, fail report) {
 		fail("the name of %s is not placed", a.Args[0])
 		return
 	}
-	if c.s.CanvasFixed && !c.s.Canvas.ContainsRect(l.Box) {
+	if c.s.CanvasFixed && c.s.Canvas.OutsideArea(l.Box) > label.OffCanvasSlack {
 		fail("the name of %s runs past the canvas edge", a.Args[0])
 	}
 	if off, ok := label.OffArea(c.s, ar); ok && off > 0.5 {

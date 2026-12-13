@@ -491,10 +491,16 @@ func (l *layout) keepPinnedMember(v *vert) {
 	}
 }
 
-// vertReach is how far a vert's stations reach from its centre: half
-// its largest station (a hub's members are spread along its capsule
-// afterwards, and kept on the canvas there: place).
+// vertReach is how far a vert's stations reach from its centre: a
+// station's marker as it is drawn, grown for the lines it carries
+// (sizeStations: two lines make a 12 pt marker 14 pt), else half the
+// hub's largest member (spread along its capsule afterwards, and kept
+// on the canvas there: place).
 func (l *layout) vertReach(i int) float64 {
+	if l.verts[i].hub == nil && len(l.verts[i].nodes) > 0 {
+		// its marker as sizeStations will draw it, grown for its lines
+		return l.markerSize(i, l.bundleReach(i)) / 2
+	}
 	m := 0.0
 	for _, nd := range l.verts[i].nodes {
 		m = math.Max(m, math.Max(nd.Size.X, nd.Size.Y))

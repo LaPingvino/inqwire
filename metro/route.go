@@ -291,20 +291,45 @@ func (l *layout) sizeStations(slots map[slotKey]float64) {
 		if vt.hub != nil {
 			continue
 		}
-		nd := vt.nodes[0]
-		if nd.Shape == scene.Tick {
-			// A tick reaches its marker size past the lines, on the side
-			// of its name; the box covers either side.
-			d := float64(2*reach[v]) + float64(2*nd.Size.X)
-			nd.Size = geom.Pt(d, d)
+		d := l.markerSize(v, reach[v])
+		vt.nodes[0].Size = geom.Pt(d, d)
+	}
+}
+
+// markerSize is the size a station's marker is drawn at, the lines it
+// carries reaching reach from its centre: a tick reaches its marker
+// size past the lines, on the side of its name (the box covers either
+// side); a station grows to hold its bundle, and two pt more for more
+// than one line.
+func (l *layout) markerSize(v int, reach float64) float64 {
+	nd := l.verts[v].nodes[0]
+	if nd.Shape == scene.Tick {
+		return float64(2*reach) + float64(2*nd.Size.X)
+	}
+	d := math.Max(nd.Size.X, 2*reach+3)
+	if len(l.linesAt(v)) > 1 {
+		d = math.Max(d, nd.Size.X+2)
+	}
+	return d
+}
+
+// bundleReach is how far the lines at v reach from its centre once
+// bundled: half the widest bundle of its links (lines and the gaps
+// between them; the slots bundle gives, whatever their order).
+func (l *layout) bundleReach(v int) float64 {
+	r := 0.0
+	gap := l.opt.lineGap()
+	for _, lk := range l.links {
+		if lk.free() || (lk.a != v && lk.b != v) || len(lk.lines) == 0 {
 			continue
 		}
-		d := math.Max(nd.Size.X, 2*reach[v]+3)
-		if len(l.linesAt(v)) > 1 {
-			d = math.Max(d, nd.Size.X+2)
+		total := float64(gap * float64(len(lk.lines)-1))
+		for _, ln := range lk.lines {
+			total += l.lineWidth(ln)
 		}
-		nd.Size = geom.Pt(d, d)
+		r = math.Max(r, total/2)
 	}
+	return r
 }
 
 // linesAt lists the non-ferry lines with a link at v.

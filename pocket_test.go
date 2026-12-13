@@ -68,7 +68,7 @@ func TestWidthFitHeightCap(t *testing.T) {
 	ctx := context.Background()
 	sh := pocketGuide(t)
 	col := scene.Target{Width: 189.64, Height: 294.48, Class: scene.Pocket}
-	for _, name := range []string{"cp", "interurban", "cp-porto"} {
+	for _, name := range []string{"cp", "interurban", "cp-porto", "porto"} {
 		src := guideSrc(t, name)
 		r, err := inqwire.Draw(ctx, src, inqwire.Options{Target: col, Style: sh, Fit: inqwire.FitWidth})
 		if err != nil {
@@ -85,6 +85,13 @@ func TestWidthFitHeightCap(t *testing.T) {
 		for _, o := range r.Assertions {
 			if o.Source == "legend-clear" && !o.OK {
 				t.Errorf("%s: the legend covers what it should not under a cap: %v", name, o.Problems)
+			}
+		}
+		for _, p := range r.Problems {
+			// a narrowed width is an arbitrary one: nothing set flush
+			// with the edge there may count as past it
+			if p.Code == check.CodeLabelClipped || p.Code == check.CodeNodeClipped {
+				t.Errorf("%s: %s %s: %s", name, p.Code, p.Subject, p.Message)
 			}
 		}
 		if name == "cp-porto" && r.Scene.Legend.Wrapped == nil {
@@ -121,10 +128,11 @@ func TestWidthFitHeightCap(t *testing.T) {
 	}
 }
 
-// Ask knows the cap: with a width fit and a height, every width it
-// draws is capped as Draw caps it, so the need it says is a frame the
-// map fits in drawn so; a Prior drawn with the cap is taken, one drawn
-// without it is not.
+// Ask knows the cap: with a width fit and a height, the target's own
+// width is drawn capped as Draw caps it (the other widths free: capped,
+// each wider one would narrow back to the same drawing), so the need it
+// says is a frame the map fits in; a Prior drawn with the cap is taken,
+// one drawn without it is not.
 func TestAskWidthFitHeightCap(t *testing.T) {
 	ctx := context.Background()
 	src := guideSrc(t, "interurban")
@@ -176,8 +184,9 @@ func TestAskWidthFitHeightCap(t *testing.T) {
 }
 
 // A content fit keeps the target's size class: the drawing at its own
-// size, judged (and a map's type set) in that class, as a frame fit to
-// its own size in the class would draw it; without a class, as before.
+// size, its type set in that class and judged there (a map as a frame
+// fit to its own size in the class would draw it; a DOT diagram scaled
+// so its type prints at the class's size); without a class, as before.
 func TestContentFitKeepsClass(t *testing.T) {
 	ctx := context.Background()
 	src := guideSrc(t, "porto")
@@ -214,9 +223,17 @@ func TestContentFitKeepsClass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Fit == nil || d.Fit.Class != scene.Pocket || d.Size.Class != scene.Pocket || d.Size.Scale != 1 || d.Size.PrintWidth != dp.Size.PrintWidth ||
-		d.Fit.MinType != 5.5 || dp.Fit != nil {
+	// a DOT diagram's type set at the class's size, its proportions kept
+	if d.Fit == nil || d.Fit.Class != scene.Pocket || d.Size.Class != scene.Pocket || d.Fit.Font != 7 ||
+		d.Fit.MinType != 5.5 || dp.Fit != nil || d.Size.PrintWidth >= dp.Size.PrintWidth {
 		t.Errorf("DOT, content in pocket: %v (size %+v; without a class %+v)", d.Fit, d.Size, dp.Size)
+	}
+	poster, err := inqwire.Draw(ctx, dsrc, inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Class: scene.Poster}, Fit: inqwire.FitContent})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if poster.Fit == nil || poster.Fit.Font <= d.Fit.Font {
+		t.Errorf("DOT, content: type %v at poster, %v at pocket", poster.Fit, d.Fit)
 	}
 }
 
@@ -345,5 +362,75 @@ func TestBandLegendCoversNothing(t *testing.T) {
 				t.Errorf("%s at %g pt: %s %s: %s", c.name, c.w, p.Code, p.Subject, p.Message)
 			}
 		}
+	}
+}
+
+// A Prior drawn for a room of one height serves an Ask for a room of
+// another when its cap did not bind (the same drawing as a free one);
+// a Prior shrunk to its cap answers as a fresh drawing does.
+func TestAskPriorAcrossCaps(t *testing.T) {
+	ctx := context.Background()
+	src := guideSrc(t, "interurban")
+	sh := pocketGuide(t)
+	ask := func(h float64, prior *inqwire.Result) (*inqwire.Needs, int64) {
+		t.Helper()
+		opt := inqwire.Options{Target: scene.Target{Width: 189.64, Height: h, Class: scene.Pocket}, Style: sh, Fit: inqwire.FitWidth}
+		opt.Ask.Prior = prior
+		before := inqwire.AskDraws()
+		n, err := inqwire.Ask(ctx, src, opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n, inqwire.AskDraws() - before
+	}
+	draw := func(h float64) *inqwire.Result {
+		t.Helper()
+		r, err := inqwire.Draw(ctx, src, inqwire.Options{Target: scene.Target{Width: 189.64, Height: h, Class: scene.Pocket}, Style: sh, Fit: inqwire.FitWidth})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	cold, coldN := ask(0, nil)
+	warm, warmN := ask(0, draw(2000)) // a cap that does not bind
+	if warmN >= coldN || fmt.Sprint(cold) != fmt.Sprint(warm) {
+		t.Errorf("a prior under a cap that did not bind: %d drawings, %d without; %v, %v", warmN, coldN, warm.Steps, cold.Steps)
+	}
+	// 60 pt: narrowed to its floor and still too tall, shrunk.
+	shrunk := draw(60)
+	if shrunk.Size.PrintHeight > 60.01 {
+		t.Fatalf("not shrunk to its cap: %v", shrunk.Size)
+	}
+	cold, _ = ask(60, nil)
+	warm, _ = ask(60, shrunk)
+	if fmt.Sprint(cold) != fmt.Sprint(warm) {
+		t.Errorf("with a shrunk prior %v, without %v", warm.Steps, cold.Steps)
+	}
+}
+
+// NoStyle holds for DOT too: a graph that names a sheet is drawn as one
+// that names none, and says SheetNone.
+func TestNoStyleDOT(t *testing.T) {
+	ctx := context.Background()
+	plain := []byte("digraph { a -> b -> c; a -> c }")
+	named := []byte("digraph { style = \"schematic\"; a -> b -> c; a -> c }")
+	opt := inqwire.Options{DOT: gv.Engine{}, Target: scene.Target{Width: 300, Class: scene.Pocket}, DefaultStyle: pocketGuide(t)}
+	none := opt
+	none.NoStyle = true
+	r, err := inqwire.Draw(ctx, named, none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt.DefaultStyle = nil
+	p, err := inqwire.Draw(ctx, plain, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Sheet.From != inqwire.SheetNone || r.Sheet.Named != "schematic" || r.Size != p.Size {
+		t.Errorf("DOT in no sheet: %+v, size %+v; plain %+v", r.Sheet, r.Size, p.Size)
+	}
+	use, err := inqwire.SheetFor(ctx, named, inqwire.Options{NoStyle: true})
+	if err != nil || use.From != inqwire.SheetNone {
+		t.Errorf("SheetFor a DOT source with NoStyle: %+v, %v", use, err)
 	}
 }
