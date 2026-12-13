@@ -126,14 +126,24 @@ func (s *Scene) scaleEntries() []LegendEntry {
 }
 
 // NameColour is the text colour of an area's name set inside an area
-// filled by its value: white on a fill darker than mid-grey (where white
-// reads better than black), else colour, the name's own. A name on a
-// leader, outside, keeps its own.
+// filled by its value (a sector without one: by its parent's): white on
+// a fill where white reads better than black, else colour, the name's
+// own. A name on a leader, outside, keeps its own.
 func (s *Scene) NameColour(a *Area, colour string) string {
 	if a == nil || a.Label == nil || len(a.Label.Leader) > 1 {
 		return colour
 	}
 	lo, _, ok := s.Fill(a)
+	if !ok && a.SectorOf != "" { // unfilled: its parent's fill shows
+		if p := s.Area(a.SectorOf); p != nil {
+			if p.In != "" {
+				p = s.Area(p.In) // drawn as its group
+			}
+			if p != nil {
+				lo, _, ok = s.Fill(p)
+			}
+		}
+	}
 	if !ok {
 		return colour
 	}
