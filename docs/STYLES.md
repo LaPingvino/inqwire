@@ -1,6 +1,6 @@
 # Styles, style tests and fitting (design, not built yet)
 
-Status: design. Nothing here exists in code yet. It is published early so users can see where
+Status: design, revised with the first user feedback (handover 105). Nothing here exists in code yet. It is published early so users can see where
 InqWire is going and push back before it is built. It comes after the general round (size
 awareness, crowded labels, input checks, the embedding API) and the InQuire integration.
 
@@ -67,7 +67,9 @@ becomes a named property here, with its default in one place.
 ## House styles as shipped sheets
 
 InqWire ships a small set of sheets, each written from the published conventions of a real house
-style, never copying its artwork, names or fonts. The candidates:
+style, never copying its artwork, names or fonts. Shipped sheets carry InqWire's own names; names
+like "tfl-like" in this document are only illustrations. Transit house styles are recognisable and
+protected, so this line stays bright. The candidates:
 
 - **Geometric octilinear:** the classic schematic: 45° angles, ticks, ring interchanges.
 - **Hexalinear and curvy:** 60° angles, and smooth curves, as in some newer metro maps.
@@ -101,28 +103,55 @@ One fitting vocabulary serves both engines: InqWire for diagrams, and InQuire fo
 |---|---|
 | `fit` | `frame` (fill the given box), `content` (take the size it needs), `width` / `height` |
 | `shrink`, `grow` | allowed range, e.g. `shrink = "70%"`, `grow = "120%"` |
-| `min-type`, `max-type` | type size limits; below `min-type`, something else must give |
+| `min-type`, `max-type` | type size limits. `min-type` is a **hard floor**, never a target to shrink toward: below it something else gives, never the type. If even the floor can't be met after everything else gave, that is a style-assertion failure with its place, never a quietly smaller render |
 | `aspect` | `keep`, or `free` (allow reflow) |
 | `reflow` | for diagrams: wrap ranks, fold long chains, change direction; for text: columns |
-| `give` | the order in which things give way when they don't fit, e.g. `["spacing", "minor-labels", "minor-stops", "type"]` |
+| `give` | the order in which things give way when they don't fit. Default for pocket and guide sheets: `["minor-labels", "detail", "spacing", "type"]`: first drop (or leader-line) the least important names, then minor stops and branches, then tighten spacing, and type last, only down to the floor |
 
 A style carries default fit rules, so a "pocket guide" sheet brings its minimum type size and its
 `give` order with it.
 
+Why labels give before spacing: in a real pocket transit guide, tightening spacing first produced
+crowded centres with every label present and none readable. A map that drops minor labels and says
+so beats one that is complete and unreadable. Whatever order a sheet chooses, everything dropped is
+reported **by name**, in `check` as well as in tests.
+
 **Negotiation.** When a diagram sits in an InQuire frame, the two negotiate before anything is
 drawn. The diagram states its needs ("needs 9 cm width to keep 7 pt type with every stop"), and
 the document either gives it room (grows the frame, moves it to its own page), or the diagram fits
-by its `give` order. Either way the outcome is reported, like a font substitution: what was shrunk,
-which labels or stops were dropped, and why.
+by its `give` order. The outcome is **always** reported, success included: the final size class,
+scale and type size, labels and stops dropped by name, and any change to the frame (grown, moved to
+its own page, fitted exactly). Silent success is how a page ends up nearly empty, or a map lands on
+the wrong page with nobody told. The report has the same shape as a font substitution.
 
 ## How it will be tested
+
+- **First real test: a pocket transit guide.** Nine maps (five already drawn by InqWire, four still
+  hand-drawn with specs ready) at pocket size, in five languages. A `pocket-guide` sheet carrying
+  the minimum type size and what may be dropped, applied to all nine, with style assertions and
+  negotiation reports checked by `inquire test`, exercises styles, diagram blocks and fitting at
+  once, against the hand maps as the baseline.
 
 - Restyle the same fixtures (the guide maps, Prague, Toronto, Berlin, Helsinki, the DOT diagrams)
   in several house styles. Each must pass its own style assertions, or report exactly where it
   can't.
-- Paint-only changes must leave every position byte-identical.
+- **Paint-only changes move nothing,** as a hard regression test per fixture in CI, not an
+  intention. For every paint property, every fixture is laid out with and without it, and every
+  position must be identical. The property table is the contract, and this test keeps a future
+  paint property from quietly becoming layout-shaping. Halo width affecting label placement is the
+  obvious trap: if halos need room, that room is a separate layout-shaping property.
 - Fitting is tested by rendering each fixture at pocket, page and poster sizes and checking the
   reported outcome against what was drawn.
+
+## Style assertions worth shipping
+
+Beyond angles and label rules, the guide rounds asked for these as mechanical checks a style can
+require. Some already exist as checks, and styles can make them hard:
+
+- a label's distance from its own station (`label-distance:max`), building on `label_ambiguous`;
+- the legend never covering a station, name or line, which is already an error since 0.2.0;
+- centre expansion, which is layout-shaping and gated by the crowded-centre fixtures (Prague,
+  Toronto, Berlin, Helsinki), judged on all fixtures, never tuned to one.
 
 ## Open questions
 
