@@ -473,6 +473,11 @@ func (sc *schem) climb() (int, int) {
 	moves := 0
 	round := 0
 	for ; round < maxRounds; round++ {
+		select {
+		case <-sc.l.opt.Done:
+			return moves, round
+		default:
+		}
 		moved := 0
 		for v, vt := range sc.l.verts {
 			if vt.pinned {

@@ -41,6 +41,10 @@ type Options struct {
 	// ends follow the line's direction through each stop, instead of
 	// straight runs with rounded corners. Positions are the same.
 	Smooth bool
+	// Done, when closed, ends the schematic's optimisation early
+	// (ctx.Done()): the layout is then unfinished, for a caller that
+	// stops anyway.
+	Done <-chan struct{}
 }
 
 // Route defaults.

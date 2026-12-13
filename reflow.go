@@ -148,7 +148,9 @@ func styleDOT(s *scene.Scene, sh *style.Sheet) {
 	}
 	sh.Apply(s, style.PhaseLayout, style.Context{})
 	for _, a := range sh.Asserts {
-		s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
+		x := scene.ParseAssertion(a)
+		x.Origin = scene.OriginSheet
+		s.Assertions = append(s.Assertions, x)
 	}
 }
 

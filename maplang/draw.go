@@ -1,6 +1,7 @@
 package maplang
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"sort"
@@ -44,6 +45,24 @@ type Options struct {
 	// first try only): enough to compare enlargements, which are then
 	// fitted once, the winner only.
 	probe bool
+	// ctx stops the work (DrawContext); nil never.
+	ctx context.Context
+}
+
+// stopped is the context's error, nil when the work goes on.
+func (opt Options) stopped() error {
+	if opt.ctx == nil {
+		return nil
+	}
+	return opt.ctx.Err()
+}
+
+// done is the context's Done channel, nil for none.
+func (opt Options) done() <-chan struct{} {
+	if opt.ctx == nil {
+		return nil
+	}
+	return opt.ctx.Done()
 }
 
 // Drawing is a map read, laid out, labelled and checked.
@@ -57,10 +76,23 @@ type Drawing struct {
 
 // Draw reads a map file and runs the pipeline: layout, labels, checks.
 func Draw(src []byte, opt Options) (*Drawing, error) {
+	return DrawContext(context.Background(), src, opt)
+}
+
+// DrawContext is Draw, stopped when ctx is done: the layout and the
+// label search end early and the error is ctx's (no drawing is
+// returned unfinished).
+func DrawContext(ctx context.Context, src []byte, opt Options) (*Drawing, error) {
 	m, err := Read(src)
 	if err != nil {
 		return nil, err
 	}
+	return DrawMapContext(ctx, m, opt)
+}
+
+// DrawMapContext is DrawMap, stopped when ctx is done (DrawContext).
+func DrawMapContext(ctx context.Context, m *Map, opt Options) (*Drawing, error) {
+	opt.ctx = ctx
 	return DrawMap(m, opt)
 }
 
@@ -80,7 +112,7 @@ func DrawMap(m *Map, opt Options) (*Drawing, error) {
 	if opt.Style == nil && m.Scene.StyleSheet != "" {
 		sh, err := style.Resolve(m.Scene.StyleSheet, opt.Lookup)
 		if err != nil {
-			return nil, &Error{"map.style", err.Error()}
+			return nil, &Error{Where: "map.style", Msg: err.Error()}
 		}
 		opt.Style = sh
 	}
@@ -441,14 +473,21 @@ func hasLabels(s *scene.Scene, imp float64, stops bool) bool {
 // sheet: the layout-shaping properties before layout, the paint once
 // every position and name is placed, before the checks.
 func drawPlain(m *Map, opt Options) (*Drawing, error) {
+	if err := opt.stopped(); err != nil {
+		return nil, err
+	}
 	d := &Drawing{Map: m, Scene: m.Scene}
 	if opt.Family != "" && m.Scene.Default.FontFamily == "" {
 		m.Scene.Default.FontFamily = opt.Family
 		m.Scene.GivenDefault.FontFamily = opt.Family // the host's: over the sheet
 	}
 	lo := m.styleLayout(opt.Style)
+	lo.Done = opt.done()
 	res, err := metro.Layout(m.Scene, lo)
 	if err != nil {
+		return nil, err
+	}
+	if err := opt.stopped(); err != nil {
 		return nil, err
 	}
 	if len(m.Boxes) > 0 {
@@ -456,7 +495,12 @@ func drawPlain(m *Map, opt Options) (*Drawing, error) {
 		placeBoxes(m, opt.Measurer)
 	}
 	d.Layout = res
-	d.Solve = label.Solve(m.Scene, opt.Measurer, opt.Solve)
+	so := opt.Solve
+	so.Done = opt.done()
+	d.Solve = label.Solve(m.Scene, opt.Measurer, so)
+	if err := opt.stopped(); err != nil {
+		return nil, err
+	}
 	opt.Style.Apply(m.Scene, style.PhasePaint, style.Context{PtScale: m.scale()})
 	co := opt.Check
 	co.Unplaced = d.Solve.Unplaced
@@ -504,7 +548,9 @@ func (m *Map) styleLayout(sh *style.Sheet) metro.Options {
 		}
 		sh.Apply(s, style.PhaseLayout, style.Context{PtScale: m.scale()})
 		for _, a := range sh.Asserts {
-			s.Assertions = append(s.Assertions, scene.ParseAssertion(a))
+			x := scene.ParseAssertion(a)
+			x.Origin = scene.OriginSheet
+			s.Assertions = append(s.Assertions, x)
 		}
 		m.styled = true
 	}

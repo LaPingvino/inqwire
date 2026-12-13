@@ -99,7 +99,11 @@ func (c *checker) assertList(as []scene.Assertion) []Outcome {
 	for i, a := range as {
 		n := len(c.out)
 		c.assertion(a)
-		out[i] = Outcome{Source: a.Source, Kind: a.Kind, OK: len(c.out) == n}
+		origin := a.Origin
+		if origin == "" {
+			origin = scene.OriginSpec
+		}
+		out[i] = Outcome{Source: a.Source, Kind: a.Kind, Origin: origin, OK: len(c.out) == n}
 		if len(c.out) > n {
 			out[i].Problems = append([]Problem(nil), c.out[n:]...)
 		}

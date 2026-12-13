@@ -81,6 +81,7 @@ const (
 	CodeLabelDropped     = "label_dropped"
 	CodeTextTooSmall     = "text_too_small"
 	CodeReflow           = "reflow"
+	CodeStyleUnresolved  = "style_unresolved"
 	// Input checks on a map's geography (maplang).
 	CodeGeoSwapped         = "geo_swapped"
 	CodeStationFarOut      = "station_far_out"
@@ -119,6 +120,7 @@ var Codes = sortCodes([]CodeInfo{
 	{CodeLabelMoved, Info, "a name with an offset was placed elsewhere, because at the offset it would collide"},
 	{CodeAreaLabelOff, Info, "an area or feature's name lies mostly off it (a land feature's: on the water), and no area: or water: assertion asks for it; says what took its place"},
 	{CodeLabelDropped, Info, "a label of less than major importance was left out for want of room (a minor stop's name on a crowded map); says what took its place"},
+	{CodeStyleUnresolved, Error, "the style sheet the source names could not be used (not shipped, a file the host lacks, or one that does not read): the drawing is drawn without it"},
 	{CodeReflow, Info, "a DOT diagram was laid out again for its target (another rank direction, wide ranks staggered) because that prints its type larger"},
 	{CodeTextTooSmall, Warning, "as printed, the drawing's text is smaller than its type floor (fit.min-type, else the size class's min-font)"},
 	{CodeGeoSwapped, Warning, "a station lies far from the others, but with its two numbers swapped it would lie among them"},
@@ -190,8 +192,12 @@ func Run(s *scene.Scene, opt Options) []Problem {
 // holds, and the problems it raised when not (assert_failed,
 // assert_invalid or assert_unknown).
 type Outcome struct {
-	Source   string    `json:"source"`
-	Kind     string    `json:"kind"`
+	Source string `json:"source"`
+	Kind   string `json:"kind"`
+	// Origin says where the assertion came from: scene.OriginSpec,
+	// OriginSheet or OriginHost (an assertion checked with Assert, not
+	// the scene's, is the host's).
+	Origin   string    `json:"origin"`
 	OK       bool      `json:"ok"`
 	Problems []Problem `json:"problems,omitempty"`
 }
@@ -239,7 +245,15 @@ func Assert(s *scene.Scene, opt Options, assertions ...string) []Outcome {
 	as := make([]scene.Assertion, len(assertions))
 	for i, a := range assertions {
 		as[i] = scene.ParseAssertion(a)
+		as[i].Origin = scene.OriginHost
 	}
+	return newChecker(s, opt).assertList(as)
+}
+
+// AssertList checks parsed assertions against a laid-out scene, each
+// outcome keeping its assertion's origin (an assertion of no origin is
+// the source's).
+func AssertList(s *scene.Scene, opt Options, as []scene.Assertion) []Outcome {
 	return newChecker(s, opt).assertList(as)
 }
 

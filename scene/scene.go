@@ -320,7 +320,17 @@ type Assertion struct {
 	Kind   string
 	Args   []string
 	Source string // the text as written
+	// Origin says who made it: OriginSheet for a style sheet's
+	// ([style.asserts]), "" or OriginSpec for the source's own.
+	Origin string
 }
+
+// Where an assertion comes from (Assertion.Origin, check.Outcome.Origin).
+const (
+	OriginSpec  = "spec"  // the source's own (a map's assert, a DOT graph's)
+	OriginSheet = "sheet" // the style sheet's [style.asserts]
+	OriginHost  = "host"  // the host's extra assertions (inqwire.Options.Assert)
+)
 
 // ParseAssertion splits "kind:arg:arg" into an Assertion. Spaces around
 // parts are trimmed.

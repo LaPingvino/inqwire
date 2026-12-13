@@ -2,9 +2,12 @@ package inqwire
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"math"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/LaPingvino/inqwire/check"
@@ -80,43 +83,176 @@ type Options struct {
 	// Style is the style sheet the drawing is drawn in (docs/
 	// STYLES.md): style.Resolve for a shipped one by name, style.Parse
 	// for a sheet's bytes. It replaces the one the source names ([map]
-	// style, a DOT graph's style); nil: the source's, or none. A
-	// sheet sets what the source leaves unset; Knobs and Family win
-	// over it.
+	// style, a DOT graph's style); nil: the source's, else
+	// DefaultStyle, else none. A sheet sets what the source leaves
+	// unset; Knobs and Family win over it.
 	Style *style.Sheet
+	// DefaultStyle is the host's house sheet: the drawing is drawn in it
+	// only when Style is nil and the source names no sheet of its own
+	// (docs/STYLES.md, "Which sheet"). A source that names a sheet keeps
+	// it, so a host need not read the source to choose.
+	DefaultStyle *style.Sheet
+	// Fit is how the drawing takes Target, the host's choice: FitFrame
+	// (the box as given), FitWidth (the width binds, Target.Height is
+	// dropped), FitContent (the drawing at its own size, for the host
+	// to fit afterwards, Result.ShrinkTo). It wins over the sheet's
+	// [style.fit] fit; "" takes the sheet's, else the target as given.
+	Fit string
+	// Ask tunes Ask's search; Draw does not read it.
+	Ask AskOptions
 	// Lookup finds the sheet files a source names (a [map] style or an
 	// extends ending in .toml): style.FSLookup(os.DirFS(dir)) for the
 	// folder of the document. Nil: shipped sheets only.
 	Lookup style.Lookup
+
+	// settled: the sheet is chosen (useSheet), Style is it (nil none)
+	settled bool
 }
 
-// sheet is the style sheet a scene is drawn in: the host's, else the
-// one the source names, else none.
+// The fits a host or sheet chooses (Options.Fit, [style.fit] fit).
+const (
+	FitFrame   = "frame"
+	FitWidth   = "width"
+	FitContent = "content"
+)
+
+// Where a drawing's sheet comes from (SheetUse.From).
+const (
+	SheetHost    = "host"    // Options.Style
+	SheetSpec    = "spec"    // the one the source names
+	SheetDefault = "default" // Options.DefaultStyle, the source naming none
+)
+
+// SheetUse is the style sheet a drawing is drawn in, where it comes
+// from and the fit it takes its target by: what Draw chose, said
+// before drawing by SheetFor and after in Result.Sheet.
+type SheetUse struct {
+	// Sheet is the sheet; nil for none.
+	Sheet *style.Sheet
+	// From is SheetHost, SheetSpec or SheetDefault; "" for none.
+	From string
+	// Named is the sheet the source names ([map] style, a DOT graph's
+	// style), "" none; named but not used when the host's replaced it.
+	Named string
+	// Err says why the sheet the source names could not be used (a
+	// name InqWire does not ship, a file the Lookup lacks, a sheet that
+	// does not read): the drawing is then drawn in none, with the
+	// problem style_unresolved. Nil otherwise.
+	Err error
+	// Fit is the fit the target is taken by: Options.Fit, else the
+	// sheet's, else "" (the target as given).
+	Fit string
+}
+
+// useSheet chooses the sheet for a source that names named: the
+// host's, else the source's, else the default; and the fit.
+func (opt Options) useSheet(named string) SheetUse {
+	u := SheetUse{Named: named}
+	switch {
+	case opt.settled:
+		u.Sheet = opt.Style
+	case opt.Style != nil:
+		u.Sheet, u.From = opt.Style, SheetHost
+	case named != "":
+		sh, err := style.Resolve(named, opt.Lookup)
+		if err != nil {
+			u.Err = fmt.Errorf("inqwire: %w", err)
+		} else {
+			u.Sheet, u.From = sh, SheetSpec
+		}
+	case opt.DefaultStyle != nil:
+		u.Sheet, u.From = opt.DefaultStyle, SheetDefault
+	}
+	u.Fit = opt.Fit
+	if u.Fit == "" && u.Sheet != nil {
+		u.Fit = u.Sheet.Fit.Fit
+	}
+	return u
+}
+
+// settle is opt with the sheet chosen: every later step draws in u's
+// sheet, whatever the source names.
+func (opt Options) settle(u SheetUse) Options {
+	opt.Style, opt.settled = u.Sheet, true
+	return opt
+}
+
+// sheet is the style sheet a scene is drawn in (useSheet; the error is
+// the source's sheet's when it cannot be used).
 func (opt Options) sheet(name string) (*style.Sheet, error) {
-	if opt.Style != nil || name == "" {
-		return opt.Style, nil
-	}
-	sh, err := style.Resolve(name, opt.Lookup)
-	if err != nil {
-		return nil, fmt.Errorf("inqwire: %w", err)
-	}
-	return sh, nil
+	u := opt.useSheet(name)
+	return u.Sheet, u.Err
 }
 
-// fitOf applies a sheet's fit to a target: width drops the height,
-// content draws the drawing at its own size (the target is the host's
-// to fit it in afterwards, Result.ScaleBy).
-func fitOf(sh *style.Sheet, t scene.Target) scene.Target {
-	if sh == nil {
-		return t
+// SheetFor says, without drawing, which sheet Draw would draw src in
+// and by which fit (SheetUse): it reads the source for the sheet it
+// names (a DOT source through Options.DOT). The error is for a source
+// that cannot be read.
+func SheetFor(ctx context.Context, src []byte, opt Options) (SheetUse, error) {
+	named, err := namedSheet(ctx, src, opt)
+	if err != nil {
+		return SheetUse{}, err
 	}
-	switch sh.Fit.Fit {
-	case "width":
+	return opt.useSheet(named), nil
+}
+
+// namedSheet is the sheet the source names, "" none; it reads the
+// source only when the host's sheet does not settle it.
+func namedSheet(ctx context.Context, src []byte, opt Options) (string, error) {
+	f := opt.Format
+	if f == "" {
+		f = sniff(src)
+	}
+	switch f {
+	case Map:
+		m, err := maplang.Read(src)
+		if err != nil {
+			return "", err
+		}
+		return m.Scene.StyleSheet, nil
+	case DOT:
+		if opt.DOT == nil {
+			return "", ErrNoDOT
+		}
+		s, err := opt.DOT.Parse(ctx, src)
+		if err != nil {
+			return "", err
+		}
+		return s.StyleSheet, nil
+	}
+	return "", fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
+}
+
+// checkFit reports an Options.Fit that is not a fit.
+func checkFit(fit string) error {
+	switch fit {
+	case "", FitFrame, FitWidth, FitContent:
+		return nil
+	}
+	return fmt.Errorf("inqwire: unknown fit %q (frame, width or content)", fit)
+}
+
+// fitOf applies a fit to a target: width drops the height, content
+// draws the drawing at its own size (the target is the host's to fit
+// it in afterwards, Result.ScaleBy).
+func fitOf(fit string, t scene.Target) scene.Target {
+	switch fit {
+	case FitWidth:
 		t.Height = 0
-	case "content":
+	case FitContent:
 		return scene.Target{}
 	}
 	return t
+}
+
+// unresolved is the problem for a sheet the source names that could
+// not be used.
+func unresolved(u SheetUse) []check.Problem {
+	if u.Err == nil {
+		return nil
+	}
+	return []check.Problem{{Severity: check.Error, Code: check.CodeStyleUnresolved, Subject: u.Named,
+		Message: "the style sheet the source names is not used: " + strings.TrimPrefix(u.Err.Error(), "inqwire: ")}}
 }
 
 // ErrNoDOT is returned for a DOT source when Options.DOT is nil.
@@ -131,15 +267,22 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 	if err := scene.CheckKnobs(opt.Knobs); err != nil {
 		return nil, fmt.Errorf("inqwire: %w", err)
 	}
+	if err := checkFit(opt.Fit); err != nil {
+		return nil, err
+	}
 	f := opt.Format
 	if f == "" {
 		f = sniff(src)
 	}
+	key := keyOf(f, src, opt)
 	var (
-		s   *scene.Scene
-		res label.Result
-		ps  []check.Problem
-		co  check.Options
+		s      *scene.Scene
+		res    label.Result
+		ps     []check.Problem
+		co     check.Options
+		use    SheetUse
+		v      layoutVariant
+		height float64 // the target's height as drawn for
 	)
 	switch f {
 	case Map:
@@ -147,15 +290,24 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
-		sh, err := opt.sheet(m.Scene.StyleSheet)
+		use = opt.useSheet(m.Scene.StyleSheet)
+		if use.Err != nil {
+			m.Scene.StyleSheet = "" // drawn in none (style_unresolved)
+		}
+		opt = opt.settle(use)
+		opt.Target = fitOf(use.Fit, opt.Target)
+		height = opt.Target.Height
+		if opt.Target.IsZero() {
+			height = m.Target.Height
+		}
+		d, err := maplang.DrawMapContext(ctx, m, opt.mapOptions(opt.Give))
 		if err != nil {
 			return nil, err
 		}
-		d, err := maplang.DrawMap(m, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: fitOf(sh, opt.Target), Knobs: opt.Knobs, Give: opt.Give, Family: opt.Family, Style: sh, Lookup: opt.Lookup})
-		if err != nil {
-			return nil, err
+		s, res, ps = d.Scene, d.Solve, append(d.Problems, unresolved(use)...)
+		if use.Err != nil {
+			check.Sort(ps)
 		}
-		s, res, ps = d.Scene, d.Solve, d.Problems
 		if s.Scale == 0 {
 			s.Scale = 1
 		}
@@ -163,24 +315,18 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		if opt.DOT == nil {
 			return nil, ErrNoDOT
 		}
-		var (
-			err error
-			v   layoutVariant
-		)
-		if opt.Style == nil {
-			// the sheet the graph names decides the fit too
-			if ps, err := opt.DOT.Parse(ctx, src); err == nil && ps.StyleSheet != "" {
-				sh, err := opt.sheet(ps.StyleSheet)
-				if err != nil {
-					return nil, err
-				}
-				opt.Style = sh
-			}
+		named, err := namedSheet(ctx, src, opt)
+		if err != nil {
+			return nil, err
 		}
-		opt.Target = fitOf(opt.Style, opt.Target)
+		// the sheet the graph names decides the fit too
+		use = opt.useSheet(named)
+		opt = opt.settle(use)
+		opt.Target = fitOf(use.Fit, opt.Target)
 		if s, res, v, err = drawDOT(ctx, src, opt); err != nil {
 			return nil, err
 		}
+		ps = append(ps, unresolved(use)...)
 		opt.Style.Apply(s, style.PhasePaint, style.Context{})
 		if reflow := reflowOf(s); reflow != "" {
 			var why []string
@@ -206,10 +352,20 @@ func Draw(ctx context.Context, src []byte, opt Options) (*Result, error) {
 		check.Sort(ps)
 	} else {
 		// maplang.Draw has checked; its problems include the reader's.
-		outcomes = check.Assert(s, co, sources(s.Assertions)...)
+		outcomes = check.AssertList(s, co, s.Assertions)
 	}
 	r := build(f, s, res, ps, outcomes)
 	r.check = co
+	r.Sheet = use
+	r.drawn = &drawnFor{key: key, size: r.Size, height: height}
+	if s.FitReport != nil {
+		fr := *s.FitReport
+		fr.Gave = append([]scene.GiveStep(nil), fr.Gave...)
+		r.drawn.fit = &fr
+	}
+	if f == DOT {
+		r.drawn.scene, r.drawn.variant = s, v
+	}
 	if len(opt.Assert) > 0 {
 		extra := r.Assert(opt.Assert...)
 		r.Assertions = append(r.Assertions, extra...)
@@ -250,12 +406,68 @@ func reflowOf(s *scene.Scene) string {
 	return s.FitReport.Reflow
 }
 
-func sources(as []scene.Assertion) []string {
-	out := make([]string, len(as))
-	for i, a := range as {
-		out[i] = a.Source
+// drawnFor is what Ask may reuse of a drawing (AskOptions.Prior): what
+// it was drawn of and for, and its outcome as drawn, before any
+// ScaleBy.
+type drawnFor struct {
+	key    drawKey
+	fit    *scene.FitReport // a copy; nil drawn without a target
+	size   Size
+	height float64 // the target's height drawn for, the fit applied
+	// a DOT diagram's laid-out scene and layout
+	scene   *scene.Scene
+	variant layoutVariant
+}
+
+// drawKey is what a drawing depends on, of its source and Options.
+type drawKey struct {
+	format      Format
+	sum         [sha256.Size]byte
+	target      scene.Target
+	give, knobs string
+	family, fit string
+	style, def  *style.Sheet
+	solve       label.Options
+}
+
+func keyOf(f Format, src []byte, opt Options) drawKey {
+	k := drawKey{format: f, sum: sha256.Sum256(src), target: opt.Target, family: opt.Family, fit: opt.Fit,
+		style: opt.Style, def: opt.DefaultStyle, solve: opt.Solve}
+	if opt.Give == nil {
+		k.give = "\x00"
 	}
-	return out
+	for _, g := range opt.Give {
+		k.give += string(g) + ","
+	}
+	names := make([]string, 0, len(opt.Knobs))
+	for n := range opt.Knobs {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		k.knobs += n + "=" + strconv.FormatFloat(opt.Knobs[n], 'g', -1, 64) + ","
+	}
+	return k
+}
+
+// drawnLike reports whether r was drawn by Draw of src with opt (nil:
+// not).
+func (r *Result) drawnLike(src []byte, opt Options) bool {
+	if r == nil || r.drawn == nil {
+		return false
+	}
+	f := opt.Format
+	if f == "" {
+		f = sniff(src)
+	}
+	return r.drawn.key == keyOf(f, src, opt)
+}
+
+// mapOptions are maplang's options for opt (its sheet settled), with
+// the give order give.
+func (opt Options) mapOptions(give []scene.GiveStep) maplang.Options {
+	return maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: opt.Target, Knobs: opt.Knobs, Give: give,
+		Family: opt.Family, Style: opt.Style, Lookup: opt.Lookup}
 }
 
 // sniff tells DOT from a map by the first word after comments.
@@ -288,10 +500,14 @@ type Result struct {
 	// Problems are every check's findings with stable codes
 	// (check.Codes), sorted by code, subject, message.
 	Problems []check.Problem
-	// Assertions are the outcomes of the source's assertions, then of
-	// Options.Assert, in order.
+	// Assertions are the outcomes of the source's assertions and its
+	// sheet's, then of Options.Assert, in order; each says its Origin
+	// (scene.OriginSpec, OriginSheet, OriginHost).
 	Assertions []check.Outcome
-	Size       Size
+	// Sheet is the style sheet it was drawn in, where that came from,
+	// and the fit (SheetUse).
+	Sheet SheetUse
+	Size  Size
 	// Fit is how the drawing was fitted to Options.Target, success
 	// included: size class, scale, type size, the give steps taken and
 	// every name left out; nil without a target.
@@ -307,6 +523,8 @@ type Result struct {
 	Legend []LegendEntry
 
 	check check.Options
+	// drawn is what Ask may reuse of the drawing (Options.Ask.Prior)
+	drawn *drawnFor
 }
 
 // Size is the size the drawing was made at.

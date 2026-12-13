@@ -66,6 +66,19 @@ type Options struct {
 	GreedyOnly bool     // skip the local search (for comparison)
 	NoSlide    bool     // no sliding candidates (for comparison)
 	NoLeader   bool     // no leader lines (for comparison)
+	// Done, when closed, ends the search early (ctx.Done()): the
+	// placement is then unfinished, for a caller that stops anyway.
+	Done <-chan struct{}
+}
+
+// closed reports whether done is closed (never for nil).
+func closed(done <-chan struct{}) bool {
+	select {
+	case <-done:
+		return true
+	default:
+		return false
+	}
 }
 
 // Unplaced is a label the solver could not put anywhere free.
@@ -317,7 +330,7 @@ func (sv *solver) solve(lb geom.Rect, opt Options, write bool) Result {
 	res.GreedyScore = sv.total()
 	if !opt.GreedyOnly {
 		search := func(limit int) {
-			for n := 0; n < limit; n++ {
+			for n := 0; n < limit && !closed(opt.Done); n++ {
 				res.Passes++
 				moved := sv.singlePass()
 				pairs := sv.pairPass()

@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sort"
+	"runtime"
 	"strconv"
+	"sync"
 
 	"github.com/LaPingvino/inqwire/label"
 	"github.com/LaPingvino/inqwire/maplang"
@@ -73,55 +74,155 @@ func (n Need) String() string {
 	return fmt.Sprintf("%s: %s × %s pt at %s pt type", gave, num(n.Width), num(n.Height), num(n.Font))
 }
 
-// AskWidths bound the search Ask makes for a map: from AskWidths[0]
-// times the target's width down to AskWidths[1] times it, in steps of
-// AskWidths[2]. Each width is a whole fitting pass, so a crowded map
-// takes a while (Berlin: about half a minute a width); the answer is
-// refined between steps (AskRefine). The target's own width is always
-// among those drawn, so a map that Draw fits in its frame with nothing
-// given never needs more than that frame by Ask.
-var AskWidths = [3]float64{2, 0.25, 0.85}
+// AskOptions tune Ask (Options.Ask); the zero value is the default.
+type AskOptions struct {
+	// Prior is the Result Draw made of the same source with the same
+	// Options: Ask takes the drawing at the target's own width from it
+	// instead of drawing it again (a map's most expensive width, a DOT
+	// diagram's layout). One made of another source or for another
+	// target, give order, knobs, family, fit or host sheet is not used;
+	// ScaleBy and ShrinkTo after Draw do not matter. The Measurer and
+	// Lookup must be the same: Ask cannot tell.
+	Prior *Result
+	// Min and Max bound the widths Ask draws a map at, as multiples of
+	// the target's width: 0.25 and 2.
+	Min, Max float64
+	// Step is how much wider each width of Ask's grid is than the one
+	// before (0.02: 2%); a map's needs are widths on that grid, the
+	// target's own width among them.
+	Step float64
+	// Probes is how many widths a round of the search draws (4). The
+	// answer depends on Probes, Min, Max and Step, never on Workers or
+	// on which drawing finishes first.
+	Probes int
+	// Workers is how many widths are drawn at once: 0 for
+	// runtime.GOMAXPROCS, at most Probes; 1 draws one at a time.
+	Workers int
+}
 
-// AskRefine is how many times Ask halves the gap between a step's
-// smallest fitting width and the next smaller width drawn (3: to about
-// 2% of the width, one more draw each).
-var AskRefine = 3
+func (o AskOptions) withDefaults() AskOptions {
+	if o.Min <= 0 {
+		o.Min = 0.25
+	}
+	if o.Max <= 0 {
+		o.Max = 2
+	}
+	if o.Max < 1 {
+		o.Max = 1
+	}
+	if o.Min > 1 {
+		o.Min = 1
+	}
+	if o.Step <= 0 {
+		o.Step = 0.02
+	}
+	if o.Probes <= 0 {
+		o.Probes = 4
+	}
+	if o.Workers <= 0 {
+		o.Workers = runtime.GOMAXPROCS(0)
+	}
+	o.Workers = min(o.Workers, o.Probes)
+	return o
+}
 
 // Ask says what a drawing needs of its frame, for the target in opt
 // (its size class, and its proportions when it gives a height; a zero
 // target is the map's own [map] size, else the page class at its
 // widest): the smallest frame it fits in with nothing given, and after
-// each give step. It draws nothing the host keeps.
+// each give step. It draws nothing the host keeps. The sheet and fit
+// are chosen as Draw chooses them (SheetFor); a drawing whose fit is
+// content needs its own size.
 //
 // A DOT diagram is laid out once for the target as Draw would (its
 // reflow included) and once with tighter spacing; its needs follow by
-// arithmetic, since it is scaled to fit. A map is laid out for the size
-// it is drawn at, so Ask draws it at a range of widths (AskWidths) and
-// reports the smallest at which each step fits.
+// arithmetic, since it is scaled to fit. A map is laid out for the
+// size it is drawn at, so Ask draws it at widths of a grid around the
+// target's (AskOptions), several at once, and reports for each give
+// step the smallest at which it fits having given no more: docs/
+// DESIGN.md, "Asking first", says how the widths are chosen. Each
+// step's answer depends only on whether the map fits having given that
+// step's prefix of the give order, so the needs with a shorter give
+// order are the first needs of a longer one.
+//
+// Ask stops when ctx is done, with ctx's error.
 func Ask(ctx context.Context, src []byte, opt Options) (*Needs, error) {
+	if err := scene.CheckKnobs(opt.Knobs); err != nil {
+		return nil, fmt.Errorf("inqwire: %w", err)
+	}
+	if err := checkFit(opt.Fit); err != nil {
+		return nil, err
+	}
 	f := opt.Format
 	if f == "" {
 		f = sniff(src)
+		opt.Format = f
 	}
 	switch f {
 	case DOT:
+		if opt.DOT == nil {
+			return nil, ErrNoDOT
+		}
+		named, err := namedSheet(ctx, src, opt)
+		if err != nil {
+			return nil, err
+		}
+		if use := opt.useSheet(named); use.Fit == FitContent {
+			return askContent(ctx, src, opt)
+		}
 		return askDOT(ctx, src, opt)
 	case Map:
-		return askMap(src, opt)
+		return askMap(ctx, src, opt)
 	}
 	return nil, fmt.Errorf("inqwire: unknown format %q (map or dot)", f)
+}
+
+// askContent is what a drawing fitted by its content needs: its own
+// size, as Draw makes it.
+func askContent(ctx context.Context, src []byte, opt Options) (*Needs, error) {
+	r := opt.Ask.Prior
+	if !r.drawnLike(src, opt) {
+		var err error
+		if r, err = Draw(ctx, src, opt); err != nil {
+			return nil, err
+		}
+	}
+	t := opt.Target
+	if t.IsZero() {
+		t = scene.Target{Class: scene.Page}
+	}
+	rt, spec := r.Scene.ResolveTarget(t)
+	z := r.drawn.size
+	return &Needs{Format: r.Format, Class: rt.Class, Font: spec.Font, MinType: r.Scene.MinType(spec),
+		Steps: []Need{{Width: z.PrintWidth, Height: z.PrintHeight, Font: z.Font, Found: true}}}, nil
 }
 
 func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	if opt.DOT == nil {
 		return nil, ErrNoDOT
 	}
+	prior := opt.Ask.Prior
+	if !prior.drawnLike(src, opt) || opt.Target.IsZero() {
+		prior = nil // (drawn at its own size, not for the page Ask asks of)
+	}
 	if opt.Target.IsZero() {
 		opt.Target = scene.Target{Class: scene.Page}
 	}
-	// The layout Draw would keep (reflowed), its spacing as written.
-	s, _, v, err := drawDOT(ctx, src, opt)
+	named, err := namedSheet(ctx, src, opt)
 	if err != nil {
+		return nil, err
+	}
+	use := opt.useSheet(named)
+	opt = opt.settle(use)
+	opt.Target = fitOf(use.Fit, opt.Target)
+	// The layout Draw would keep (reflowed), its spacing as written.
+	var (
+		s *scene.Scene
+		v layoutVariant
+	)
+	if prior != nil {
+		s, v = prior.drawn.scene, prior.drawn.variant
+	} else if s, _, v, err = drawDOT(ctx, src, opt); err != nil {
 		return nil, err
 	}
 	v.tight = false
@@ -196,17 +297,23 @@ func askDOT(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	return n, nil
 }
 
-func askMap(src []byte, opt Options) (*Needs, error) {
+func askMap(ctx context.Context, src []byte, opt Options) (*Needs, error) {
 	m, err := maplang.Read(src)
 	if err != nil {
 		return nil, err
 	}
-	sh, err := opt.sheet(m.Scene.StyleSheet)
-	if err != nil {
-		return nil, err
+	use := opt.useSheet(m.Scene.StyleSheet)
+	if use.Fit == FitContent {
+		return askContent(ctx, src, opt)
 	}
-	sh.Prepare(m.Scene)
-	t := opt.Target
+	prior := opt.Ask.Prior
+	if !prior.drawnLike(src, opt) {
+		prior = nil
+	}
+	ao := opt.Ask.withDefaults()
+	opt = opt.settle(use)
+	use.Sheet.Prepare(m.Scene)
+	t := fitOf(use.Fit, opt.Target)
 	if t.IsZero() {
 		t = m.Target
 	}
@@ -234,117 +341,255 @@ func askMap(src []byte, opt Options) (*Needs, error) {
 		give = m.Scene.Give()
 	}
 	n := &Needs{Format: Map, Class: rt.Class, Font: spec.Font, MinType: ref.MinType(spec)}
-	type try struct {
-		tw         float64 // the target width it was drawn for
-		w, h, font float64 // as printed
-		gave       []scene.GiveStep
-		fits       bool
-	}
-	var tries []try
-	done := map[float64]bool{}
-	draw := func(w float64) (try, bool, error) {
-		w = math.Round(float64(w*100)) / 100
-		if done[w] {
-			return try{}, false, nil
+	g := newGrid(rt.Width, ao)
+	never := len(give) + 1
+	// fitAt is how many steps of the give order a drawing gave to fit
+	// (never: it does not fit having given them all).
+	fitAt := func(r *scene.FitReport) int {
+		if r == nil || !r.Fits {
+			return never
 		}
-		done[w] = true
+		k := 0
+		for _, gv := range r.Gave {
+			j := k
+			for j < len(give) && give[j] != gv {
+				j++
+			}
+			if j == len(give) {
+				return len(give) // not in the order as asked: all of it
+			}
+			k = j + 1
+		}
+		return k
+	}
+	memo := map[int]sample{}
+	if prior != nil && prior.drawn.fit != nil {
+		r := prior.drawn.fit
+		if r.Width == rt.Width && r.Class == rt.Class && prior.drawn.height == t.Height {
+			memo[0] = sample{fitAt(r), prior.drawn.size.PrintWidth, prior.drawn.size.PrintHeight, r.Font}
+		}
+	}
+	draw := func(ctx context.Context, i int) (sample, error) {
+		w := g.width(i)
 		tt := scene.Target{Width: w, Class: rt.Class}
-		if aspect > 0 {
+		switch {
+		case i == 0:
+			tt.Height = t.Height // the target's own, as Draw draws it
+		case aspect > 0:
 			tt.Height = float64(w * aspect)
 		}
-		d, err := maplang.Draw(src, maplang.Options{Measurer: opt.Measurer, Solve: opt.Solve, Target: tt, Knobs: opt.Knobs, Give: give, Family: opt.Family, Style: sh, Lookup: opt.Lookup})
+		mm, err := maplang.Read(src)
 		if err != nil {
-			return try{}, false, err
+			return sample{}, err
+		}
+		if use.Err != nil {
+			mm.Scene.StyleSheet = "" // drawn in none, as Draw does
+		}
+		o := opt
+		o.Target = tt
+		d, err := maplang.DrawMapContext(ctx, mm, o.mapOptions(give))
+		if err != nil {
+			return sample{}, err
 		}
 		r := d.Scene.FitReport
-		if r == nil {
-			return try{}, false, nil
-		}
 		pw, ph := d.Scene.PrintSize()
-		tr := try{w, pw, ph, r.Font, r.Gave, r.Fits}
-		tries = append(tries, tr)
-		return tr, true, nil
+		x := sample{fitAt: fitAt(r), w: pw, h: ph}
+		if r != nil {
+			x.font = r.Font
+		}
+		return x, nil
 	}
-	// The target's own width first: what Draw prints there, Ask
-	// reports no more than (a need is never above a frame that held it).
-	if _, _, err := draw(rt.Width); err != nil {
+	eval := func(idx []int) error { return evalAll(ctx, idx, memo, ao.Workers, draw) }
+	if err := eval([]int{0}); err != nil {
 		return nil, err
 	}
-	for w := float64(rt.Width * AskWidths[0]); w >= float64(rt.Width*AskWidths[1])-1e-9; w = math.Floor(float64(w*AskWidths[2])*100) / 100 {
-		tr, ok, err := draw(w)
+	var last Need
+	for k := 0; k <= len(give); k++ {
+		allowed := append([]scene.GiveStep(nil), give[:k]...)
+		i, found, err := findStep(k, g, memo, ao.Probes, eval)
 		if err != nil {
 			return nil, err
 		}
-		if ok && !tr.fits && w < rt.Width {
-			break // smaller still fits no better
+		x := Need{Gave: allowed, Found: found}
+		sm := memo[i]
+		x.Width, x.Height = sm.w, sm.h
+		if found {
+			x.Font = sm.font
 		}
-	}
-	// The steps that apply, in order; for each prefix the smallest width
-	// that fits having given no more than it.
-	prefix := []scene.GiveStep{}
-	steps := [][]scene.GiveStep{nil}
-	for _, g := range give {
-		prefix = append(prefix, g)
-		steps = append(steps, append([]scene.GiveStep(nil), prefix...))
-	}
-	within := func(gave, allowed []scene.GiveStep) bool {
-		ok := map[scene.GiveStep]bool{}
-		for _, g := range allowed {
-			ok[g] = true
-		}
-		for _, g := range gave {
-			if !ok[g] {
-				return false
-			}
-		}
-		return true
-	}
-	// Each step's smallest fitting width is refined between it and the
-	// next smaller width tried, by bisection (AskRefine halvings).
-	for _, allowed := range steps {
-		for k := 0; k < AskRefine; k++ {
-			lo, hi := 0.0, math.Inf(1)
-			for _, tr := range tries {
-				if tr.fits && within(tr.gave, allowed) {
-					hi = math.Min(hi, tr.tw)
-				}
-			}
-			if math.IsInf(hi, 1) {
-				break
-			}
-			for _, tr := range tries {
-				if tr.tw < hi && (!tr.fits || !within(tr.gave, allowed)) {
-					lo = math.Max(lo, tr.tw)
-				}
-			}
-			if lo == 0 || hi-lo < 1 {
-				break
-			}
-			if _, ok, err := draw((lo + hi) / 2); err != nil {
-				return nil, err
-			} else if !ok {
-				break
-			}
-		}
-	}
-	sort.SliceStable(tries, func(i, j int) bool { return tries[i].tw > tries[j].tw })
-	var last Need
-	for i, allowed := range steps {
-		x := Need{Gave: allowed}
-		for _, tr := range tries {
-			if tr.fits && within(tr.gave, allowed) && (!x.Found || tr.w < x.Width) {
-				x.Width, x.Height, x.Font, x.Found = tr.w, tr.h, tr.font, true
-			}
-		}
-		if !x.Found && len(tries) > 0 {
-			x.Width, x.Height = tries[0].w, tries[0].h
-		}
-		if i == 0 || !x.same(last) {
+		if k == 0 || !x.same(last) {
 			n.Steps = append(n.Steps, x)
 			last = x
 		}
 	}
 	return n, nil
+}
+
+// sample is a map drawn at one width of Ask's grid, its whole give
+// order allowed: how many steps it gave to fit (more than the order
+// has: it does not fit), and its printed size and type there.
+type sample struct {
+	fitAt      int
+	w, h, font float64
+}
+
+// grid is Ask's widths: index 0 the target's, each index Step wider
+// than the one below, from Min to Max times the target's width, each
+// rounded to 1/100 pt. The widths are made by repeated products, each
+// rounded on its own, so every platform makes the same (docs/
+// DESIGN.md, "Floating point").
+type grid struct {
+	up, down []float64 // up[0] = down[0] = the target's
+	lo, hi   int       // the smallest and largest index
+}
+
+func newGrid(t float64, o AskOptions) grid {
+	g := grid{up: []float64{t}, down: []float64{t}}
+	r := 1 + o.Step
+	for w := t; ; {
+		w = float64(w * r)
+		if w > float64(t*o.Max)+1e-9 {
+			break
+		}
+		g.up = append(g.up, math.Round(float64(w*100))/100)
+	}
+	for w := t; ; {
+		w = w / r
+		if w < float64(t*o.Min)-1e-9 {
+			break
+		}
+		g.down = append(g.down, math.Round(float64(w*100))/100)
+	}
+	g.lo, g.hi = -(len(g.down) - 1), len(g.up)-1
+	return g
+}
+
+func (g grid) width(i int) float64 {
+	if i >= 0 {
+		return g.up[i]
+	}
+	return g.down[-i]
+}
+
+// findStep is the grid index of the need of give step k (fitting having
+// given k steps), and whether it fits at all within the grid. It reads
+// only whether each width fits having given k steps; widths are drawn
+// in rounds of probes (eval), chosen from what is known before the
+// round, so the answer does not depend on the order drawings finish
+// in.
+//
+// When the target's width fits so, the need is where the run of
+// fitting widths that holds it ends below; else the first width that
+// fits going up from the target, the widest drawn first (a map that
+// does not fit even there is answered at once). Each round draws
+// probes evenly between the widths known to fit and not to fit nearest
+// that boundary, and a width already drawn for another step counts
+// without drawing.
+func findStep(k int, g grid, memo map[int]sample, probes int, eval func([]int) error) (int, bool, error) {
+	fits := func(i int) bool { return memo[i].fitAt <= k }
+	// lo is known not to fit (or below the grid), hi to fit; down: the
+	// target fits, and the answer is where the run of fitting widths
+	// that holds it ends below; else the first width that fits going
+	// up from the target.
+	hi, lo, down := 0, g.lo-1, fits(0)
+	if !down {
+		if err := eval([]int{g.hi}); err != nil {
+			return 0, false, err
+		}
+		if !fits(g.hi) {
+			return g.hi, false, nil
+		}
+		hi, lo = g.hi, 0
+	}
+	for {
+		// what is drawn already narrows it, walking from the target
+		if down {
+			for i := hi - 1; i > lo; i-- {
+				if sm, ok := memo[i]; ok {
+					if sm.fitAt <= k {
+						hi = i
+					} else {
+						lo = i
+					}
+				}
+			}
+		} else {
+			for i := lo + 1; i < hi; i++ {
+				if sm, ok := memo[i]; ok {
+					if sm.fitAt <= k {
+						hi = i
+					} else {
+						lo = i
+					}
+				}
+			}
+		}
+		if hi-lo <= 1 {
+			return hi, true, nil
+		}
+		if err := eval(spread(lo, hi, probes)); err != nil {
+			return 0, false, err
+		}
+	}
+}
+
+// spread is n indices evenly between lo and hi, both excluded (all of
+// them when there are no more than n).
+func spread(lo, hi, n int) []int {
+	var out []int
+	if hi-lo-1 <= n {
+		for i := lo + 1; i < hi; i++ {
+			out = append(out, i)
+		}
+		return out
+	}
+	for j := 1; j <= n; j++ {
+		i := lo + j*(hi-lo)/(n+1)
+		if i > lo && i < hi && (len(out) == 0 || out[len(out)-1] != i) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// evalAll draws the indices not yet in memo, on up to workers
+// goroutines, and records each by its index. The error is that of the
+// smallest index that failed; a done ctx stops what has not begun.
+func evalAll(ctx context.Context, idx []int, memo map[int]sample, workers int, draw func(context.Context, int) (sample, error)) error {
+	var todo []int
+	for _, i := range idx {
+		if _, ok := memo[i]; !ok {
+			todo = append(todo, i)
+		}
+	}
+	got := make([]sample, len(todo))
+	errs := make([]error, len(todo))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(workers, len(todo)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range next {
+				if err := ctx.Err(); err != nil {
+					errs[j] = err
+					continue
+				}
+				got[j], errs[j] = draw(ctx, todo[j])
+			}
+		}()
+	}
+	for j := range todo {
+		next <- j
+	}
+	close(next)
+	wg.Wait()
+	for j, i := range todo {
+		if errs[j] != nil {
+			return errs[j]
+		}
+		memo[i] = got[j]
+	}
+	return nil
 }
 
 // same reports whether two needs ask the same: a step that changes
