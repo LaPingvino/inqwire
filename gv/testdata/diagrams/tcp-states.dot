@@ -1,8 +1,9 @@
 // The TCP connection state machine: states and the events that move a
 // connection between them (RFC 9293, section 3.3.2, figure 5), drawn as
 // a state diagram with labelled transitions.
-// Source: RFC 9293 (IETF, 2022); the states and transitions are the
-// protocol's facts, written out here as DOT.
+// Source: the states and transitions RFC 9293 (IETF, 2022) defines,
+// written out here from general knowledge as DOT (not copied from the
+// RFC's figure).
 digraph tcp {
   node [shape=box, style=rounded, fontsize=10];
   edge [fontsize=8];

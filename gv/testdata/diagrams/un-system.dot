@@ -1,9 +1,10 @@
 // The principal organs of the United Nations (Charter, Article 7) and
 // some of the bodies that report to each: an organisation chart, a tree
 // in grouped boxes.
-// Source: Charter of the United Nations (1945), Article 7, and the UN
-// System chart (un.org); the structure is a public fact, written out
-// here as DOT.
+// Source: the structure as the Charter of the United Nations (1945),
+// Article 7, and the UN System chart describe it, written out here
+// from general knowledge as DOT (not copied from the chart); a sample
+// of the bodies, not all of them.
 digraph un {
   rankdir=TB;
   node [shape=box, fontsize=10];

@@ -1,7 +1,7 @@
 // Milestones of the Go language, release by release: a timeline, one
 // rank per year, with the feature each release is remembered for.
-// Source: the Go release history (go.dev/doc/devel/release), facts
-// written out here as DOT.
+// Source: the Go release history as documented on go.dev, written out
+// here from general knowledge as DOT (not copied from that page).
 digraph gotimeline {
   rankdir=LR;
   node [shape=box, style=rounded, fontsize=10];
