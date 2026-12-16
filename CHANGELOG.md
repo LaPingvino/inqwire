@@ -17,6 +17,9 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
 - **Insets.** A panel with `of = AREA` enlarges an area or group: its sectors move from the main
   map to the panel (with their `sectors-tile` assertion), and a dashed outline and a leader link
   it to its place (`link`).
+- **Regions on land.** Regions are cut by the map's `[water]` rings (`geom.Difference`, a
+  deterministic boolean difference of concave polygons) before the topology, so neighbours cut
+  alike and every region assertion holds; `clip = false` keeps them whole. Fixture `aml-land`.
 - `scene.Scene.KeepOut`: boxes over the canvas that names and the legend keep clear of.
 
 ### Changed
@@ -30,6 +33,8 @@ follow [Semantic Versioning](https://semver.org/) from the first tag.
   a name read as its neighbour's (lisbon-metro at 252 pt in flowline: 5 errors → 3; Helsinki at 800 pt: 2 → 0; the set with
   no target: 132 errors → 103, 331 warnings → 285). The
   name of a station a `terminus` assertion names is never set on a leader (`scene.Label.NoLeader`).
+- The reader takes `[water]` before `[areas]` sources, and `Write` writes water first, so a map
+  of GeoJSON regions with water reads back in the same order.
 - A name left without a place because of the legend is one error (`label_unplaced`), not two (no
   `legend_overlap` for the same name).
 

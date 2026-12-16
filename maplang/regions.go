@@ -93,6 +93,10 @@ func (r *reader) readSource(id string, v any) error {
 	if err != nil {
 		return err
 	}
+	clip, clipSet, err := t.boolean("clip")
+	if err != nil {
+		return err
+	}
 	if err := t.done(); err != nil {
 		return err
 	}
@@ -165,6 +169,9 @@ func (r *reader) readSource(id string, v any) error {
 			}
 		}
 		a := &scene.Area{ID: aid, Name: name, Kind: kind, Region: kind == KindRegion, GeoRings: rings, Class: class, Extra: scene.Props{}}
+		if clipSet && !clip {
+			a.Extra["map:clip"] = "false"
+		}
 		if name != "" {
 			a.Label = &scene.Label{Text: name}
 		}
@@ -245,6 +252,16 @@ func (r *reader) regionKeys(where string, a *scene.Area, t *table) error {
 			return err
 		}
 		a.Value, a.ValueMax, a.HasValue = lo, hi, true
+	}
+	if a.Region {
+		if clip, ok, err := t.boolean("clip"); err != nil {
+			return err
+		} else if ok && !clip {
+			if a.Extra == nil {
+				a.Extra = scene.Props{}
+			}
+			a.Extra["map:clip"] = "false"
+		}
 	}
 	in, err := t.str("in")
 	if err != nil {
@@ -379,6 +396,7 @@ func (r *reader) readScale(v any) error {
 // steps default to the values used.
 func (r *reader) resolveRegions() error {
 	s := r.m.Scene
+	r.clipRegions()
 	s.Areas = append(s.Areas, r.byGroup...)
 	r.byGroup = nil
 	for _, p := range r.inGroup {
@@ -468,6 +486,9 @@ func (w *writer) regionKeys(a *scene.Area) {
 		} else {
 			w.p("value = %s\n", num(a.Value))
 		}
+	}
+	if a.Region && len(a.Members) == 0 && a.SectorOf == "" && a.Extra["map:clip"] == "false" {
+		w.p("clip = false\n") // kept whole, or its rings already its land part
 	}
 	switch {
 	case a.SectorOf != "":

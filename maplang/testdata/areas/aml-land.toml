@@ -1,0 +1,133 @@
+# aml-zones.toml on land: the same municipalities, zones and
+# connections, with the Tagus estuary as [water]. OpenStreetMap's
+# municipal boundaries run down the middle of the estuary, so the zones
+# covered water; each region is now drawn as its land part (its rings
+# less the water), cut before the topology is built. The water ring is
+# Muĉjo's hand-drawn Tagus from maps/lisbon-suburban.toml, verbatim: a
+# sketch, so the cut coast is coarse.
+# Source: aml-municipalities.geojson, next to this file: OpenStreetMap
+# boundary=administrative admin_level=7 relations (relation IDs in each
+# feature's osm property), fetched from the OSM API on 2026-12-13; each
+# OSM way simplified once (Douglas-Peucker, 15 m) and rounded to 5
+# decimals, so neighbours share their borders vertex for vertex.
+# Data © OpenStreetMap contributors, ODbL 1.0,
+# https://www.openstreetmap.org/copyright
+
+[map]
+title = "Lisbon area: zones from Lisboa"
+subtitle = "illustrative zones, real municipal borders"
+width = 520
+height = 620
+layout = "geographic"
+legend = { corner = "nw" }
+assert = ["groups-complete", "borders-source", "area-labels", "sectors-tile:arrabida"]
+
+[areas.aml]
+geojson = "aml-municipalities.geojson"
+id = "name"
+attribution = "Boundaries © OpenStreetMap contributors, ODbL"
+
+[group.lisboa]
+name = "Lisboa"
+areas = ["Lisboa"]
+value = 1
+
+[group.inner]
+name = "Inner ring"
+areas = ["Amadora", "Odivelas", "Oeiras", "Loures"]
+value = 2
+
+[group.south]
+name = "South bank"
+areas = ["Almada", "Seixal", "Barreiro", "Moita"]
+value = [2, 3]
+
+[group.west]
+name = "Sintra and Cascais"
+areas = ["Sintra", "Cascais"]
+value = 3
+
+[group.north]
+name = "North"
+areas = ["Mafra", "Vila Franca de Xira"]
+value = [3, 4]
+
+[group.tagus]
+name = "Tagus east"
+areas = ["Montijo", "Alcochete"]
+value = 4
+
+[group.arrabida]
+name = "Arrábida"
+areas = ["Palmela", "Setúbal", "Sesimbra"]
+value = 4
+
+# Arrábida split into illustrative sectors (a zone's numbered parts):
+# each the part of the group nearest its point.
+[sector.a1]
+in = "arrabida"
+name = "A1"
+at = [-9.12, 38.47]
+
+[sector.a2]
+in = "arrabida"
+name = "A2"
+at = [-8.89, 38.53]
+
+[sector.a3]
+in = "arrabida"
+name = "A3"
+at = [-8.78, 38.66]
+
+[scale]
+title = "Zones from Lisboa"
+labels = ["Z1", "Z2", "Z3", "Z4"]
+
+[connection.ferry]
+from = "lisboa"
+to = "south"
+label = "ferry · Z2"
+via = [[-9.14, 38.672]]
+colour = "#2a6f97"
+
+[connection.sintra]
+from = "lisboa"
+to = "west"
+label = "rail · Z3"
+colour = "#3d3d3d"
+
+[connection.azambuja]
+from = "lisboa"
+to = "north"
+label = "rail · Z3"
+colour = "#3d3d3d"
+
+[connection.fertagus]
+from = "lisboa"
+to = "arrabida"
+label = "rail · Z4"
+via = [[-9.17, 38.66]]
+colour = "#3d3d3d"
+
+# Tagus estuary ring verbatim from maps/lisbon-suburban.toml (Muĉjo's
+# make_maps_geo.py).
+[water.tejo]
+name = "Rio Tejo"
+at = [-8.98, 38.80]
+at = [-8.912, 38.885]
+ring = [
+  [-9.47, 38.676], [-9.405, 38.674], [-9.36, 38.672], [-9.32, 38.672],
+  [-9.28, 38.686], [-9.24, 38.69], [-9.205, 38.688], [-9.175, 38.694],
+  [-9.15, 38.699], [-9.132, 38.702], [-9.118, 38.708], [-9.104, 38.722],
+  [-9.094, 38.748], [-9.088, 38.778], [-9.04, 38.82], [-9.005, 38.88],
+  [-8.975, 38.95], [-8.935, 39.02], [-8.9, 39.095], [-8.845, 39.095],
+  [-8.885, 39.01], [-8.91, 38.93], [-8.93, 38.855], [-8.955, 38.78],
+  [-8.965, 38.725], [-8.975, 38.685], [-9.0, 38.658], [-9.008, 38.662],
+  [-9.016, 38.64], [-9.026, 38.614], [-9.046, 38.626], [-9.054, 38.65],
+  [-9.066, 38.669], [-9.08, 38.658], [-9.088, 38.64], [-9.096, 38.622],
+  [-9.112, 38.64], [-9.118, 38.664], [-9.132, 38.679], [-9.146, 38.689],
+  [-9.165, 38.686], [-9.19, 38.682], [-9.205, 38.679], [-9.22, 38.676],
+  [-9.235, 38.672], [-9.255, 38.66], [-9.275, 38.64], [-9.3, 38.62],
+  [-9.34, 38.61], [-9.47, 38.61],
+]
+

@@ -1815,7 +1815,7 @@ lisbon-suburban, …). A schematic map's connections are routed on its angles.
   a fit that scales them together: a round of its own.
 - **Land clipping.** OpenStreetMap's Portuguese municipalities reach into the Tagus estuary, so
   the AML zones cover water. A map can lay `[water]` over them; clipping regions to a coastline
-  needs a coastline source and is not done.
+  needs a coastline source and is not done. (Clipping by `[water]` was built in the panels round.)
 - **Connections' ends.** A connection between areas runs from pole to pole, where the areas'
   names also want to be; the solver moves the names aside (within a fifth off their area).
   Ending connections at the border, or at a shared border's midpoint, would read more like a
@@ -1923,6 +1923,44 @@ line joining their centres. Not done: a matching label instead of a leader (a ke
 area and on the caption), and keeping names clear of the outline and the leader: they are drawn
 over the main drawing after its names are placed, so a neighbour's name can sit under the
 outline's dashes (in the fixture, none does).
+
+### Land: regions cut by the water
+
+OpenStreetMap's Portuguese municipalities reach into the Tagus, so a zone map drew zones over the
+estuary. A region's drawn shape is now its land part. The cut is `geom.Difference` (subject and
+clip rings filled even-odd): every edge of either is cut where they meet, the subject's pieces
+outside the clip and the clip's pieces inside the subject are kept (by their midpoints'
+containment) and joined into rings. It runs in degrees on the rings as read, once, in
+`resolveRegions`, before the topology, so:
+
+- **neighbours cut alike.** A crossing is computed from the subject's segment with its ends in
+  canonical order, so a border two regions share (the same segment, walked in opposite
+  directions) is cut at the same point to the last bit; the cut borders still meet vertex for
+  vertex and the topology joins them (`TestDifferenceNeighbours`). Products are rounded on their
+  own, as everywhere in geom.
+- **the assertions read the land part, unaffected.** The coast cut is a border of the region's
+  rings like any other, so `borders-source` holds (every drawn border is a topology arc);
+  `sectors-tile` tiles the cut parent; `area-labels` and the pole use the land part. Keeping the
+  source rings for the assertions and a second drawn shape was considered and not done: it would
+  have made the cut edge an "invented border" for `borders-source`, and sectors sum to a shape
+  that is not drawn.
+- **degenerate input by a rule.** An edge of the subject lying along the clip's is kept or not
+  by its midpoint, and a ring that cannot be closed is dropped; a subject the clip does not meet
+  is returned as it is.
+
+`clip = false` on a source or region keeps the whole shape; a cut region is written with
+`clip = false` (its rings are the land part). The reader now reads `[water]` before `[areas]`
+sources (water under the regions, and the order `Write` gives back: a GeoJSON source's regions
+are written as `[area]` tables after the water).
+
+Fixture `maplang/testdata/areas/aml-land.toml`: aml-zones with Muĉjo's hand-drawn Tagus ring
+from `maps/lisbon-suburban.toml` as `[water]` (no new data fetched). Land shares: Moita 0.51,
+Vila Franca de Xira 0.57, Barreiro 0.67, Alcochete 0.71, Montijo 0.94, Seixal 0.95, Almada 0.99,
+Lisboa 0.999, the rest 1 (Loures's OSM border does not reach the sketched river). Every region
+assertion holds, no errors (`TestLandClip`, `TestLandClipPlane`, a golden). **Limit:** the ring is a
+sketch, so the coast is coarse and Moita's half is partly the sketch cutting real land; a precise
+coast needs a coastline source (OSM's coastline or water polygons), which is new data and was not
+fetched this round.
 
 ## Open for Joop
 

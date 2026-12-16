@@ -504,18 +504,23 @@ func (r *reader) read(raw map[string]any) error {
 			}
 		}
 	}
-	if v, ok := raw["areas"]; ok {
-		ids, err := r.order("areas", v)
-		if err != nil {
-			return err
-		}
-		for _, id := range ids {
-			if err := r.readSource(id, v.(map[string]any)[id]); err != nil {
-				return err
+	// water before the regions of [areas] sources and [area] tables:
+	// drawn under them, and in the order Write gives back
+	for _, section := range []string{"water", "areas", "area"} {
+		if section == "areas" {
+			if v, ok := raw["areas"]; ok {
+				ids, err := r.order("areas", v)
+				if err != nil {
+					return err
+				}
+				for _, id := range ids {
+					if err := r.readSource(id, v.(map[string]any)[id]); err != nil {
+						return err
+					}
+				}
 			}
+			continue
 		}
-	}
-	for _, section := range []string{"water", "area"} {
 		v, ok := raw[section]
 		if !ok {
 			continue

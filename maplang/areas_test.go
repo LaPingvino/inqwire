@@ -22,7 +22,7 @@ import (
 
 // areaFixtures are the area diagrams: a zone map from GeoJSON (real
 // municipal borders) and a floor plan in plane coordinates with sectors.
-var areaFixtures = []string{"testdata/areas/aml-zones.toml", "testdata/areas/office-floor.toml", "testdata/areas/aml-figure.toml"}
+var areaFixtures = []string{"testdata/areas/aml-zones.toml", "testdata/areas/office-floor.toml", "testdata/areas/aml-figure.toml", "testdata/areas/aml-land.toml"}
 
 func readArea(t *testing.T, path string) *maplang.Map {
 	t.Helper()

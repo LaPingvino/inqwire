@@ -126,9 +126,13 @@ func (w *writer) write() {
 			w.hub(g)
 		}
 	}
-	for _, a := range w.s.Areas {
-		if a.Kind != "note" && a.Kind != KindGroup && a.Kind != KindSector && (a.Part == "" || w.s.Area(a.Part) == nil) {
-			w.area(a)
+	// water first, as it is read ([water] before [area]): regions from
+	// a GeoJSON source are read before both
+	for _, water := range []bool{true, false} {
+		for _, a := range w.s.Areas {
+			if (a.Kind == "water") == water && a.Kind != "note" && a.Kind != KindGroup && a.Kind != KindSector && (a.Part == "" || w.s.Area(a.Part) == nil) {
+				w.area(a)
+			}
 		}
 	}
 	for _, a := range w.s.Areas {

@@ -275,6 +275,7 @@ stations.
 | `group-by` | none | a property: areas alike in it form a group of that name |
 | `attribution` | none | the source's credits, drawn at the foot of the map |
 | `class` | none | named styles for every area read |
+| `clip` | true | `false` keeps the regions whole where they reach into the map's water (below) |
 
 Every Polygon and MultiPolygon feature is one area; others are skipped. An inline `[area.ID]`
 with `kind = "region"` is a region too, with `ring` or `rings` (on `projection = "plane"`, in
@@ -285,6 +286,7 @@ plane coordinates). A region or group takes:
 | `value` | a number, or a range `[lo, hi]` (drawn striped in its ends' colours) |
 | `in` | the group it belongs to (or list it in the group's `areas`) |
 | `at` | where its name belongs; default the pole of inaccessibility (the point inside farthest from its border) |
+| `clip` | `false` keeps a region whole where it reaches into the map's water |
 
 `[group.ID]` gathers regions drawn as one outline, with one fill and one name:
 
@@ -296,6 +298,13 @@ plane coordinates). A region or group takes:
 
 A region is in one group at most; a name that does not fit inside its region or group is drawn
 on a leader from a point inside it.
+
+**Land.** Administrative boundaries often run into water (a municipality's border down the
+middle of an estuary). A region is drawn as its land part: its rings less the rings of the map's
+`[water]` areas, cut when the map is read, before the topology, so neighbours cut alike and the
+cut coast is one of the borders it draws. Groups, sectors, the place of the name and every
+assertion take the land part. `clip = false` (on a source or a region) keeps the whole shape;
+`maplang.Write` writes a cut region's land part with `clip = false`.
 
 `[sector.ID]` splits an area (a region or a group) into named parts: each sector is the part of
 the parent nearer its `at` than any other sector's (`in`, `at`, `name`, `value`). Sectors are
